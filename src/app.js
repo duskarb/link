@@ -917,8 +917,12 @@ function runFeedItem(li) {
     box.append(frame);
   }, 350);
 }
+// Phones: the item in the middle of the screen runs. Desktop shows a calm grid where the
+// item under the pointer runs, so scrolling never starts anything by itself.
+const feedHover = matchMedia("(hover: hover) and (min-width: 801px)");
 const feedWatch = new IntersectionObserver((entries) => {
   for (const e of entries) {
+    if (feedHover.matches) continue;
     if (e.isIntersecting) runFeedItem(e.target);
     else if (e.target === feedActive) stopFeedItem(e.target);
   }
@@ -960,6 +964,12 @@ function feedItem(link) {
     sendOn("/l/" + link.id, link.title, link.title + (link.credit ? " · " + link.credit : ""))));
   foot.append(text, tools);
   li.append(open, foot);
+  li.addEventListener("mouseenter", () => feedHover.matches && runFeedItem(li));
+  li.addEventListener("mouseleave", () => {
+    if (!feedHover.matches) return;
+    clearTimeout(feedTimer);
+    stopFeedItem(li);
+  });
   feedWatch.observe(li);
   return li;
 }
@@ -1290,7 +1300,6 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
 function reasonText(r = {}) {
   const parts = [];
   if (r.together) parts.push(r.collection?.title ? "Saved together in “" + r.collection.title + "”" : "Saved together in a collection");
-  if (r.tech?.length) parts.push(r.tech.join(" · "));
   if (r.terms?.length) parts.push("“" + r.terms.slice(0, 2).join("”, “") + "”");
   if (r.site && parts.length < 2) parts.push("Same site");
   return parts.slice(0, 2).join(" · ");
@@ -1346,7 +1355,7 @@ function drawRelated() {
   if (order.length < 4) {
     const tech = techOf(link);
     const sameTech = tech.length ? recentOrder().filter((l) => techOf(l).some((w) => tech.includes(w))) : [];
-    group("Same techniques", take(sameTech, (l) => techOf(l).filter((w) => tech.includes(w)).slice(0, 2).join(", "), 6 - order.length));
+    group("Made in a similar way", take(sameTech, (l) => ago(lastShare(l)), 6 - order.length));
   }
   if (order.length < 4) group("Shared lately", take(recentOrder().filter((l) => viewMode(l) !== "gone"), (l) => ago(lastShare(l)), 6 - order.length));
   relatedLinks = order;
@@ -1363,8 +1372,9 @@ function drawRelated() {
     return section;
   };
   const tech = techOf(link);
-  if (tech.length) groups.unshift(words(tech.slice(0, 8).map((w) => ["/see/tech-" + encodeURIComponent(w), w]), "Techniques"));
   groups.push(words(["talk", "again", "collections", "records"].map((id) => ["/see/" + id, ROWS[id].title]), "Keep exploring"));
+  // How a work is built stays in the background: a quiet line at the very end.
+  if (tech.length) groups.push(words(tech.slice(0, 8).map((w) => ["/see/tech-" + encodeURIComponent(w), w]), "Made with"));
   $("related").replaceChildren(...groups);
   drawSteps();
 }

@@ -45,7 +45,9 @@ Move from `#…` routes to real paths. Keep old `#<id>`, `#@handle`, `#c/<id>` a
 Home is one vertical feed of links, newest share first, the same for everyone. Each item is a large frame with one line under it: favicon and title, then credit · who shared it · when, and two icons (Conversation, Send). Rules:
 
 - A link appears once, at its latest share. A re-share moves it to the top with "@name shared it again" in the meta line, never a count.
-- Only the item centred in the viewport runs. Its frame is created when it settles in the middle and unloaded when it leaves, so at most one live frame exists.
+- Desktop shows the feed as a grid with free scrolling; the item under the pointer runs. Phones keep one column where the item centred in the viewport runs.
+- Techniques are never on the feed. On a link page they sit last in Related as a quiet "Made with" line.
+- Only the item centred in the viewport runs (phones). Its frame is created when it settles in the middle and unloaded when it leaves, so at most one live frame exists.
 - Records (refused or gone) show their last picture and never run.
 - Opening an item goes to its link page with the path `see/recent`. The feed loads more as you scroll.
 
