@@ -204,3 +204,18 @@ export function commentUrls(body) {
   }
   return urls;
 }
+
+/**
+ * A live screenshot of the page, for sites that publish no preview image of their own.
+ * WordPress mShots renders it on first request and answers with a 400×300 placeholder
+ * until the capture is ready.
+ */
+export function screenshotUrl(url, attempt = 0) {
+  const shot = new URL("https://s0.wp.com/mshots/v1/" + encodeURIComponent(url));
+  shot.searchParams.set("w", "1280");
+  shot.searchParams.set("h", "720");
+  if (attempt) shot.searchParams.set("r", String(attempt));
+  return shot.href;
+}
+
+export const isScreenshotPlaceholder = (img) => img.naturalWidth === 400 && img.naturalHeight === 300;
