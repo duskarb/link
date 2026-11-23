@@ -121,6 +121,10 @@ export function sampleFetch(realFetch = fetch) {
     }
 
     const params = url.searchParams;
+    // Visitors may not read who wrote a real comment; a sample member reads as a visitor.
+    if (me && table === "comments" && params.has("select")) {
+      params.set("select", params.get("select").replace(/,?author_id\b/, ""));
+    }
     const response = await realFetch(url.href, request);
     let real;
     if (response.ok) real = await response.json();

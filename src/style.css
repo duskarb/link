@@ -390,6 +390,44 @@ form label small { float: none; }
   border-radius: var(--radius-m);
 }
 #notice:empty { display: none; }
+body.nudged #notice { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+/* A nudge: something waiting for the member that stays until it is dealt with. It floats where
+   the notice does, as a small panel with its one action. */
+.nudge {
+  position: fixed;
+  z-index: var(--z-fab);
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: max-content;
+  max-width: min(520px, calc(100% - 28px));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+  background: var(--paper);
+  box-shadow: var(--shadow-float);
+}
+.nudge p { min-width: 0; text-wrap: pretty; }
+.nudge .btn { flex: none; }
+body:is(.immersive, .gated, [data-view="welcome"], [data-view="invite"]) .nudge { display: none; }
+/* Phones: beside the + button, not over it. */
+@media (max-width: 800px) {
+  .nudge {
+    left: max(var(--gutter), env(safe-area-inset-left));
+    right: calc(max(16px, env(safe-area-inset-right)) + 48px + var(--space-3));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: none;
+    width: auto;
+    max-width: none;
+    padding-left: var(--space-4);
+  }
+  /* The link page on a phone ends in the comment field; Invite in the top bar still says it. */
+  body[data-view="link"] .nudge { display: none; }
+}
 
 /* A favicon in a fixed slot: the icon fades in when it arrives and nothing beside it moves. */
 .favicon { display: inline-grid; flex: none; width: 14px; height: 14px; margin-top: .2em; }
