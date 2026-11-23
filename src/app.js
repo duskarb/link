@@ -2,6 +2,7 @@ import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import { commentUrls, embedFor, normalizeUrl } from "./links.js";
+import { showSimilar } from "./similar.js";
 
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -370,7 +371,21 @@ async function select() {
   $("original").href = link.url;
   $("frame").title = link.title;
   document.title = link.title + " · Link";
-  await loadComments();
+  await Promise.all([loadComments(), loadSimilar(link)]);
+}
+async function loadSimilar(link) {
+  try {
+    await showSimilar(client, link, {
+      columns: linkColumns,
+      section: $("similar-links"),
+      list: $("similar-list"),
+      isCurrent: () => selected?.id === link.id,
+      card: (target, reason) => linkCard(links.find((l) => l.id === target.id) || decorate(target), reason),
+    });
+  } catch {
+    // Similar works are a bonus; the page stays usable while the analyser is unavailable.
+    $("similar-links").hidden = true;
+  }
 }
 $("play").onclick = () => {
   if (selected) {
@@ -504,6 +519,7 @@ function drawNext(rows) {
   const cards = related ? [...picks.values()] :
     links.filter(l => l.id !== selected.id).slice(0, 3).map(l => linkCard(l));
   $("next-title").textContent = related ? "Linked in conversation" : "Recent links";
+  $("next-links").classList.toggle("fallback", !related);
   $("next-list").replaceChildren(...cards);
   $("next-links").hidden = cards.length === 0;
 }

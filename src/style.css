@@ -399,9 +399,9 @@ dialog small { float: right; color: var(--muted); }
 
 .form-hint { color: var(--muted); margin: 4px 0 12px; }
 .comment a { text-decoration: underline; text-underline-offset: .16em; }
-.work, #next-links { min-width: 0; }
-#next-links { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
-#next-list {
+.work, #next-links, #similar-links { min-width: 0; }
+#next-links, #similar-links { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
+#next-list, #similar-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -409,6 +409,8 @@ dialog small { float: right; color: var(--muted); }
   padding: 0;
   list-style: none;
 }
+/* Recent links only fill space; similar works take their place once they exist. */
+#next-links.fallback:has(~ #similar-links:not([hidden])) { display: none; }
 .excerpt {
   display: block;
   margin-top: 6px;
@@ -418,10 +420,10 @@ dialog small { float: right; color: var(--muted); }
   text-overflow: ellipsis;
 }
 @media (min-width: 801px) {
-  .reading { grid-template-rows: max-content 1fr; row-gap: 24px; }
-  .discussion { grid-column: 2; grid-row: 1 / span 2; }
-  #next-links { grid-column: 1; }
+  .reading { grid-template-rows: max-content max-content 1fr; row-gap: 24px; }
+  .discussion { grid-column: 2; grid-row: 1 / span 3; }
+  #next-links, #similar-links { grid-column: 1; }
 }
 @media (max-width: 540px) {
-  #next-list { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  #next-list, #similar-list { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
