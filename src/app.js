@@ -105,10 +105,8 @@ $("account").onclick = async () => {
     message(e.message);
   }
 };
-$("intro-signup").onclick = () => openAuth(null, true);
-$("intro-login").onclick = () => openAuth();
-$("intro-browse").onclick = () =>
-  $("index").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+$("welcome-signup").onclick = () => openAuth(null, true);
+$("welcome-login").onclick = () => openAuth();
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
@@ -166,8 +164,7 @@ onSubmit("auth-form", async (form) => {
 });
 function updateAccount() {
   $("account").textContent = user ? "Log out" : "Log in";
-  // Visitors without an account meet a short introduction above the index.
-  $("intro").hidden = !!user;
+  showView(parseRoute());
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
   $("report-link").hidden = !user;
@@ -406,14 +403,22 @@ function parseRoute() {
   } catch {}
   if (raw.startsWith("@")) return { kind: "profile", handle: raw.slice(1).toLowerCase() };
   if (raw.startsWith("c/")) return { kind: "collection", id: raw.slice(2) };
+  // #index is the index itself, reachable by visitors who skip the welcome page.
+  if (raw === "index") return { kind: "index", browse: true };
   if (raw) return { kind: "link", id: raw };
   return { kind: "index" };
+}
+// A visitor without an account who opens the home page meets the welcome page
+// instead of the index; shared links, profiles and collections open as usual.
+function showView(where) {
+  document.body.dataset.view =
+    where.kind === "index" && !where.browse && !user ? "welcome" : where.kind;
 }
 // One hash carries three kinds of page: a link, a member's profile, a collection.
 async function route() {
   const where = parseRoute();
   const version = ++viewVersion;
-  document.body.dataset.view = where.kind;
+  showView(where);
   $("profile").hidden = where.kind !== "profile";
   $("collection").hidden = where.kind !== "collection";
   if (where.kind === "link") return showLink(where.id);
