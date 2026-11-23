@@ -484,27 +484,10 @@ section {
   line-height: 1.3;
 }
 .favicon {
-  display: inline-grid;
-  place-items: center;
-  position: relative;
-  overflow: hidden;
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   flex: none;
-  border-radius: 3px;
-  background: #e9e9e5;
-  color: #51534b;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-}
-.favicon img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   object-fit: contain;
-  background: white;
 }
 #original {
   vertical-align: middle;

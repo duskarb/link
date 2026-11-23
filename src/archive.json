@@ -33,8 +33,7 @@
     "title": "무제",
     "url": "https://scc-jyc.vercel.app/financial-network/5",
     "slug": "scc-22",
-    "cover": "/archive/scc-22.jpg",
-    "icon": "/archive/scc-22.png"
+    "cover": "/archive/scc-22.jpg"
   },
   {
     "name": "여남규",
@@ -55,16 +54,14 @@
     "title": "수저론개론",
     "url": "https://scc-jyc.vercel.app/spoon-class/2",
     "slug": "scc-19",
-    "cover": "/archive/scc-19.jpg",
-    "icon": "/archive/scc-19.png"
+    "cover": "/archive/scc-19.jpg"
   },
   {
     "name": "최정윤",
     "title": "만물의 진리",
     "url": "https://scc-jyc.vercel.app/aerodynamics/2",
     "slug": "scc-18",
-    "cover": "/archive/scc-18.jpg",
-    "icon": "/archive/scc-18.png"
+    "cover": "/archive/scc-18.jpg"
   },
   {
     "name": "최정윤",
@@ -143,8 +140,7 @@
     "title": "files",
     "url": "https://scc-jyc.vercel.app/macos/1",
     "slug": "scc-07",
-    "cover": "/archive/scc-07.jpg",
-    "icon": "/archive/scc-07.png"
+    "cover": "/archive/scc-07.jpg"
   },
   {
     "name": "박태우",
@@ -173,16 +169,14 @@
     "title": "mxga",
     "url": "https://scc-jyc.vercel.app/swarm/2",
     "slug": "scc-03",
-    "cover": "/archive/scc-03.jpg",
-    "icon": "/archive/scc-03.png"
+    "cover": "/archive/scc-03.jpg"
   },
   {
     "name": "최정윤",
     "title": "lamortdelamodernité",
     "url": "https://scc-jyc.vercel.app/bastille-day/2",
     "slug": "scc-02",
-    "cover": "/archive/scc-02.jpg",
-    "icon": "/archive/scc-02.png"
+    "cover": "/archive/scc-02.jpg"
   },
   {
     "name": "여남규",

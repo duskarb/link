@@ -135,7 +135,7 @@ async function loadIndex() {
     return {
       ...link,
       cover_url: link.cover_url || source?.cover,
-      icon: source?.icon,
+      icon: source ? source.icon : new URL("/favicon.ico", link.url).href,
       credit: source?.name,
     };
   });
@@ -143,21 +143,20 @@ async function loadIndex() {
   $("index-status").textContent = "";
   await select();
 }
-function favicon(link) {
-  const mark = node(
-    "span",
-    host(link.url).slice(0, 1).toUpperCase(),
-    "favicon",
-  );
-  mark.setAttribute("aria-hidden", "true");
-  const img = new Image(18, 18);
+function showSource(element, link, external = false) {
+  const label = node(external ? "span" : "small", host(link.url) + (external ? " ↗" : ""));
+  element.replaceChildren(label);
+  if (!link.icon) return;
+
+  const img = new Image(16, 16);
+  img.className = "favicon";
   img.alt = "";
-  img.loading = "lazy";
   img.referrerPolicy = "no-referrer";
+  img.hidden = true;
+  img.onload = () => { img.hidden = false; };
   img.onerror = () => img.remove();
-  img.src = link.icon || new URL("/favicon.ico", link.url).href;
-  mark.append(img);
-  return mark;
+  element.prepend(img);
+  img.src = link.icon;
 }
 function drawGallery() {
   const term = $("search").value.trim().toLowerCase();
@@ -188,7 +187,7 @@ function drawGallery() {
         node("small", l.credit || date(l.created_at)),
       );
       const source = node("span", "", "source");
-      source.append(favicon(l), node("small", host(l.url)));
+      showSource(source, l);
       a.append(cover, caption, source);
       li.append(a);
       return li;
@@ -232,10 +231,7 @@ async function select() {
   if (link.cover_url) poster.src = link.cover_url;
   else poster.removeAttribute("src");
   $("title").textContent = link.title;
-  $("original").replaceChildren(
-    favicon(link),
-    node("span", host(link.url) + " ↗"),
-  );
+  showSource($("original"), link, true);
   $("credit").textContent = link.credit
     ? link.credit + " · Soft Coding Club"
     : "";
