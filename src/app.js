@@ -140,7 +140,6 @@ async function loadIndex() {
     };
   });
   drawGallery();
-  $("index-status").textContent = "";
   await select();
 }
 function showSource(element, link, external = false) {
@@ -165,6 +164,8 @@ function drawGallery() {
       .toLowerCase()
       .includes(term),
   );
+  $("link-count").textContent = String(shown.length);
+  $("link-count").setAttribute("aria-label", shown.length + " links");
   $("links").replaceChildren(
     ...shown.map((l) => {
       const li = node("li", ""),

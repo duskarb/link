@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#fafaf8" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/link.svg" type="image/svg+xml" />
     <link
       rel="preload"
@@ -24,9 +24,9 @@
       </nav>
     </header>
     <main>
-      <aside>
-        <div class="line">
-          <h1>Link index</h1>
+      <section id="index" aria-labelledby="index-title">
+        <div class="index-heading">
+          <h1 id="index-title">Index<sup id="link-count"></sup></h1>
           <label class="search"
             ><span class="sr">Search links</span
             ><input id="search" type="search" placeholder="Search links"
@@ -34,7 +34,7 @@
         </div>
         <ul id="links"></ul>
         <p id="index-status" role="status">Loading links…</p>
-      </aside>
+      </section>
       <article id="detail" hidden>
         <a class="back" href="#">← Index</a>
         <div class="line">
@@ -77,7 +77,7 @@
       </article>
     </main>
     <p id="notice" role="status" aria-live="polite"></p>
-    <dialog id="auth">
+    <dialog id="auth" aria-labelledby="auth-title">
       <form id="auth-form">
         <div class="line">
           <h2 id="auth-title">Log in</h2>
