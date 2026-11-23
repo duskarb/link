@@ -689,21 +689,24 @@ function drawPaged(list, items, make, size = 36) {
 // The welcome page's lower half: real links, one opened with its real conversation,
 // and real collections, so a visitor can tell what the site is by scrolling.
 let tourDrawn = false;
+// A still card for the welcome page: the cover, the title and where it lives. Nothing runs.
+function tourCard(l) {
+  const li = node("li", ""), a = node("a", "", "tour-card");
+  a.href = linkHref(l.id);
+  const cover = node("span", "", "cover");
+  cover.append(node("span", l.title, "cover-title"));
+  coverImage(cover, l);
+  a.append(cover, node("span", l.title), node("span", host(l.url), "tour-who"));
+  li.append(a);
+  return li;
+}
 async function drawTour() {
   if (user || tourDrawn || !links.length) return;
   tourDrawn = true;
-  $("welcome-rows").hidden = false;
-  const showable = links.filter((l) => ["live", "embed"].includes(viewMode(l)));
-  // The newest link that opens live here runs at the top of the page.
-  const live = links.find((l) => viewMode(l) === "live");
-  if (live) {
-    $("tour-frame").src = live.url;
-    $("tour-live-link").textContent = live.title;
-    $("tour-live-link").href = linkHref(live.id);
-    $("tour-live-host").textContent = host(live.url);
-    $("tour-live").hidden = false;
-    $("tour-live-part").hidden = false;
-  }
+  const newest = recentOrder();
+  if (newest[0]) $("tour-field-url").textContent = newest[0].url;
+  $("tour-links").replaceChildren(...newest.slice(0, 6).map(tourCard));
+  $("tour-lately").hidden = !newest.length;
   const gone = links.find((l) => viewMode(l) === "gone");
   if (gone) {
     $("tour-record").href = linkHref(gone.id);
@@ -711,8 +714,6 @@ async function drawTour() {
     $("tour-record-url").textContent = gone.url;
     $("tour-gone").hidden = false;
   }
-  // Below the introduction, the same feed members see on their home page.
-  drawFeed($("welcome-rows"));
   try {
     const recent = await checked(client.from("comments")
       .select("link_id,name,body,created_at").order("created_at", { ascending: false }).limit(80));
@@ -721,20 +722,41 @@ async function drawTour() {
       if (!byLink.has(c.link_id)) byLink.set(c.link_id, []);
       byLink.get(c.link_id).push(c);
     }
-    // Prefer a different work from the one already running above.
     const [linkId, talk] = [...byLink].filter(([id]) => links.some((l) => l.id === id))
-      .sort((a, b) => (a[0] === live?.id) - (b[0] === live?.id) || b[1].length - a[1].length)[0] || [];
+      .sort((a, b) => b[1].length - a[1].length)[0] || [];
     if (linkId) {
-      const link = links.find((l) => l.id === linkId);
-      $("tour-open-work").replaceChildren(linkCard(link));
-      $("tour-comments").replaceChildren(...talk.slice(0, 4).reverse().map((c) => {
+      $("tour-open-work").replaceChildren(tourCard(links.find((l) => l.id === linkId)));
+      $("tour-comments").replaceChildren(...talk.slice(0, 3).reverse().map((c) => {
         const li = node("li", "");
-        const body = c.body.length > 220 ? c.body.slice(0, 220).trimEnd() + "…" : c.body;
+        const body = c.body.length > 180 ? c.body.slice(0, 180).trimEnd() + "…" : c.body;
         li.append(node("span", c.name || "Someone", "tour-who"), node("span", body));
         return li;
       }));
       $("tour-open").hidden = false;
     }
+  } catch {}
+  try {
+    const kept = await checked(client.from("collections")
+      .select("id,owner_id,title,created_at,collection_items(link_id)")
+      .order("created_at", { ascending: false }).limit(24));
+    const full = kept.filter((c) => c.collection_items?.length).slice(0, 3);
+    $("tour-collections").replaceChildren(...full.map((c) => {
+      const li = node("li", ""), a = node("a", "", "tour-collection");
+      a.href = "/c/" + c.id;
+      const strip = node("span", "", "tour-strip");
+      for (const item of c.collection_items.slice(0, 3)) {
+        const l = links.find((x) => x.id === item.link_id);
+        if (!l) continue;
+        const cover = node("span", "", "cover");
+        coverImage(cover, l);
+        strip.append(cover);
+      }
+      const owner = profilesById.get(c.owner_id);
+      a.append(strip, node("span", c.title), node("span", owner ? "@" + owner.handle : "", "tour-who"));
+      li.append(a);
+      return li;
+    }));
+    $("tour-kept").hidden = !full.length;
   } catch {}
 }
 
