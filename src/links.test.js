@@ -72,6 +72,31 @@ test("a member without a written name is shown by their handle", () => {
   assert.equal(displayName(null), "A reader");
 });
 
+test("Instagram posts and reels open through the official embed", async () => {
+  const { knownToRefuseFrames } = await import("./links.js");
+  assert.equal(embedFor("https://www.instagram.com/p/C1a2b3c4d5/?igsh=x").src,
+    "https://www.instagram.com/p/C1a2b3c4d5/embed/");
+  assert.equal(embedFor("https://instagram.com/reel/C9z8y7x6w5/").src,
+    "https://www.instagram.com/reel/C9z8y7x6w5/embed/");
+  assert.equal(embedFor("https://www.instagram.com/someone/"), null);
+  assert.equal(knownToRefuseFrames("https://www.instagram.com/someone/"), true);
+  assert.equal(knownToRefuseFrames("https://www.instagram.com/p/C1a2b3c4d5/"), false);
+  assert.equal(knownToRefuseFrames("https://docs.google.com/document/d/1eDdKi8_nQ-dOlAXMmyFjZaPob4_PxzDuuzoGr2E373U/edit"), false);
+  assert.equal(knownToRefuseFrames("https://www.google.com/search?q=x"), true);
+  assert.equal(knownToRefuseFrames("https://softcodingclub.vercel.app/"), false);
+});
+
+test("frame refusals are read from the response headers", async () => {
+  const { frameStatus } = await import("../supabase/functions/_shared/frame.js");
+  const h = (o) => new Headers(o);
+  assert.equal(frameStatus(h({})), "open");
+  assert.equal(frameStatus(h({ "x-frame-options": "SAMEORIGIN" })), "blocked");
+  assert.equal(frameStatus(h({ "content-security-policy": "default-src 'self'; frame-ancestors 'none'" })), "blocked");
+  assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors *" })), "open");
+  assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors https://lakuna.app" })), "open");
+  assert.equal(frameStatus(h({ "content-security-policy": "script-src 'self'" })), "open");
+});
+
 test("pages without a preview image get a screenshot address", async () => {
   const { screenshotUrl } = await import("./links.js");
   assert.equal(screenshotUrl("https://example.org/a?b=1"),

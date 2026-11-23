@@ -1,6 +1,6 @@
 # Lakuna
 
-An English-language index of URLs and their conversations. Visitors can browse links, open previews, and read comments. Registered users can share links, add comments, and edit or delete their own comments. Sharing an existing URL opens its conversation. Sharing asks only for the URL and an optional opening comment: the `analyze-links` function reads the page right away and fills the title and cover from its Open Graph or Twitter tags, its `<title>`, or oEmbed for YouTube and Vimeo. It replaces only the host-name placeholder title and an empty cover. Links that still lack a title or cover are read again at most hourly, a few at a time while people browse; to fill them all at once, run the rebuild call described below. Cards and detail pages of sites with no preview image show a live screenshot of the page from WordPress mShots.
+Share a link and the web opens here. The home page opens one link large, live, with its conversation beside it and the next links to see in one row below; every link page has the same shape. The grid of every link is one step back, at `#all`. No views, likes or other counts are shown. Visitors can browse links and read comments. Registered users can share links, add comments, and edit or delete their own comments. Sharing an existing URL opens its conversation. Sharing asks only for the URL and an optional opening comment: the `analyze-links` function reads the page right away and fills the title and cover from its Open Graph or Twitter tags, its `<title>`, or oEmbed for YouTube and Vimeo. It replaces only the host-name placeholder title and an empty cover. Links that still lack a title or cover are read again at most hourly, a few at a time while people browse; to fill them all at once, run the rebuild call described below. Cards and detail pages of sites with no preview image show a live screenshot of the page from WordPress mShots.
 
 ## Run
 
@@ -11,6 +11,14 @@ The UI uses semantic HTML, CSS, and browser JavaScript with the Supabase client.
 ## Database and Auth
 
 On a new project, apply `supabase/schema.sql`, `supabase/invited-members.sql`, `supabase/public-reading.sql`, and `supabase/gallery.sql` in order, then apply the SQL files in `supabase/migrations/` in version order. Comment URLs are registered with the comment in one transaction. Public detail pages show up to three destinations mentioned in the conversation, or recent links when none were mentioned. The final access policy allows public reading and registered writers. Keep email signup enabled. Set the Auth site URL and allowed redirects to the deployed origin before sharing the site.
+
+## The stage, sharing and records
+
+A link opens live in a sandboxed frame, or through its host's player for YouTube, Vimeo, Instagram posts and reels, Google Docs, Sheets, Slides, Forms and Drive, Figma, CodePen and PDFs. A site that refuses to be framed (its `X-Frame-Options` or CSP `frame-ancestors`, recorded by the page reader, or a short list of known hosts) and a page the reader could not reach are shown as a record: title, address and the last picture, with a button to open the original.
+
+Sharing is the round + in the header (fixed at the bottom on phones), or pasting a web address anywhere outside a text field. The same URL is one page: sharing it again adds you to its sharers, who are listed as "Shared by"; the maker, when known, is credited separately. A sharer can remove their own share (`unshare_link`). The page goes when its last sharer leaves, unless someone else has commented there; then it stays, without a sharer. "Send" on a link page opens the phone's share sheet or copies the address.
+
+Apply `supabase/migrations/20261123140000_shares_and_frames.sql` and redeploy `analyze-links` for sharers and frame records. Until then the site keeps working with one sharer per link and the known-hosts list.
 
 ## Profiles and collections
 

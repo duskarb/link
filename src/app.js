@@ -1,8 +1,8 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
-import { commentUrls, embedFor, isScreenshotPlaceholder, normalizeUrl, screenshotUrl } from "./links.js";
-import { requestAnalysis, showSimilar } from "./similar.js";
+import { commentUrls, embedFor, isScreenshotPlaceholder, knownToRefuseFrames, normalizeUrl, screenshotUrl } from "./links.js";
+import { reasonText, recommendations, requestAnalysis } from "./similar.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
 const client = createClient(
@@ -34,6 +34,10 @@ let user,
   profilesById = new Map(),
   profilesByHandle = new Map(),
   viewVersion = 0,
+  // link_id -> { status, frame } from the page reader; shares is null before that migration.
+  features = new Map(),
+  shares = null,
+  nextParts = { related: [], talk: [] },
   editingCollection = null;
 
 async function checked(request) {
@@ -220,15 +224,38 @@ async function loadProfiles() {
   profilesByHandle = new Map(rows.map((row) => [row.handle, row]));
   profile = user ? profilesById.get(user.id) || null : null;
 }
+// What the page reader found: whether each page could be reached and lets itself be framed.
+async function loadFeatures() {
+  for (const columns of ["link_id,status,frame", "link_id,status"]) {
+    try {
+      const rows = await readPages(() => client.from("link_features").select(columns).order("link_id"));
+      return new Map(rows.map((r) => [r.link_id, r]));
+    } catch {}
+  }
+  return new Map();
+}
+async function loadShares() {
+  try {
+    return await readPages(() => client.from("link_shares").select("link_id,user_id,shared_at")
+      .order("shared_at").order("link_id"));
+  } catch {
+    return null;
+  }
+}
 async function loadIndex() {
   const version = ++indexVersion;
-  const [result] = await Promise.all([
+  const [result, , seen, shared] = await Promise.all([
     readPages(() => client.from("links").select(linkColumns)
       .order("created_at", { ascending: false }).order("id", { ascending: false })),
     loadProfiles(),
+    loadFeatures(),
+    loadShares(),
   ]);
   if (version !== indexVersion) return;
   links = result.map(decorate);
+  features = seen;
+  shares = shared;
+
   updateAccount();
   drawGallery();
   fillMissingCards().catch(() => {});
@@ -257,7 +284,7 @@ async function fillMissingCards() {
   }
   if (changed) {
     drawGallery();
-    if (selected && ids.includes(selected.id) && !$("viewer").classList.contains("running")) {
+    if (selected && ids.includes(selected.id) && $("viewer").dataset.mode !== "live") {
       selected = null;
       await route();
     }
@@ -449,20 +476,36 @@ function drawGallery() {
       .toLowerCase()
       .includes(term),
   );
-  $("link-count").textContent = String(shown.length);
-  $("link-count").setAttribute("aria-label", shown.length + " links");
   $("links").replaceChildren(
     ...shown.map((l) => linkCard(l)),
   );
   $("index-status").textContent = shown.length ? "" : "No matching links.";
 }
 $("search").oninput = drawGallery;
+// How a link is shown on the stage: opened live, through its host's player, or as a record.
+function viewMode(link) {
+  if (link.embed) return "embed";
+  const seen = features.get(link.id);
+  if (seen?.frame === "blocked" || (seen?.frame !== "open" && knownToRefuseFrames(link.url))) return "blocked";
+  if (seen?.status === "unreachable") return "gone";
+  return "live";
+}
+// The home page opens the newest link that can open here.
+function homeLink() {
+  return links.find((l) => ["live", "embed"].includes(viewMode(l))) || links[0];
+}
+// Who shared a link. Several people can share the same URL; none of them is named its maker.
+function sharersOf(link) {
+  if (shares) {
+    return shares.filter((s) => s.link_id === link.id)
+      .sort((a, b) => a.shared_at.localeCompare(b.shared_at)).map((s) => s.user_id);
+  }
+  return link.shared_by ? [link.shared_by] : [];
+}
 function stopLive() {
   $("frame").removeAttribute("src");
   $("frame").hidden = true;
-  $("viewer").classList.remove("running");
-  $("play").hidden = Boolean(selected?.embed);
-  $("live-bar").hidden = true;
+  $("viewer").classList.remove("loaded");
 }
 function parseRoute() {
   let raw = location.hash.slice(1);
@@ -471,18 +514,20 @@ function parseRoute() {
   } catch {}
   if (raw.startsWith("@")) return { kind: "profile", handle: raw.slice(1).toLowerCase() };
   if (raw.startsWith("c/")) return { kind: "collection", id: raw.slice(2) };
-  // #index is the index itself, reachable by visitors who skip the welcome page.
-  if (raw === "index") return { kind: "index", browse: true };
+  if (raw === "all") return { kind: "index" };
+  // #index is the home page for visitors who skip the welcome page.
+  if (raw === "index") return { kind: "home", browse: true };
   if (raw) return { kind: "link", id: raw };
-  return { kind: "index" };
+  return { kind: "home" };
 }
-// A visitor without an account who opens the home page meets the welcome page
-// instead of the index; shared links, profiles and collections open as usual.
+// A visitor without an account who opens the home page meets the welcome page;
+// shared links, profiles and collections open as usual.
 function showView(where) {
   document.body.dataset.view =
-    where.kind === "index" && !where.browse && !user ? "welcome" : where.kind;
+    where.kind === "home" && !where.browse && !user ? "welcome"
+      : where.kind === "home" ? "link" : where.kind;
 }
-// One hash carries three kinds of page: a link, a member's profile, a collection.
+// One hash carries the stage (home or one link), the list of all links, a profile, a collection.
 async function route() {
   const where = parseRoute();
   const version = ++viewVersion;
@@ -490,29 +535,85 @@ async function route() {
   $("profile").hidden = where.kind !== "profile";
   $("collection").hidden = where.kind !== "collection";
   if (where.kind === "link") return showLink(where.id);
+  if (where.kind === "home" && document.body.dataset.view === "link") return showLink(homeLink()?.id, true);
   await showLink(null);
   if (where.kind === "profile") await showProfile(where.handle, version);
   else if (where.kind === "collection") await showCollection(where.id, version);
 }
-async function showLink(id) {
+function showTab(name) {
+  $("detail").dataset.tab = name;
+  $("tab-talk").setAttribute("aria-selected", String(name === "talk"));
+  $("tab-next").setAttribute("aria-selected", String(name === "next"));
+}
+$("tab-talk").onclick = () => showTab("talk");
+$("tab-next").onclick = () => showTab("next");
+function drawRecord(link, mode) {
+  $("record-title").textContent = link.title;
+  $("record-url").textContent = link.url;
+  $("record-open").href = link.url;
+  $("record-note").textContent = mode === "gone"
+    ? "This page could not be reached when we last looked. What was shared stays here."
+    : "This site does not let other pages show it, so it opens in its own tab.";
+  const retry = $("record-retry");
+  if (retry) retry.remove();
+  if (mode === "gone") {
+    const b = node("button", "Try it here", "retry");
+    b.id = "record-retry";
+    b.type = "button";
+    b.onclick = () => openLive(link);
+    $("record").append(b);
+  }
+}
+function openLive(link) {
+  const frame = $("frame");
+  $("record").hidden = true;
+  $("viewer").dataset.mode = "live";
+  frame.title = link.title;
+  frame.onload = () => selected?.id === link.id && $("viewer").classList.add("loaded");
+  frame.src = link.url;
+  frame.hidden = false;
+  $("frame-hint").hidden = false;
+}
+function drawSharers(link) {
+  const line = $("shared-by");
+  line.replaceChildren();
+  const people = sharersOf(link).map((id) => profilesById.get(id)).filter(Boolean);
+  if (!people.length) return;
+  line.append("Shared by ");
+  people.forEach((person, i) => {
+    if (i) line.append(i === people.length - 1 ? " and " : ", ");
+    const a = node("a", user?.id === person.user_id ? "you" : displayName(person));
+    a.href = "#@" + person.handle;
+    line.append(a);
+  });
+}
+async function showLink(id, home = false) {
   const link = links.find((l) => l.id === id);
   document
     .querySelectorAll(".item")
     .forEach((a) =>
       a.setAttribute("aria-current", String(a.dataset.id === link?.id)),
     );
-  $("detail").hidden = !link;
+  const empty = home && !link && links.length === 0 && indexVersion > 0;
+  $("detail").hidden = !link && !empty;
+  $("detail").querySelector(".stage").hidden = !link;
+  $("stage-empty").hidden = !empty;
   if (id && !link) message("This link is unavailable.");
   if (selected?.id !== link?.id) {
     selected = link;
     stopLive();
+    showTab("talk");
     const player = $("player"), viewer = $("viewer");
-    const embed = link?.embed;
+    const mode = link ? viewMode(link) : "";
+    const embed = mode === "embed" ? link.embed : null;
     player.hidden = !embed;
     viewer.dataset.kind = embed?.kind || "";
+    viewer.dataset.mode = mode;
     viewer.classList.toggle("embedded", Boolean(embed));
     viewer.style.setProperty("--ratio", embed?.ratio || "");
     player.removeAttribute("src");
+    $("record").hidden = !["gone", "blocked"].includes(mode);
+    $("frame-hint").hidden = mode !== "live";
     if (embed) {
       // Third-party file viewers get a sandbox; video players and the browser's PDF viewer refuse one.
       if (embed.kind === "video" || embed.native) player.removeAttribute("sandbox");
@@ -520,27 +621,23 @@ async function showLink(id) {
         "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation");
       player.title = link.title + " · " + embed.provider;
       player.src = embed.src;
-    }
-    $("next-links").hidden = true;
+    } else if (mode === "live") openLive(link);
+    else if (link) drawRecord(link, mode);
+    nextParts = { related: [], talk: [] };
+    $("next-list").replaceChildren();
     $("comments").replaceChildren();
     $("body").value = "";
     commentsVersion++;
   }
   selected = link;
   if (!link) {
-    document.title = "Lakuna — Index";
+    document.title = "Lakuna";
     return;
   }
   $("report-link").hidden = !user;
   $("collect-open").hidden = !user;
-  const sharer = profilesById.get(link.shared_by);
-  const sharedBy = $("shared-by");
-  sharedBy.replaceChildren();
-  if (sharer) {
-    const a = node("a", displayName(sharer));
-    a.href = "#@" + sharer.handle;
-    sharedBy.append("Shared by ", a);
-  }
+  $("unshare").hidden = !user || !shares || !sharersOf(link).includes(user.id);
+  drawSharers(link);
   const poster = $("poster");
   poster.hidden = true;
   poster.removeAttribute("src");
@@ -558,40 +655,72 @@ async function showLink(id) {
   $("title").textContent = link.title;
   showSource($("original"), link);
   $("credit").textContent = link.credit
-    ? "Created by " + link.credit + " · Soft Coding Club"
+    ? "Made by " + link.credit + " · Soft Coding Club"
     : "";
   $("original").href = link.url;
-  $("frame").title = link.title;
-  document.title = link.title + " · Lakuna";
-  await Promise.all([loadComments(), loadSimilar(link)]);
+  $("frame-out").href = link.url;
+  document.title = home ? "Lakuna" : link.title + " · Lakuna";
+  renderNext();
+  await Promise.all([loadComments(), loadRelated(link)]);
 }
-async function loadSimilar(link) {
+// The row of next links: works connected to this one first (saved together, alike in
+// content, mentioned in its conversation), then the newest shares, so the row is never empty.
+function renderNext() {
+  if (!selected) return;
+  const seen = new Set([selected.id]), cards = [];
+  const known = (row) => row && (links.find((l) => l.id === row.id) || decorate(row));
+  const add = (link, note) => {
+    if (!link || seen.has(link.id) || cards.length >= 12) return;
+    seen.add(link.id);
+    cards.push(linkCard(link, note));
+  };
+  for (const row of nextParts.related) add(known(row.similar), reasonText(row.reasons));
+  for (const target of nextParts.talk) add(known(target), "Mentioned in the conversation");
+  for (const link of links) add(link, "");
+  $("next-list").replaceChildren(...cards);
+}
+async function loadRelated(link) {
+  const isCurrent = () => selected?.id === link.id;
   try {
-    await showSimilar(client, link, {
-      columns: linkColumns,
-      section: $("similar-links"),
-      list: $("similar-list"),
-      isCurrent: () => selected?.id === link.id,
-      card: (target, reason) => linkCard(links.find((l) => l.id === target.id) || decorate(target), reason),
-    });
+    nextParts.related = await recommendations(client, link.id, linkColumns, 8);
+    if (!isCurrent()) return;
+    renderNext();
+    if (features.has(link.id)) return;
+    // Nobody has read this page yet: read it now, and show what it connects to.
+    if (await requestAnalysis(client, [link.id]) && isCurrent()) {
+      nextParts.related = await recommendations(client, link.id, linkColumns, 8);
+      if (isCurrent()) renderNext();
+    }
   } catch {
-    // Similar works are a bonus; the page stays usable while the analyser is unavailable.
-    $("similar-links").hidden = true;
+    // Connections are a bonus; the row still holds the newest links.
   }
 }
-$("play").onclick = () => {
-  if (selected) {
-    $("viewer").classList.add("running");
-    $("frame").src = selected.url;
-    $("frame").hidden = false;
-    $("play").hidden = true;
-    $("live-tab").href = selected.url;
-    $("live-bar").hidden = false;
+$("unshare").onclick = async () => {
+  const link = selected;
+  if (!link || !confirm("Remove your share of “" + link.title + "”? If nobody else shares it and nobody else has talked there, the page goes too.")) return;
+  try {
+    const gone = await checked(client.rpc("unshare_link", { p_link: link.id }));
+    message(gone ? "Removed." : "Your share is removed.");
+    if (gone) history.pushState(null, "", profile ? "#@" + profile.handle : "#");
+    await loadIndex();
+  } catch (e) {
+    message(e.message);
   }
 };
-$("stop").onclick = () => {
-  stopLive();
-  $("play").focus();
+// Send this link on: the phone's share sheet where there is one, otherwise a copied address.
+$("send-link").onclick = async () => {
+  if (!selected) return;
+  const url = location.origin + "/#" + selected.id;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: selected.title, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    message("Link copied.");
+  } catch (e) {
+    if (e?.name !== "AbortError") message("Copy this address: " + url);
+  }
 };
 // Save the reading position before following a link from a long conversation.
 history.scrollRestoration = "manual";
@@ -607,30 +736,52 @@ window.addEventListener("hashchange", async () => {
   message("");
   try {
     await route();
-    if (location.hash === destination) window.scrollTo(0, readingY);
+    // The stage always starts at the top; other pages return to where you were reading.
+    if (location.hash === destination) window.scrollTo(0, parseRoute().kind === "link" ? 0 : readingY);
   } catch (err) {
     message(err.message);
   }
 });
-function shareDialog() {
+// Sharing is one field: paste, press Enter. A note is optional and folded away.
+function shareDialog(prefill = "") {
   $("share-form").reset();
+  $("share-note").open = false;
+  $("share-form").elements.url.value = prefill;
   duplicate();
   $("share-form").querySelector(".feedback").textContent = "";
   $("sharing").showModal();
+  $("share-form").elements.url.focus();
 }
-$("share-open").onclick = () => (user ? shareDialog() : openAuth(shareDialog));
+const startShare = (prefill = "") => (user ? shareDialog(prefill) : openAuth(() => shareDialog(prefill)));
+$("share-open").onclick = () => startShare();
+$("share-fab").onclick = () => startShare();
+// Paste a web address anywhere outside a text field and it is ready to share.
+document.addEventListener("paste", (event) => {
+  const target = event.target;
+  if (target.closest?.("input, textarea, [contenteditable], dialog[open]")) return;
+  const text = (event.clipboardData?.getData("text") || "").trim();
+  if (!/^(https?:\/\/)?[^\s/]+\.[^\s]{2,}$/i.test(text) || text.length > 2048) return;
+  try {
+    normalizeUrl(text);
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  startShare(text);
+});
 function duplicate() {
   let url;
   try {
     url = normalizeUrl($("share-form").elements.url.value);
   } catch {}
   const existing = links.find((l) => l.url === url);
+  const mine = existing && user && sharersOf(existing).includes(user.id);
   $("duplicate").hidden = !existing;
   $("url-hint").hidden = !!existing;
-  $("duplicate").textContent = existing
-    ? "Already shared as " + existing.title + "."
-    : "";
-  $("share-submit").textContent = existing ? "Join conversation" : "Share link";
+  $("duplicate").textContent = !existing ? ""
+    : mine ? "You already shared this: " + existing.title + "."
+    : "Already here as " + existing.title + ". Sharing it puts you beside the people who shared it.";
+  $("share-submit").textContent = mine ? "Open" : "Share";
 }
 $("share-form").elements.url.oninput = duplicate;
 onSubmit("share-form", async (f) => {
@@ -696,25 +847,6 @@ function commentText(comment) {
   p.append(chars.slice(offset).join(""));
   return p;
 }
-function drawNext(rows) {
-  const picks = new Map();
-  for (const comment of [...rows].reverse()) {
-    for (const { target } of comment.comment_links) {
-      if (target.id !== selected.id && !picks.has(target.id)) {
-        picks.set(target.id, linkCard(decorate(target), comment.body));
-        if (picks.size === 3) break;
-      }
-    }
-    if (picks.size === 3) break;
-  }
-  const related = picks.size > 0;
-  const cards = related ? [...picks.values()] :
-    links.filter(l => l.id !== selected.id).slice(0, 3).map(l => linkCard(l));
-  $("next-title").textContent = related ? "Linked in conversation" : "Recent links";
-  $("next-links").classList.toggle("fallback", !related);
-  $("next-list").replaceChildren(...cards);
-  $("next-links").hidden = cards.length === 0;
-}
 async function loadComments() {
   if (!selected) return;
   const version = ++commentsVersion;
@@ -744,14 +876,15 @@ async function loadComments() {
     links.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
     drawGallery();
   }
-  drawNext(rows);
+  nextParts.talk = rows.flatMap((c) => c.comment_links.map((ref) => ref.target)).reverse();
+  renderNext();
   $("comments").replaceChildren(
     ...rows.map((c) => {
       const el = node("div", "", "comment"),
         header = node("div", "", "line"),
         mine = user && c.author_id === user.id;
       header.append(
-        node("strong", mine ? "You" : c.name),
+        node("strong", mine ? "You" : profilesById.has(c.author_id) ? displayName(profilesById.get(c.author_id)) : c.name),
         node("small", date(c.created_at)),
       );
       el.append(header, commentText(c));
@@ -849,7 +982,7 @@ const ownerOf = (collection) => profilesById.get(collection.owner_id);
 function collectionRow(collection, count) {
   const li = node("li", ""), a = node("a", collection.title, "row-title");
   a.href = "#c/" + collection.id;
-  li.append(a, node("small", count === 1 ? "1 link" : count + " links", "row-note"));
+  li.append(a);
   return li;
 }
 async function readCollections(ownerId) {
@@ -865,7 +998,6 @@ async function showProfile(handle, version) {
     $("profile-name").textContent = "Unknown member";
     $("profile-handle").textContent = "@" + handle;
     $("profile-bio").textContent = "";
-    $("profile-count").textContent = "";
     $("profile-links").replaceChildren();
     $("profile-collections").hidden = true;
     $("profile-edit-open").hidden = true;
@@ -880,8 +1012,7 @@ async function showProfile(handle, version) {
   $("profile-bio").textContent = member.bio || "";
   $("profile-edit-open").hidden = !user || user.id !== member.user_id;
   $("profile-log-out").hidden = $("profile-edit-open").hidden;
-  const shared = links.filter((l) => l.shared_by === member.user_id);
-  $("profile-count").textContent = String(shared.length);
+  const shared = links.filter((l) => sharersOf(l).includes(member.user_id));
   $("profile-links").replaceChildren(...shared.map((l) => linkCard(l)));
   $("profile-status").textContent = shared.length ? "" : "No links shared yet.";
   $("profile-collections").hidden = true;

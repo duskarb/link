@@ -3,6 +3,7 @@
 // it to fill gaps, and it only ever analyses links that are already in the index.
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { extractPage, fingerprint, documentFrequencies, neighbours } from "../_shared/similarity.js";
+import { frameStatus } from "../_shared/frame.js";
 import { cardFromOembed, cardFromPage, oembedUrl, placeholderTitles } from "../_shared/page-card.js";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -67,7 +68,12 @@ async function fetchText(start: string, limit: number, accept: string) {
       offset += c.length;
       if (offset >= size) break;
     }
-    return { url: url.href, type: res.headers.get("content-type") || "", text: new TextDecoder().decode(bytes) };
+    return {
+      url: url.href,
+      type: res.headers.get("content-type") || "",
+      frame: frameStatus(res.headers),
+      text: new TextDecoder().decode(bytes),
+    };
   }
   throw Error("too many redirects");
 }
@@ -108,10 +114,11 @@ async function oembedCard(link: Link) {
 }
 
 async function analyse(link: Link) {
-  let page = null, bundles: string[] = [], status = "ok";
+  let page = null, bundles: string[] = [], status = "ok", frame: string | null = null;
   const oembed = oembedCard(link);
   try {
     const res = await fetchText(link.url, PAGE_BYTES, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1");
+    frame = res.frame;
     if (!/html|xml/i.test(res.type) && !/^\s*</.test(res.text)) status = "not_html";
     else {
       page = extractPage(res.text, res.url);
@@ -137,6 +144,7 @@ async function analyse(link: Link) {
   return {
     link_id: link.id,
     status,
+    frame,
     site: print.site,
     description: print.description,
     lang: print.lang,
