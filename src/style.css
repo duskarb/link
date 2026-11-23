@@ -14,7 +14,6 @@
   --mat: #f1f2ee;
   /* The site sets no bold: emphasis comes from size, spacing and colour. */
   --weight-strong: 400;
-  --live: #ff4d1f;
   --gutter: clamp(18px, 3.5vw, 60px);
 }
 * { box-sizing: border-box; }
