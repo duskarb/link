@@ -622,9 +622,9 @@ body.panel-closed .side { display: none; }
 .comment p { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-tools { display: flex; gap: 12px; }
 .comment-tools button { padding: 2px 0; color: var(--muted); }
-#compose { margin-top: 11px; }
-#compose textarea { min-height: 56px; }
-#compose .form-hint { margin: 4px 0 7px; }
+#compose { margin-top: 11px; position: relative; }
+#compose textarea { display: block; width: 100%; min-height: 0; height: 42px; max-height: 200px; resize: none; padding-right: 44px; overflow-y: auto; }
+#compose #post { position: absolute; right: 4px; bottom: 4px; }
 #login-comment { display: inline-block; margin-top: 12px; text-decoration: underline; text-underline-offset: .2em; }
 #stage-empty { padding: 42px 0; color: var(--muted); }
 
@@ -852,6 +852,10 @@ body.immersive .fab { display: none !important; }
 .meta a { color: inherit; }
 .meta a:hover { color: #1c1d19; text-decoration: underline; }
 .side .iconbar { margin-bottom: 12px; }
+.next-link { display: flex; align-items: center; gap: 6px; margin: -4px 0 14px; padding: 7px 0; border-top: 1px solid var(--rule); color: inherit; }
+.next-link #next-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-link .i { flex: none; color: var(--muted); }
+@media (hover: hover) { .next-link:hover { text-decoration: none; } .next-link:hover .i { color: inherit; } }
 .more { position: relative; }
 .more summary { list-style: none; }
 .more summary::-webkit-details-marker { display: none; }

@@ -1,4 +1,4 @@
-// The pictures Lakuna gives a messenger or a story when someone sends a link, a
+// The pictures Lakuna gives a messenger when someone sends a link, a
 // collection or a profile on. One quiet, monochrome frame: the work's own picture large,
 // its title, who made it and who shared it, and the [lakuna] mark. No counts, no bold.
 //
@@ -87,21 +87,6 @@ export function profileCard({ name, handle, bio, works }) {
       mark(30)),
     h("div", { gap: 16, marginLeft: 28, alignItems: "flex-start" },
       tiles.length ? tiles.map((w) => picture(w.image, w.host, (692 - 16 * (tiles.length - 1)) / tiles.length, 534)) : [blank("", 692, 534)]));
-}
-
-/** 1080 × 1920: a story image to post with a link sticker. The work fills the upper part. */
-export function storyCard({ title, host, image, madeBy, sharedBy }) {
-  return h("div", { width: 1080, height: 1920, background: PAPER, padding: 72, flexDirection: "column", fontFamily: "Sans", color: INK, wordBreak: "keep-all", justifyContent: "space-between" },
-    mark(40),
-    h("div", { flexDirection: "column" },
-      picture(image, host, 936, 1040),
-      h("div", { fontSize: 30, color: GREY, marginTop: 40, fontFamily: "Grotesk" }, clip(host, 40)),
-      h("div", { fontSize: 64, lineHeight: 1.2, marginTop: 14 }, clip(title, 40)),
-      h("div", { fontSize: 30, color: GREY, marginTop: 22, lineHeight: 1.5, flexDirection: "column" },
-        madeBy ? h("div", {}, "Made by " + clip(madeBy, 40)) : null,
-        sharedBy?.length ? h("div", {}, "Shared by " + clip(names(sharedBy), 40)) : null)),
-    // Room for the story's link sticker, which the poster places themselves.
-    h("div", { height: 120 }));
 }
 
 /** Every character a card will draw, so only those glyphs need to be fetched. */
