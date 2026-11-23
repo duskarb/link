@@ -77,9 +77,9 @@ nav { gap: clamp(16px, 2vw, 30px); }
 #intro-title {
   max-width: 13em;
   font-size: clamp(2.3rem, 5.6vw, 5.4rem);
-  font-weight: 560;
-  line-height: 1.02;
-  letter-spacing: -.035em;
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -.03em;
   text-wrap: balance;
 }
 .intro-lede {
@@ -106,7 +106,8 @@ nav { gap: clamp(16px, 2vw, 30px); }
   color: var(--muted);
 }
 .intro-steps li { padding-top: 12px; border-top: 1px solid var(--rule); }
-.intro-steps b { display: block; color: #1c1d19; font-weight: 600; }
+.intro-steps b { display: block; color: #1c1d19; font-weight: 400; }
+.intro-actions .primary { font-weight: 400; }
 .intro-browse { margin-top: 26px; color: var(--muted); }
 .intro-browse:hover { color: inherit; }
 
