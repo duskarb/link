@@ -14,7 +14,7 @@ Everything below is defined as a custom property at the top of `src/style.css`. 
 
 | Group | Tokens | Rule |
 | --- | --- | --- |
-| Colour | `--paper` `--ink` `--ink-hover` `--muted` `--edge` `--rule` `--mat` `--night` `--scrim` | Text is `--ink` or `--muted`, nothing else. `--edge` outlines things you act on (fields, outlined buttons, link underlines). `--rule` only divides. `--mat` is the surface under something (empty covers, hovers, panels). |
+| Colour | `--paper` `--ink` `--ink-hover` `--muted` `--edge` `--rule` `--mat` `--night` `--scrim` `--glass` | Text is `--ink` or `--muted`, nothing else. `--edge` outlines things you act on (fields, outlined buttons, link underlines). `--rule` only divides. `--mat` is the surface under something (empty covers, hovers, panels, the paste field). `--glass` is the frosted top bar, which has no line under it. |
 | Type | `--text-xs` … `--text-3xl`, `--leading*`, `--weight-strong`, `--mono` | The app is all `--text-m`. The welcome, invitation and first-step pages step up to `--text-l`/`--text-xl`, with one `--text-2xl` statement or `--text-3xl` headline. Addresses are `--mono` at `--text-s`. |
 | Space | `--space-1` (4px) … `--space-9` (64px), `--gutter` | A 4px scale. Fluid gaps use `clamp()` with ends on the same scale. |
 | Shape | `--radius-control` `--radius-s` `--radius-m` `--radius-l` | See below. |
@@ -27,9 +27,9 @@ Breakpoints, which media queries cannot read from tokens: phones ≤ 540px, phon
 
 ## Shape
 
-- **Control shape (`--radius-control`, a pill):** anything you press that holds words, and any one-line field that holds its own button.
+- **Control shape (`--radius-control`, a pill):** anything you press that holds words, any one-line field that holds its own button, the round + button on phones, and the nudge bar.
 - **Small square (`--radius-s`, 4px):** boxes you type longer text into (form fields, the comment box), icon buttons, menu rows, the address bar.
-- **`--radius-m` (8px):** pictures inside cards, menus, the notice, the + button.
+- **`--radius-m` (8px):** pictures inside cards, menus, the notice.
 - **`--radius-l` (16px):** panels and dialogs.
 
 To give every control square corners instead, set `--radius-control: 4px`. Buttons inside fields follow it automatically.
@@ -47,7 +47,7 @@ To give every control square corners instead, set `--radius-control: 4px`. Butto
 | form `input`, `textarea` | Box fields with a label above. |
 | `.control-field` | One line plus its button: invite code, first website. Add `.control-field-flat` in bars and dialogs (top bar, invitation link). |
 | `.badge`, `.badge-quiet`, `.kind` | A count on a button; progress towards something (`1/3`); a file kind on a cover. |
-| `.nudge` | A small floating panel for something waiting on the member, with its one action. It stays until that thing is done (today: an invitation link nobody has copied, sent or used yet). |
+| `.nudge` | A one-line floating bar, pill-shaped, for something waiting on the member: its action and a × to close it. It stays until the thing is done or closed (today: an invitation link nobody has copied, sent or used yet). |
 | `.meter` | A row of marks for a small number: places left on an invitation link, websites shared towards one. |
 | `.tabs`, `.menu` (in `details.more`), `dialog`, `#notice` | Tabs, the More menu, dialogs, the passing notice. |
 | `.cover` (+ `.stack`, `.mini`, `[data-kind]`, `[data-record]`) and `.item` | A work's picture or running page, and the card around it. |
