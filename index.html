@@ -47,13 +47,12 @@
         <symbol id="i-save" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
         <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/></symbol>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-        <symbol id="i-talk" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z"/></symbol>
       </defs>
     </svg>
     <section id="welcome" aria-label="Welcome to lakuna">
       <div class="welcome-top">
   <p class="wordmark welcome-mark"><svg class="logo" viewBox="-20 -780 4261 870" role="img" aria-label="lakuna"><path d="M0 -760h91v830h-91zM0 -760h130v91h-130zM0 -21h130v91h-130zM377 -700V0H468V-700ZM1140 -321Q1140 -377 1114 -420Q1087 -464 1040 -488Q992 -512 930 -512Q870 -512 824 -490Q777 -468 750 -428Q723 -389 720 -337H814Q821 -438 929 -438Q985 -438 1018 -408Q1050 -379 1050 -329V0H1140ZM1082 -205 1050 -207Q1050 -142 1010 -102Q970 -62 906 -62Q859 -62 831 -84Q803 -105 803 -142Q803 -208 890 -214L1051 -225L1050 -316Q1050 -303 1044 -297Q1038 -291 1024 -290L874 -279Q797 -273 754 -236Q712 -199 712 -136Q712 -93 734 -60Q755 -27 794 -8Q832 11 881 11Q941 11 986 -14Q1032 -40 1057 -88Q1082 -137 1082 -205ZM1402 -700V0H1493V-700ZM1716 -500 1448 -192 1486 -129 1549 -203 1724 0H1834L1615 -258L1829 -500ZM2139 -206V-500H2048V-188Q2048 -91 2100 -39Q2151 13 2229 13Q2274 13 2317 -12Q2360 -37 2388 -84Q2416 -130 2416 -194L2385 -200Q2385 -163 2368 -134Q2352 -105 2324 -88Q2295 -72 2259 -72Q2204 -72 2172 -104Q2139 -135 2139 -206ZM2475 0V-500H2385V0ZM3082 -299V0H3172V-318Q3172 -412 3120 -462Q3068 -513 2987 -513Q2941 -513 2897 -488Q2853 -464 2824 -419Q2796 -374 2795 -311L2828 -306Q2828 -342 2844 -370Q2861 -397 2890 -413Q2920 -429 2957 -429Q3013 -429 3048 -398Q3082 -367 3082 -299ZM2737 -500V0H2828V-500ZM3844 -321Q3844 -377 3818 -420Q3791 -464 3744 -488Q3696 -512 3634 -512Q3574 -512 3528 -490Q3481 -468 3454 -428Q3427 -389 3424 -337H3518Q3525 -438 3633 -438Q3689 -438 3722 -408Q3754 -379 3754 -329V0H3844ZM3786 -205 3754 -207Q3754 -142 3714 -102Q3674 -62 3610 -62Q3563 -62 3535 -84Q3507 -105 3507 -142Q3507 -208 3594 -214L3755 -225L3754 -316Q3754 -303 3748 -297Q3742 -291 3728 -290L3578 -279Q3501 -273 3458 -236Q3416 -199 3416 -136Q3416 -93 3438 -60Q3459 -27 3498 -8Q3536 11 3585 11Q3645 11 3690 -14Q3736 -40 3761 -88Q3786 -137 3786 -205ZM4130 -760h91v830h-91zM4091 -760h130v91h-130zM4091 -21h130v91h-130z" fill="currentColor"/></svg></p>
-        <button id="welcome-login" type="button">Log in</button>
+        <button id="welcome-login" class="btn btn-outline" type="button">Log in</button>
       </div>
       <!-- The first screen: what lakuna is, the way in by invitation, and a strip of real covers. -->
       <div class="welcome-intro">
@@ -63,17 +62,11 @@
         </div>
         <div class="welcome-invite">
           <p class="welcome-quiet">Opening slowly, by invitation.</p>
-          <form id="invite-form" class="invite-field">
-            <input name="code" aria-label="Invite code" placeholder="Invite code" autocapitalize="characters"
-              autocomplete="off" spellcheck="false" maxlength="32" required
-            /><button type="submit">Join →</button>
-          </form>
-          <form id="request-form" class="invite-field" hidden>
+          <form id="request-form" class="control-field">
             <input name="email" type="email" aria-label="Your email" placeholder="Your email" autocomplete="email" maxlength="254" required
-            /><button type="submit">Ask for an invite</button>
+            /><button class="btn btn-primary" type="submit">Ask for an invite</button>
           </form>
-          <p class="invite-note"><button id="invite-switch" type="button">No invite yet? Ask for one</button>
-            <span id="invite-feedback" role="status"></span></p>
+          <p class="invite-note"><span id="invite-feedback" role="status">Members invite people with a link. If you were sent one, open it to join.</span></p>
         </div>
         <ul id="welcome-strip" class="welcome-strip" aria-hidden="true"></ul>
       </div>
@@ -83,7 +76,7 @@
           <p>Paste a link to anything on the web. It opens here as it is, at full size, with its title and where it lives.</p>
         </div>
         <div class="tour-show">
-          <div class="tour-field" aria-hidden="true"><span class="tour-field-url" id="tour-field-url">https://</span><span class="tour-field-go">Share</span></div>
+          <div class="control-field tour-field" aria-hidden="true"><span class="tour-field-url" id="tour-field-url">https://</span><span class="btn btn-primary">Share</span></div>
         </div>
       </section>
       <section class="tour" id="tour-open" hidden aria-labelledby="tour-open-title">
@@ -132,8 +125,8 @@
       </section>
       <section class="tour tour-join" aria-label="Join">
         <p>Lakuna is opening by invitation, a few people at a time.</p>
-        <p class="welcome-actions"><button id="welcome-signup-again" type="button">I have an invite →</button
-          ><button id="welcome-login-again" type="button">Log in</button></p>
+        <p class="welcome-actions"><button id="welcome-ask" class="btn btn-primary" type="button">Ask for an invite →</button
+          ><button id="welcome-login-again" class="btn btn-outline" type="button">Log in</button></p>
       </section>
       <footer class="welcome-foot">
         <a href="/terms.html">Terms</a
@@ -148,9 +141,8 @@
           <div class="invite-foot"><svg class="invite-symbol" viewBox="60 60 880 880" aria-hidden="true"><path d="M60 60h140v880h-140zM60 60h240v140h-240zM60 800h240v140h-240zM800 60h140v880h-140zM700 60h240v140h-240zM700 800h240v140h-240z" fill="currentColor"/></svg><svg class="logo invite-word" viewBox="-20 -780 4261 870" role="img" aria-label="lakuna"><path d="M0 -760h91v830h-91zM0 -760h130v91h-130zM0 -21h130v91h-130zM377 -700V0H468V-700ZM1140 -321Q1140 -377 1114 -420Q1087 -464 1040 -488Q992 -512 930 -512Q870 -512 824 -490Q777 -468 750 -428Q723 -389 720 -337H814Q821 -438 929 -438Q985 -438 1018 -408Q1050 -379 1050 -329V0H1140ZM1082 -205 1050 -207Q1050 -142 1010 -102Q970 -62 906 -62Q859 -62 831 -84Q803 -105 803 -142Q803 -208 890 -214L1051 -225L1050 -316Q1050 -303 1044 -297Q1038 -291 1024 -290L874 -279Q797 -273 754 -236Q712 -199 712 -136Q712 -93 734 -60Q755 -27 794 -8Q832 11 881 11Q941 11 986 -14Q1032 -40 1057 -88Q1082 -137 1082 -205ZM1402 -700V0H1493V-700ZM1716 -500 1448 -192 1486 -129 1549 -203 1724 0H1834L1615 -258L1829 -500ZM2139 -206V-500H2048V-188Q2048 -91 2100 -39Q2151 13 2229 13Q2274 13 2317 -12Q2360 -37 2388 -84Q2416 -130 2416 -194L2385 -200Q2385 -163 2368 -134Q2352 -105 2324 -88Q2295 -72 2259 -72Q2204 -72 2172 -104Q2139 -135 2139 -206ZM2475 0V-500H2385V0ZM3082 -299V0H3172V-318Q3172 -412 3120 -462Q3068 -513 2987 -513Q2941 -513 2897 -488Q2853 -464 2824 -419Q2796 -374 2795 -311L2828 -306Q2828 -342 2844 -370Q2861 -397 2890 -413Q2920 -429 2957 -429Q3013 -429 3048 -398Q3082 -367 3082 -299ZM2737 -500V0H2828V-500ZM3844 -321Q3844 -377 3818 -420Q3791 -464 3744 -488Q3696 -512 3634 -512Q3574 -512 3528 -490Q3481 -468 3454 -428Q3427 -389 3424 -337H3518Q3525 -438 3633 -438Q3689 -438 3722 -408Q3754 -379 3754 -329V0H3844ZM3786 -205 3754 -207Q3754 -142 3714 -102Q3674 -62 3610 -62Q3563 -62 3535 -84Q3507 -105 3507 -142Q3507 -208 3594 -214L3755 -225L3754 -316Q3754 -303 3748 -297Q3742 -291 3728 -290L3578 -279Q3501 -273 3458 -236Q3416 -199 3416 -136Q3416 -93 3438 -60Q3459 -27 3498 -8Q3536 11 3585 11Q3645 11 3690 -14Q3736 -40 3761 -88Q3786 -137 3786 -205ZM4130 -760h91v830h-91zM4091 -760h130v91h-130zM4091 -21h130v91h-130z" fill="currentColor"/></svg></div>
         </article>
         <div class="invite-below" id="invite-below">
-          <p class="invite-code" id="invite-code"></p>
-          <p class="invite-actions"><button id="invite-accept" type="button">Accept invitation →</button
-            ><button id="invite-login" type="button">I already have an account</button></p>
+          <p class="invite-actions"><button id="invite-accept" class="btn btn-primary btn-l" type="button">Accept invitation →</button
+            ><button id="invite-login" class="link quiet" type="button">I already have an account</button></p>
           <p class="invite-about">Lakuna is a shared index of things made for the web: sites, sketches, tools and experiments, gathered by their links. Paste an address and the work opens as it is; talk it over, keep it in a collection.</p>
         </div>
       </div>
@@ -158,18 +150,18 @@
     <header class="top">
       <a class="brand wordmark" href="/"
         ><svg class="logo" viewBox="-20 -780 4261 870" role="img" aria-label="lakuna"><path d="M0 -760h91v830h-91zM0 -760h130v91h-130zM0 -21h130v91h-130zM377 -700V0H468V-700ZM1140 -321Q1140 -377 1114 -420Q1087 -464 1040 -488Q992 -512 930 -512Q870 -512 824 -490Q777 -468 750 -428Q723 -389 720 -337H814Q821 -438 929 -438Q985 -438 1018 -408Q1050 -379 1050 -329V0H1140ZM1082 -205 1050 -207Q1050 -142 1010 -102Q970 -62 906 -62Q859 -62 831 -84Q803 -105 803 -142Q803 -208 890 -214L1051 -225L1050 -316Q1050 -303 1044 -297Q1038 -291 1024 -290L874 -279Q797 -273 754 -236Q712 -199 712 -136Q712 -93 734 -60Q755 -27 794 -8Q832 11 881 11Q941 11 986 -14Q1032 -40 1057 -88Q1082 -137 1082 -205ZM1402 -700V0H1493V-700ZM1716 -500 1448 -192 1486 -129 1549 -203 1724 0H1834L1615 -258L1829 -500ZM2139 -206V-500H2048V-188Q2048 -91 2100 -39Q2151 13 2229 13Q2274 13 2317 -12Q2360 -37 2388 -84Q2416 -130 2416 -194L2385 -200Q2385 -163 2368 -134Q2352 -105 2324 -88Q2295 -72 2259 -72Q2204 -72 2172 -104Q2139 -135 2139 -206ZM2475 0V-500H2385V0ZM3082 -299V0H3172V-318Q3172 -412 3120 -462Q3068 -513 2987 -513Q2941 -513 2897 -488Q2853 -464 2824 -419Q2796 -374 2795 -311L2828 -306Q2828 -342 2844 -370Q2861 -397 2890 -413Q2920 -429 2957 -429Q3013 -429 3048 -398Q3082 -367 3082 -299ZM2737 -500V0H2828V-500ZM3844 -321Q3844 -377 3818 -420Q3791 -464 3744 -488Q3696 -512 3634 -512Q3574 -512 3528 -490Q3481 -468 3454 -428Q3427 -389 3424 -337H3518Q3525 -438 3633 -438Q3689 -438 3722 -408Q3754 -379 3754 -329V0H3844ZM3786 -205 3754 -207Q3754 -142 3714 -102Q3674 -62 3610 -62Q3563 -62 3535 -84Q3507 -105 3507 -142Q3507 -208 3594 -214L3755 -225L3754 -316Q3754 -303 3748 -297Q3742 -291 3728 -290L3578 -279Q3501 -273 3458 -236Q3416 -199 3416 -136Q3416 -93 3438 -60Q3459 -27 3498 -8Q3536 11 3585 11Q3645 11 3690 -14Q3736 -40 3761 -88Q3786 -137 3786 -205ZM4130 -760h91v830h-91zM4091 -760h130v91h-130zM4091 -21h130v91h-130z" fill="currentColor"/></svg></a>
-      <form id="quick-share" class="quick-share" aria-label="Share a link">
+      <form id="quick-share" class="control-field control-field-flat quick-share" aria-label="Share a link">
         <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg
         ><label class="sr" for="quick-url">Paste a link to share</label
         ><input id="quick-url" name="url" placeholder="Paste a link to share" inputmode="url" autocomplete="off"
           autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="2048" required
-        /><button class="quick-go" type="submit">Share</button>
+        /><button class="btn btn-primary" type="submit">Share</button>
       </form>
       <nav aria-label="Account">
-        <button id="invite-open" type="button" hidden><span>Invite</span><span id="invite-left" class="invite-left"></span></button
+        <button id="invite-open" type="button" hidden><span>Invite</span><span id="invite-left" class="badge" hidden></span></button
         ><a id="me" hidden></a
         ><a id="login" href="/login">Log in</a
-        ><a id="signup-link" href="/signup">Sign up</a>
+        ><a id="signup-link" class="btn btn-primary" href="/signup">Join</a>
       </nav>
       <button id="share-open" class="fab" type="button" aria-label="Share a link" title="Share a link"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
     </header>
@@ -231,9 +223,9 @@
                   maxlength="2000"
                   required
                 ></textarea
-                ><button class="ib" id="post" aria-label="Post" title="Post (Enter)"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
+                ><button class="ib ib-fill" id="post" aria-label="Post" title="Post (Enter)"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
               </form>
-              <a id="login-comment" href="/login">Log in to talk</a>
+              <a id="login-comment" class="link" href="/login">Log in to talk</a>
             </section>
             <section id="related" role="tabpanel" aria-labelledby="tab-related"></section>
           </aside>
@@ -255,8 +247,8 @@
           <p id="profile-handle" class="quiet"></p>
           <p id="profile-bio"></p>
           <p class="head-actions"
-            ><button id="profile-send" type="button">Send</button
-            ><a id="profile-settings" href="/settings" class="quiet" hidden>Settings</a></p>
+            ><button id="profile-send" class="link" type="button">Send</button
+            ><a id="profile-settings" href="/settings" class="link quiet" hidden>Edit profile</a></p>
         </div>
         <section id="profile-collections" hidden aria-labelledby="profile-collections-title">
           <h2 id="profile-collections-title" class="section-title">Collections</h2>
@@ -298,7 +290,7 @@
           <label>Name <small>Optional</small><input name="name" maxlength="60" /></label>
           <label>About <small>Optional</small><textarea name="bio" maxlength="280"></textarea></label>
           <p class="feedback" role="status"></p>
-          <button class="primary">Save</button>
+          <button class="btn btn-primary">Save</button>
         </form>
         <section class="settings-block" id="invites-block" aria-labelledby="invites-title">
           <h2 class="section-title" id="invites-title">Invitations</h2>
@@ -310,7 +302,7 @@
           <dl class="facts"><div><dt>Email</dt><dd id="account-email"></dd></div></dl>
         </section>
         <section class="settings-block settings-end">
-          <button id="log-out" type="button">Log out</button>
+          <button id="log-out" class="link quiet" type="button">Log out</button>
         </section>
       </article>
     </main>
@@ -321,15 +313,6 @@
           <h2 id="auth-title">Log in</h2>
           <button type="button" data-close aria-label="Close">×</button>
         </div>
-        <label data-signup hidden
-          >Invite code<input
-            name="invite"
-            autocapitalize="characters"
-            autocomplete="off"
-            spellcheck="false"
-            maxlength="32"
-            placeholder="LKN-XXXX-XXXX"
-            required /></label>
         <label
           >Email<input
             name="email"
@@ -388,10 +371,10 @@
           <span>Send me the occasional newsletter</span>
         </label>
         <p class="feedback" role="status"></p>
-        <button class="primary wide" id="auth-submit">Log in</button>
+        <button class="btn btn-primary btn-block" id="auth-submit">Log in</button>
         <p class="auth-switch"
           ><span id="switch-lead">New here?</span>
-          <button id="switch" type="button">Create an account</button></p
+          <button id="switch" class="link" type="button">Create an account</button></p
         >
       </form>
     </dialog>
@@ -427,7 +410,7 @@
         <p class="feedback" role="status"></p>
         <div class="share-buttons">
           <a id="share-open-existing" hidden>Just open it</a
-          ><button class="primary" id="share-submit">Share</button>
+          ><button class="btn btn-primary" id="share-submit">Share</button>
         </div>
       </form>
     </dialog>
@@ -441,7 +424,7 @@
           >Comment<textarea name="body" maxlength="2000" required></textarea>
         </label>
         <p class="feedback" role="status"></p>
-        <button class="primary">Save</button>
+        <button class="btn btn-primary">Save</button>
       </form>
     </dialog>
     <dialog id="collecting">
@@ -455,7 +438,7 @@
           >New collection<input name="title" required maxlength="80" placeholder="Name this collection"
         /></label>
         <p class="feedback" role="status"></p>
-        <button class="primary">Create and save</button>
+        <button class="btn btn-primary">Create and save</button>
       </form>
     </dialog>
     <dialog id="collection-editing">
@@ -470,7 +453,7 @@
           ><textarea name="description" maxlength="280"></textarea>
         </label>
         <p class="feedback" role="status"></p>
-        <button class="primary">Save</button>
+        <button class="btn btn-primary">Save</button>
       </form>
     </dialog>
     <script type="module" src="/src/app.js"></script>
@@ -481,14 +464,14 @@
         <div class="first-body">
           <h1 id="first-title">Start with one website.</h1>
           <p class="first-quiet">Paste the address of something on the web you made or love. It opens here as it is, and it is the first thing people see from you.</p>
-          <form id="first-form" class="invite-field first-field">
+          <form id="first-form" class="control-field">
             <input name="url" aria-label="Website address" placeholder="https://" inputmode="url" autocomplete="off"
               autocapitalize="none" spellcheck="false" maxlength="2048" required
-            /><button type="submit">Share</button>
+            /><button class="btn btn-primary" type="submit">Share</button>
           </form>
           <p class="first-feedback" id="first-feedback" role="status"></p>
         </div>
-        <p class="first-foot"><button id="first-logout" type="button">Log out</button></p>
+        <p class="first-foot"><button id="first-logout" class="link quiet" type="button">Log out</button></p>
       </div>
     </section>
     <dialog id="inviting" aria-labelledby="inviting-title">
@@ -496,11 +479,16 @@
         <h2 id="inviting-title">Invite people</h2>
         <button type="button" data-close aria-label="Close">×</button>
       </div>
+      <p id="inviting-status" class="inviting-status"></p>
+      <ol id="inviting-meter" class="meter" aria-hidden="true"></ol>
       <p id="inviting-note" class="quiet"></p>
-      <div id="inviting-link" class="invite-field inviting-field" hidden>
+      <div id="inviting-link" class="control-field control-field-flat" hidden>
         <input id="inviting-url" readonly aria-label="Your invitation link"
-        /><button id="inviting-copy" type="button">Copy</button>
+        /><button id="inviting-copy" class="btn btn-primary" type="button">Copy</button>
       </div>
+      <p class="inviting-actions"
+        ><button id="inviting-send" class="link quiet" type="button" hidden>Send with another app</button
+        ><button id="inviting-share" class="btn btn-primary" type="button" hidden>Share a website</button></p>
     </dialog>
   </body>
 </html>
