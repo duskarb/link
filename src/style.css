@@ -15,6 +15,9 @@
   /* The site sets no bold: emphasis comes from size, spacing and colour. */
   --weight-strong: 400;
   --gutter: clamp(18px, 3.5vw, 60px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box; }
 b, strong, th { font-weight: var(--weight-strong); }
@@ -22,7 +25,9 @@ b, strong, th { font-weight: var(--weight-strong); }
 body {
   max-width: 1640px;
   margin: 0 auto;
-  padding: 0 var(--gutter) 80px;
+  /* Notched phones in landscape keep the content clear of the camera and the home bar. */
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
 }
 h1, h2, h3, p, ul { margin: 0; }
 h1, h2, h3, small { font-size: inherit; }
@@ -35,7 +40,9 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: .55; cursor: wait; }
-button:hover, a:hover { text-decoration: underline; text-underline-offset: .2em; }
+@media (hover: hover) {
+  button:hover, a:hover { text-decoration: underline; text-underline-offset: .2em; }
+}
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .sr {
   position: absolute;
@@ -74,7 +81,9 @@ nav { gap: clamp(16px, 2vw, 30px); }
   background: #20211e;
   font-weight: var(--weight-strong);
 }
-#account:hover, .primary:hover { background: #42453d; text-decoration: none; }
+@media (hover: hover) {
+  #account:hover, .primary:hover { background: #42453d; text-decoration: none; }
+}
 
 /* The welcome page: what a visitor without an account sees at the home page. */
 body:not([data-view="welcome"]) #welcome,
@@ -199,7 +208,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 }
 .cover.playing > iframe { opacity: 1; }
 .cover > img { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
-.item:hover .cover > img.thumb { transform: scale(1.02); }
+@media (hover: hover) { .item:hover .cover > img.thumb { transform: scale(1.02); } }
 
 /* Files fill the card as a page, or with the file's own thumbnail when it is public. */
 .cover { --tint: #5f6368; }
@@ -238,7 +247,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   background: #fff;
   transition: transform .5s cubic-bezier(.2, .7, .2, 1);
 }
-.item:hover .paper img { transform: scale(1.02); }
+@media (hover: hover) { .item:hover .paper img { transform: scale(1.02); } }
 .kind {
   position: absolute;
   z-index: 2;
@@ -284,7 +293,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   line-height: 1.45;
   letter-spacing: normal;
 }
-.item:hover .caption, .item:focus-visible .caption { text-decoration: underline; text-underline-offset: .16em; }
+.item:focus-visible .caption { text-decoration: underline; text-underline-offset: .16em; }
+@media (hover: hover) { .item:hover .caption { text-decoration: underline; text-underline-offset: .16em; } }
 .source { display: block; }
 #original { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; }
 .source, .quiet, .empty, .feedback, #credit, #index-status, .comment small {
@@ -339,7 +349,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   object-position: top center;
   transition: transform .6s cubic-bezier(.2, .7, .2, 1), filter .4s ease;
 }
-#viewer.embedded { min-height: 200px; max-height: 86vh; }
+/* The width is set outright: with only a minimum height, a wide ratio would push the frame past the page. */
+#viewer.embedded { width: 100%; min-height: 200px; max-height: 86vh; }
 #viewer[data-kind="video"] { background: #111; }
 #viewer.embedded #poster, #viewer.running #poster { display: none; }
 #viewer iframe { width: 100%; height: 100%; position: absolute; inset: 0; border: 0; background: #fff; }
@@ -367,9 +378,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   transition: opacity .28s ease, transform .4s cubic-bezier(.2, .7, .2, 1), background-color .2s;
 }
 #viewer:hover .run, #play:focus-visible .run { opacity: 1; transform: none; }
-#play:hover .run { background: #42453d; }
-#viewer:hover #poster { transform: scale(1.012); filter: brightness(.96); }
-@media (hover: none) {
+@media (hover: hover) {
+  #play:hover .run { background: #42453d; }
+  #viewer:hover #poster { transform: scale(1.012); filter: brightness(.96); }
+}
+@media (hover: none), (pointer: coarse), (max-width: 800px) {
   #play { place-items: end; padding: 14px; }
   .run { opacity: 1; transform: none; }
 }
@@ -388,7 +401,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 #credit { margin-top: 10px; }
 #credit:empty { display: none; }
 .discussion { border-top: 1px solid currentColor; padding-top: 12px; min-width: 0; }
-h3, dialog h2 { font-weight: var(--weight-strong); letter-spacing: normal; line-height: 1.4; }
+h2, h3 { font-weight: var(--weight-strong); letter-spacing: normal; line-height: 1.4; }
 .empty { margin: 20px 0; }
 .comment { padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .comment p { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -524,3 +537,42 @@ form label.check[hidden] { display: none; }
 .auth-switch { margin-top: 16px; text-align: center; color: var(--muted); }
 .auth-switch #switch { color: #1c1d19; font-weight: 400; }
 @media (max-width: 380px) { .pair { grid-template-columns: 1fr; } }
+
+/* Phones and tablets: the same page, sized for a thumb. */
+@media (max-width: 800px) {
+  /* A running site or an open document gets most of the screen, so it reads at a phone's width
+     instead of as a small slice of a desktop page. Videos keep their own shape. */
+  #viewer.running, #viewer.embedded:not([data-kind="video"]) {
+    aspect-ratio: auto;
+    height: min(78svh, 760px);
+    max-height: none;
+  }
+  .live-bar { flex-wrap: wrap; row-gap: 0; }
+}
+@media (max-width: 540px) {
+  header { gap: 12px; }
+  nav { gap: 14px; }
+  /* "Share a link" becomes "Share" so the bar fits beside the wordmark. */
+  .long { display: none; }
+  nav > * { white-space: nowrap; }
+  #me { display: inline-block; max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; }
+  /* Signed in, Log out steps back to plain text: the filled pill is kept for the way in. */
+  nav:has(#me:not([hidden])) #account { padding: 7px 0; color: inherit; background: none; border-radius: 0; }
+  /* Titles keep the full width; their actions drop below when there is no room beside them. */
+  #detail .line, #profile .line, #collection .line { flex-wrap: wrap; row-gap: 2px; }
+  dialog { width: calc(100% - 24px); padding: 20px; }
+}
+dialog { overscroll-behavior: contain; }
+/* Fingers need a bigger mark than a pointer: text controls get a 44px row to land on. */
+@media (pointer: coarse) {
+  nav > :not(#account, #me), .back, .detail-actions > *, .live-bar > a, #stop, .comment button,
+  #login-comment, #switch, .welcome-actions > *, .welcome-foot a, #collection .gallery li button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  #account { min-height: 40px; }
+  #me { line-height: 44px; }
+  .back { margin: 12px 0 14px; }
+  .welcome-actions { row-gap: 0; }
+}
