@@ -14,7 +14,7 @@ Everything below is defined as a custom property at the top of `src/style.css`. 
 
 | Group | Tokens | Rule |
 | --- | --- | --- |
-| Colour | `--paper` `--ink` `--ink-hover` `--muted` `--edge` `--rule` `--mat` `--night` `--scrim` | Text is `--ink` or `--muted`, nothing else. `--edge` outlines things you act on (fields, outlined buttons, link underlines). `--rule` only divides. `--mat` is the surface under something (empty covers, hovers, panels). |
+| Colour | `--paper` `--ink` `--ink-hover` `--muted` `--edge` `--rule` `--mat` `--night` `--scrim` `--glass` | Text is `--ink` or `--muted`, nothing else. `--edge` outlines things you act on (fields, outlined buttons, link underlines). `--rule` only divides. `--mat` is the surface under something (empty covers, hovers, panels, the paste field). `--glass` is the frosted top bar, which has no line under it. |
 | Type | `--text-xs` … `--text-3xl`, `--leading*`, `--weight-strong`, `--mono` | The app is all `--text-m`. The welcome, invitation and first-step pages step up to `--text-l`/`--text-xl`, with one `--text-2xl` statement or `--text-3xl` headline. Addresses are `--mono` at `--text-s`. |
 | Space | `--space-1` (4px) … `--space-9` (64px), `--gutter` | A 4px scale. Fluid gaps use `clamp()` with ends on the same scale. |
 | Shape | `--radius-control` `--radius-s` `--radius-m` `--radius-l` | See below. |

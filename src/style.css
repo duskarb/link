@@ -29,6 +29,7 @@
   --mat: #f1f2ee;                /* a surface under something: empty covers, hovers, panels */
   --night: #111;                 /* behind video */
   --scrim: rgb(23 24 21 / .3);   /* behind a dialog */
+  --glass: rgb(255 255 255 / .8); /* the top bar, over what scrolls beneath it */
 
   /* Type. One face, one weight; hierarchy comes from size, order, space and grey.
      The interface is drawn at 88% (what reads best at 100% browser zoom), so 1rem ≈ 14px. */
@@ -598,8 +599,23 @@ header.top {
   min-height: var(--header-h);
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 var(--gutter);
+  /* No line: the bar is frosted paper, and what scrolls beneath it shows through, softened. */
   background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+}
+/* The frosting is a layer behind the bar, not the bar itself: a backdrop filter on the bar would
+   make it the frame for its fixed children, and the + button on phones would leave the screen's
+   foot for the bar's. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  header.top { background: transparent; }
+  header.top::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(1.6) blur(16px);
+    backdrop-filter: saturate(1.6) blur(16px);
+  }
 }
 .brand { display: inline-flex; align-items: center; font-size: 1.05rem; line-height: var(--leading-heading); }
 .brand:hover { text-decoration: none; }
@@ -608,7 +624,10 @@ header.top nav { display: flex; align-items: center; gap: clamp(12px, 1.6vw, 20p
 @media (hover: hover) { :is(#me, #login, #invite-open):hover { color: var(--ink); } }
 #invite-open { display: inline-flex; align-items: center; gap: 6px; }
 #invite-open[hidden] { display: none; }
-.quick-share { flex: 1; max-width: 460px; }
+/* The paste field is a quiet grey well, not another outline under the bar; it takes an edge only
+   while you type in it. */
+.quick-share { flex: 1; max-width: 420px; height: 34px; border-color: transparent; background: var(--mat); }
+.quick-share:focus-within { border-color: var(--edge); background: var(--paper); }
 .quick-share > .i { margin-left: -2px; color: var(--muted); }
 .fab { display: none; }
 @media (max-width: 800px) {

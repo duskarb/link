@@ -21,6 +21,14 @@ const sampleLayer = SAMPLES ? import("./dev/fake-rest.js") : null;
 if (sampleLayer && new URLSearchParams(location.search).has("as")) {
   sampleLayer.then((m) => m.actAs(new URLSearchParams(location.search).get("as")));
 }
+// Without the project's address and key nothing can load. Say so on the page rather than leave
+// it blank under the top bar.
+if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+  document.querySelector("main").innerHTML = '<section class="page-head"><h1>Lakuna cannot reach its database</h1>' +
+    '<p class="quiet">Copy <code>.env.example</code> to <code>.env.local</code>, fill in VITE_SUPABASE_URL and ' +
+    'VITE_SUPABASE_PUBLISHABLE_KEY, then restart <code>npm run dev</code> (or build again).</p></section>';
+  throw Error("Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY: see .env.example.");
+}
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
