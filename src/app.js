@@ -2004,17 +2004,19 @@ async function drawInvites() {
   if (error || !data) return;
   const left = Math.max(0, data.needed - data.shared);
   $("invites-note").textContent = data.codes.length
-    ? "Send a link to someone you would like here. Each one opens once."
-    : "Share " + left + " more " + (left === 1 ? "work" : "works") + " to receive five invitations.";
+    ? "Send your link to the people you would like here. Each sign-up uses one place."
+    : "Share " + left + " more " + (left === 1 ? "work" : "works") + " to receive an invitation link for five people.";
   list.replaceChildren(...data.codes.map((c) => {
     const li = node("li", "");
     const href = location.origin + "/invite/" + c.code;
     const link = node("a", c.code, "invite-chip");
     link.href = "/invite/" + c.code;
     li.append(link);
-    if (c.used) {
+    // Older single-use codes report used; newer links report the places left.
+    const left = c.left ?? (c.used ? 0 : 1);
+    li.append(node("span", left ? left + " of " + (c.uses ?? 1) + " left" : "All used", "invite-state"));
+    if (!left) {
       li.dataset.used = "";
-      li.append(node("span", "Used", "invite-state"));
     } else {
       const copy = node("button", "Copy link", "invite-copy");
       copy.type = "button";
