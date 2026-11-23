@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -35,92 +35,114 @@
     <meta name="twitter:image" content="https://lakuna.app/og.png" />
   </head>
   <body>
-    <section id="welcome" aria-label="lakuna 소개">
+    <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+      <defs>
+        <!-- One icon set: 24 × 24, 1.5 stroke, round ends, drawn in the text colour. -->
+        <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+        <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+        <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+        <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M15 4v16"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4L9.5 14.5M20 4l-6.5 16-4-5.5L4 10.5z"/></symbol>
+        <symbol id="i-save" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
+        <symbol id="i-story" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="1.5"/><path d="M12 9v6M9 12h6"/></symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-talk" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z"/></symbol>
+      </defs>
+    </svg>
+    <section id="welcome" aria-label="About lakuna">
       <p class="wordmark welcome-mark"><svg class="logo" viewBox="-20 -780 4261 870" role="img" aria-label="lakuna"><path d="M0 -760h91v830h-91zM0 -760h130v91h-130zM0 -21h130v91h-130zM377 -700V0H468V-700ZM1140 -321Q1140 -377 1114 -420Q1087 -464 1040 -488Q992 -512 930 -512Q870 -512 824 -490Q777 -468 750 -428Q723 -389 720 -337H814Q821 -438 929 -438Q985 -438 1018 -408Q1050 -379 1050 -329V0H1140ZM1082 -205 1050 -207Q1050 -142 1010 -102Q970 -62 906 -62Q859 -62 831 -84Q803 -105 803 -142Q803 -208 890 -214L1051 -225L1050 -316Q1050 -303 1044 -297Q1038 -291 1024 -290L874 -279Q797 -273 754 -236Q712 -199 712 -136Q712 -93 734 -60Q755 -27 794 -8Q832 11 881 11Q941 11 986 -14Q1032 -40 1057 -88Q1082 -137 1082 -205ZM1402 -700V0H1493V-700ZM1716 -500 1448 -192 1486 -129 1549 -203 1724 0H1834L1615 -258L1829 -500ZM2139 -206V-500H2048V-188Q2048 -91 2100 -39Q2151 13 2229 13Q2274 13 2317 -12Q2360 -37 2388 -84Q2416 -130 2416 -194L2385 -200Q2385 -163 2368 -134Q2352 -105 2324 -88Q2295 -72 2259 -72Q2204 -72 2172 -104Q2139 -135 2139 -206ZM2475 0V-500H2385V0ZM3082 -299V0H3172V-318Q3172 -412 3120 -462Q3068 -513 2987 -513Q2941 -513 2897 -488Q2853 -464 2824 -419Q2796 -374 2795 -311L2828 -306Q2828 -342 2844 -370Q2861 -397 2890 -413Q2920 -429 2957 -429Q3013 -429 3048 -398Q3082 -367 3082 -299ZM2737 -500V0H2828V-500ZM3844 -321Q3844 -377 3818 -420Q3791 -464 3744 -488Q3696 -512 3634 -512Q3574 -512 3528 -490Q3481 -468 3454 -428Q3427 -389 3424 -337H3518Q3525 -438 3633 -438Q3689 -438 3722 -408Q3754 -379 3754 -329V0H3844ZM3786 -205 3754 -207Q3754 -142 3714 -102Q3674 -62 3610 -62Q3563 -62 3535 -84Q3507 -105 3507 -142Q3507 -208 3594 -214L3755 -225L3754 -316Q3754 -303 3748 -297Q3742 -291 3728 -290L3578 -279Q3501 -273 3458 -236Q3416 -199 3416 -136Q3416 -93 3438 -60Q3459 -27 3498 -8Q3536 11 3585 11Q3645 11 3690 -14Q3736 -40 3761 -88Q3786 -137 3786 -205ZM4130 -760h91v830h-91zM4091 -760h130v91h-130zM4091 -21h130v91h-130z" fill="currentColor"/></svg></p>
       <!-- The first screen stays as it is: the mark, three paragraphs and the way in. -->
       <div class="welcome-intro">
         <div class="welcome-body">
-          <p>lakuna는 웹에 올린 작품을 링크로 모아 두는 곳이에요. 사이트, 스케치, 도구, 실험을 주소 하나로 나눠요.</p>
-          <p>올릴 파일은 없어요. 주소를 붙여넣으면 작품이 여기서 그대로, 실제 크기로 열려서 누구나 실행해 보고, 이야기를 나누고, 모음에 담을 수 있어요.</p>
-          <p>방금 끝낸 포트폴리오, 어젯밤 만든 스케치, 친구가 만든 도구, 오래 두고 싶은 이상한 페이지를 나눠 보세요.</p>
-          <p class="welcome-actions"><button id="welcome-signup" type="button">가입하기 →</button
-            ><button id="welcome-login" type="button">로그인</button
-            ><a href="/see/recent">둘러보기</a></p>
+          <p>Lakuna is a shared index of things made for the web: sites, sketches, tools and experiments, gathered by their links.</p>
+          <p>There is nothing to upload. Paste a URL and the work opens here as it is, live and full size, so anyone can run it, talk it over, and keep it in a collection.</p>
+          <p>Share a portfolio you just finished, a sketch from last night, a tool a friend made, or a strange page you found and want to keep.</p>
+          <p class="welcome-actions"><button id="welcome-signup" type="button">Create an account →</button
+            ><button id="welcome-login" type="button">Log in</button
+            ><a href="/see/recent">Look around</a></p>
         </div>
         <p class="welcome-more" aria-hidden="true">↓</p>
       </div>
       <!-- Below it, every example is a real link and a real conversation on the site now. -->
       <section class="tour" id="tour-live-part" hidden aria-labelledby="tour-live-title">
-        <h2 id="tour-live-title" class="tour-text">지금 공유된 작품 하나가 여기서 실행되고 있어요.</h2>
+        <h2 id="tour-live-title" class="tour-text">One shared work, running here now.</h2>
         <figure id="tour-live" class="tour-live" hidden>
-          <div class="tour-frame"><iframe id="tour-frame" title="지금 실행 중인 작품" loading="lazy"
+          <div class="tour-frame"><iframe id="tour-frame" title="A shared work, running" loading="lazy"
             sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe></div>
           <figcaption><a id="tour-live-link"></a> <span id="tour-live-host" class="tour-who"></span></figcaption>
         </figure>
       </section>
       <section class="tour" id="tour-open" hidden aria-labelledby="tour-open-title">
-        <h2 id="tour-open-title" class="tour-text">주소만 붙여넣으면 작품이 여기서 그대로 열리고, 옆에서 대화가 이어져요.</h2>
+        <h2 id="tour-open-title" class="tour-text">Paste an address and the work opens here, as it is, with a conversation beside it.</h2>
         <div class="tour-open">
           <ul id="tour-open-work" class="gallery"></ul>
           <ol id="tour-comments" class="tour-comments"></ol>
         </div>
       </section>
       <section class="tour" aria-labelledby="tour-plain-title">
-        <h2 id="tour-plain-title" class="tour-text">숫자가 없어요. 좋아요도, 조회수도, 팔로워도 없이 작품과 그 옆의 대화만 있어요.</h2>
+        <h2 id="tour-plain-title" class="tour-text">There are no numbers. No likes, no views, no followers: only the work and what people say about it.</h2>
       </section>
       <section class="tour" id="tour-gone" hidden aria-labelledby="tour-gone-title">
-        <h2 id="tour-gone-title" class="tour-text">사이트가 사라져도 기록은 남아요.</h2>
+        <h2 id="tour-gone-title" class="tour-text">When a site disappears, what was shared stays.</h2>
         <a id="tour-record" class="tour-record"
           ><span id="tour-record-title"></span><span id="tour-record-url" class="tour-who"></span
-          ><span class="tour-who">마지막으로 확인했을 때 열리지 않았어요. 주소와 제목, 대화는 그대로 남아 있어요.</span></a>
+          ><span class="tour-who">Could not be reached when we last looked. The link, its title and its conversation remain.</span></a>
       </section>
-      <section class="tour" aria-label="가입">
-        <p class="welcome-actions"><button id="welcome-signup-again" type="button">가입하기 →</button
-          ><button id="welcome-login-again" type="button">로그인</button></p>
+      <section class="tour" aria-label="Join">
+        <p class="welcome-actions"><button id="welcome-signup-again" type="button">Create an account →</button
+          ><button id="welcome-login-again" type="button">Log in</button></p>
       </section>
-      <div id="welcome-rows" class="welcome-rows" hidden aria-label="둘러보기"></div>
+      <div id="welcome-rows" class="welcome-rows" hidden aria-label="Just shared"></div>
       <footer class="welcome-foot">
-        <a href="/terms.html">이용약관</a
-        ><a href="/privacy.html">개인정보처리방침</a>
+        <a href="/terms.html">Terms</a
+        ><a href="/privacy.html">Privacy</a>
       </footer>
     </section>
     <header class="top">
       <a class="brand wordmark" href="/"
         ><svg class="logo" viewBox="-20 -780 4261 870" role="img" aria-label="lakuna"><path d="M0 -760h91v830h-91zM0 -760h130v91h-130zM0 -21h130v91h-130zM377 -700V0H468V-700ZM1140 -321Q1140 -377 1114 -420Q1087 -464 1040 -488Q992 -512 930 -512Q870 -512 824 -490Q777 -468 750 -428Q723 -389 720 -337H814Q821 -438 929 -438Q985 -438 1018 -408Q1050 -379 1050 -329V0H1140ZM1082 -205 1050 -207Q1050 -142 1010 -102Q970 -62 906 -62Q859 -62 831 -84Q803 -105 803 -142Q803 -208 890 -214L1051 -225L1050 -316Q1050 -303 1044 -297Q1038 -291 1024 -290L874 -279Q797 -273 754 -236Q712 -199 712 -136Q712 -93 734 -60Q755 -27 794 -8Q832 11 881 11Q941 11 986 -14Q1032 -40 1057 -88Q1082 -137 1082 -205ZM1402 -700V0H1493V-700ZM1716 -500 1448 -192 1486 -129 1549 -203 1724 0H1834L1615 -258L1829 -500ZM2139 -206V-500H2048V-188Q2048 -91 2100 -39Q2151 13 2229 13Q2274 13 2317 -12Q2360 -37 2388 -84Q2416 -130 2416 -194L2385 -200Q2385 -163 2368 -134Q2352 -105 2324 -88Q2295 -72 2259 -72Q2204 -72 2172 -104Q2139 -135 2139 -206ZM2475 0V-500H2385V0ZM3082 -299V0H3172V-318Q3172 -412 3120 -462Q3068 -513 2987 -513Q2941 -513 2897 -488Q2853 -464 2824 -419Q2796 -374 2795 -311L2828 -306Q2828 -342 2844 -370Q2861 -397 2890 -413Q2920 -429 2957 -429Q3013 -429 3048 -398Q3082 -367 3082 -299ZM2737 -500V0H2828V-500ZM3844 -321Q3844 -377 3818 -420Q3791 -464 3744 -488Q3696 -512 3634 -512Q3574 -512 3528 -490Q3481 -468 3454 -428Q3427 -389 3424 -337H3518Q3525 -438 3633 -438Q3689 -438 3722 -408Q3754 -379 3754 -329V0H3844ZM3786 -205 3754 -207Q3754 -142 3714 -102Q3674 -62 3610 -62Q3563 -62 3535 -84Q3507 -105 3507 -142Q3507 -208 3594 -214L3755 -225L3754 -316Q3754 -303 3748 -297Q3742 -291 3728 -290L3578 -279Q3501 -273 3458 -236Q3416 -199 3416 -136Q3416 -93 3438 -60Q3459 -27 3498 -8Q3536 11 3585 11Q3645 11 3690 -14Q3736 -40 3761 -88Q3786 -137 3786 -205ZM4130 -760h91v830h-91zM4091 -760h130v91h-130zM4091 -21h130v91h-130z" fill="currentColor"/></svg></a>
+      <form id="quick-share" class="quick-share" aria-label="Share a link">
+        <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg
+        ><label class="sr" for="quick-url">Paste a link to share</label
+        ><input id="quick-url" name="url" placeholder="Paste a link to share" inputmode="url" autocomplete="off"
+          autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="2048" required
+        /><button class="quick-go" type="submit">Share</button>
+      </form>
       <nav aria-label="Account">
         <a id="me" hidden></a
-        ><a id="login" href="/login">로그인</a
-        ><a id="signup-link" href="/signup">가입</a
-        ><button id="share-open" class="plus" type="button" aria-label="링크 공유하기" title="링크 공유하기 (붙여넣기도 돼요)"><span aria-hidden="true">+</span></button>
+        ><a id="login" href="/login">Log in</a
+        ><a id="signup-link" href="/signup">Sign up</a>
       </nav>
+      <button id="share-open" class="fab" type="button" aria-label="Share a link" title="Share a link"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
     </header>
     <main>
       <article id="detail" hidden aria-labelledby="title">
         <div class="stage">
           <div class="work">
             <div class="urlbar">
-              <button id="go-prev" type="button" class="icon" aria-label="이전 링크" title="이전 (←)">←</button
-              ><button id="go-next" type="button" class="icon" aria-label="다음 링크" title="다음 (→)">→</button
-              ><a id="original" class="url" target="_blank" rel="noopener noreferrer" title="원본 열기"
+              <button id="go-prev" type="button" class="ib" aria-label="Previous (←)" title="Previous (←)"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button><!--
+              --><button id="go-next" type="button" class="ib" aria-label="Next (→)" title="Next (→)"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button><!--
+              --><a id="original" class="url" target="_blank" rel="noopener noreferrer" title="Open the original in a new tab"
                 ><span id="url-icon" class="url-icon" aria-hidden="true"></span
                 ><span id="url-text" class="url-text"></span
-                ><span class="url-out" aria-hidden="true">↗</span></a
-              ><button id="fullscreen" type="button" class="tool" title="전체화면 (F)"
-                ><span aria-hidden="true">⤢</span> <span class="tool-label">전체화면</span></button
-              ><button id="panel-toggle" type="button" class="tool" aria-controls="side" aria-expanded="true"
-                ><span class="tool-label">패널</span> <span aria-hidden="true" class="chev">⟩</span></button>
+                ><svg class="i url-out" aria-hidden="true"><use href="#i-out"/></svg></a
+              ><button id="fullscreen" type="button" class="ib" aria-label="Full screen (F)" title="Full screen (F)"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></button><!--
+              --><button id="panel-toggle" type="button" class="ib" aria-label="Hide panel" title="Hide panel" aria-controls="side" aria-expanded="true"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
             </div>
             <div id="viewer">
               <img id="poster" hidden alt="" referrerpolicy="no-referrer" />
               <iframe
                 hidden
                 id="frame"
-                title="실행 중인 사이트"
+                title="Live site"
                 sandbox="allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox"
                 allow="fullscreen; autoplay"
                 referrerpolicy="no-referrer"
               ></iframe>
-              <iframe id="player" title="임베드" hidden
+              <iframe id="player" title="Embedded file" hidden
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen
                 referrerpolicy="strict-origin-when-cross-origin"></iframe>
               <div id="record" hidden>
@@ -130,52 +152,43 @@
               </div>
             </div>
           </div>
-          <aside class="side" id="side" aria-label="이 링크에 대해">
+          <aside class="side" id="side" aria-label="About this link">
             <h2 id="title"></h2>
-            <p id="byline"></p>
-            <div class="tabs" role="tablist" aria-label="이 링크 곁에">
-              <button type="button" role="tab" id="tab-talk" aria-controls="talk" aria-selected="true">대화</button
-              ><button type="button" role="tab" id="tab-related" aria-controls="related" aria-selected="false">관련</button
-              ><button type="button" role="tab" id="tab-info" aria-controls="info" aria-selected="false">정보</button>
+            <p class="meta"><span id="credit"></span><span id="shared-by"></span><span id="fact-added"></span></p>
+            <div class="iconbar">
+              <button id="send-link" type="button" class="ib" aria-label="Send" title="Send"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button><!--
+              --><button id="collect-open" type="button" class="ib" aria-label="Save to a collection" title="Save to a collection" hidden><svg class="i" aria-hidden="true"><use href="#i-save"/></svg></button><!--
+              --><button id="story-link" type="button" class="ib" aria-label="Story image" title="Story image"><svg class="i" aria-hidden="true"><use href="#i-story"/></svg></button><!--
+              --><details class="more" id="more"><summary class="ib" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary
+                ><div class="menu"><button id="report-link" type="button" hidden>Report</button
+                ><button id="unshare" type="button" hidden>Remove my share</button></div></details>
             </div>
-            <section id="info" role="tabpanel" aria-labelledby="tab-info">
-              <dl class="facts">
-                <div id="fact-made-row"><dt>만든 사람</dt><dd id="credit"></dd></div>
-                <div id="fact-shared-row"><dt>공유</dt><dd id="shared-by"></dd></div>
-                <div><dt>처음 공유</dt><dd id="fact-added"></dd></div>
-                <div id="fact-tech-row"><dt>기법</dt><dd id="fact-tech"></dd></div>
-                <div><dt>상태</dt><dd id="fact-state"></dd></div>
-              </dl>
-              <div class="actions">
-                <button id="send-link" type="button">보내기</button
-                ><button id="story-link" type="button" class="quiet">스토리 이미지</button
-                ><button id="collect-open" type="button" hidden>모음에 담기</button
-                ><button id="report-link" type="button" class="quiet" hidden>신고</button
-                ><button id="unshare" type="button" class="quiet" hidden>공유 취소</button>
-              </div>
-            </section>
+            <div class="tabs" role="tablist" aria-label="Beside this link">
+              <button type="button" role="tab" id="tab-talk" aria-controls="talk" aria-selected="true">Conversation</button
+              ><button type="button" role="tab" id="tab-related" aria-controls="related" aria-selected="false">Related</button>
+            </div>
             <section id="talk" class="discussion" role="tabpanel" aria-labelledby="tab-talk">
               <div id="comments"></div>
               <form id="compose">
-                <label class="sr" for="body">대화</label
+                <label class="sr" for="body">Comment</label
                 ><textarea
                   id="body"
-                  placeholder="대화 남기기"
+                  placeholder="Say something about it…"
                   maxlength="2000"
                   required
                   aria-describedby="comment-hint"
                 ></textarea>
-                <p class="form-hint" id="comment-hint">적은 주소도 링크로 이어져요.</p>
-                <button class="primary" id="post">남기기</button>
+                <p class="form-hint" id="comment-hint">Links you mention are added too.</p>
+                <button class="primary" id="post">Post</button>
               </form>
-              <a id="login-comment" href="/login">로그인하고 대화하기</a>
+              <a id="login-comment" href="/login">Log in to talk</a>
             </section>
             <section id="related" role="tabpanel" aria-labelledby="tab-related"></section>
           </aside>
         </div>
-        <p id="stage-empty" hidden>아직 공유된 링크가 없어요. 이 페이지 아무 곳에나 주소를 붙여넣으면 첫 링크가 됩니다.</p>
+        <p id="stage-empty" hidden>Nothing shared yet. Paste a link anywhere on this page to share the first one.</p>
       </article>
-      <section id="rows" hidden aria-label="둘러보기"></section>
+      <section id="feed" hidden aria-label="Just shared"><ul id="feed-list" class="feed"></ul></section>
       <section id="see" hidden aria-labelledby="see-title">
         <div class="page-head">
           <h1 id="see-title"></h1>
@@ -190,15 +203,15 @@
           <p id="profile-handle" class="quiet"></p>
           <p id="profile-bio"></p>
           <p class="head-actions"
-            ><button id="profile-send" type="button">보내기</button
-            ><a id="profile-settings" href="/settings" class="quiet" hidden>설정</a></p>
+            ><button id="profile-send" type="button">Send</button
+            ><a id="profile-settings" href="/settings" class="quiet" hidden>Settings</a></p>
         </div>
         <section id="profile-collections" hidden aria-labelledby="profile-collections-title">
-          <h2 id="profile-collections-title" class="section-title">모음</h2>
+          <h2 id="profile-collections-title" class="section-title">Collections</h2>
           <ul id="collection-list" class="gallery collections"></ul>
         </section>
         <section aria-labelledby="profile-links-title">
-          <h2 id="profile-links-title" class="section-title">공유한 링크</h2>
+          <h2 id="profile-links-title" class="section-title">Shared links</h2>
           <ul id="profile-links" class="gallery"></ul>
           <p id="profile-status" class="quiet" role="status"></p>
         </section>
@@ -209,38 +222,38 @@
           <p id="collection-note"></p>
           <p id="collection-owner" class="quiet"></p>
           <p class="head-actions"
-            ><button id="collection-send" type="button">보내기</button
-            ><a id="collection-play" hidden>처음부터 보기 →</a
-            ><button id="collection-edit-open" type="button" class="quiet" hidden>고치기</button
-            ><button id="collection-delete" type="button" class="quiet" hidden>지우기</button></p>
+            ><button id="collection-send" type="button">Send</button
+            ><a id="collection-play" hidden>Play from the start →</a
+            ><button id="collection-edit-open" type="button" class="quiet" hidden>Edit</button
+            ><button id="collection-delete" type="button" class="quiet" hidden>Delete</button></p>
         </div>
         <ul id="collection-links" class="gallery"></ul>
         <p id="collection-status" class="quiet" role="status"></p>
       </article>
       <article id="settings" hidden aria-labelledby="settings-title">
-        <div class="page-head"><h1 id="settings-title">설정</h1></div>
+        <div class="page-head"><h1 id="settings-title">Settings</h1></div>
         <form id="profile-form" class="settings-block">
-          <h2 class="section-title" id="profile-form-title">프로필</h2>
+          <h2 class="section-title" id="profile-form-title">Profile</h2>
           <label
-            >핸들<span class="prefixed"><span aria-hidden="true">@</span><input
+            >Handle<span class="prefixed"><span aria-hidden="true">@</span><input
               name="handle"
               required
               maxlength="24"
               autocapitalize="none"
               spellcheck="false"
           /></span></label>
-          <p class="form-hint">내 페이지 주소는 lakuna.app/@핸들 이에요.</p>
-          <label>이름 <small>선택</small><input name="name" maxlength="60" /></label>
-          <label>소개 <small>선택</small><textarea name="bio" maxlength="280"></textarea></label>
+          <p class="form-hint">Your page lives at lakuna.app/@handle.</p>
+          <label>Name <small>Optional</small><input name="name" maxlength="60" /></label>
+          <label>About <small>Optional</small><textarea name="bio" maxlength="280"></textarea></label>
           <p class="feedback" role="status"></p>
-          <button class="primary">저장</button>
+          <button class="primary">Save</button>
         </form>
         <section class="settings-block" aria-labelledby="account-title">
-          <h2 class="section-title" id="account-title">계정</h2>
-          <dl class="facts"><div><dt>이메일</dt><dd id="account-email"></dd></div></dl>
+          <h2 class="section-title" id="account-title">Account</h2>
+          <dl class="facts"><div><dt>Email</dt><dd id="account-email"></dd></div></dl>
         </section>
         <section class="settings-block settings-end">
-          <button id="log-out" type="button">로그아웃</button>
+          <button id="log-out" type="button">Log out</button>
         </section>
       </article>
     </main>
@@ -248,25 +261,25 @@
     <dialog id="auth" aria-labelledby="auth-title">
       <form id="auth-form">
         <div class="line">
-          <h2 id="auth-title">로그인</h2>
-          <button type="button" data-close aria-label="닫기">×</button>
+          <h2 id="auth-title">Log in</h2>
+          <button type="button" data-close aria-label="Close">×</button>
         </div>
         <label
-          >이메일<input
+          >Email<input
             name="email"
             type="email"
             autocomplete="email"
             required /></label>
         <div class="pair" data-signup hidden>
           <label
-            >이름<input name="first_name" autocomplete="given-name" maxlength="40" required
+            >First name<input name="first_name" autocomplete="given-name" maxlength="40" required
           /></label>
           <label
-            >성<input name="last_name" autocomplete="family-name" maxlength="40" required
+            >Last name<input name="last_name" autocomplete="family-name" maxlength="40" required
           /></label>
         </div>
         <label data-signup hidden
-          >핸들<span class="prefixed"
+          >Handle<span class="prefixed"
             ><span aria-hidden="true">@</span
             ><input
               name="handle"
@@ -278,57 +291,57 @@
               aria-describedby="handle-hint"
           /></span>
         </label>
-        <p class="form-hint" id="handle-hint" data-signup hidden>내 페이지는 lakuna.app/@핸들 이에요. 영문, 숫자, 밑줄 3–24자.</p>
+        <p class="form-hint" id="handle-hint" data-signup hidden>Your page lives at lakuna.app/@handle. 3–24 letters, digits or underscores.</p>
         <label
-          >비밀번호<span class="secret"
+          >Password<span class="secret"
             ><input
               name="password"
               type="password"
               autocomplete="current-password"
               required
-            /><button type="button" class="reveal" aria-label="비밀번호 보기" aria-pressed="false"></button
+            /><button type="button" class="reveal" aria-label="Show password" aria-pressed="false"></button
           ></span>
         </label>
         <label data-signup hidden
-          >비밀번호 확인<span class="secret"
+          >Confirm password<span class="secret"
             ><input
               name="confirm"
               type="password"
               autocomplete="new-password"
               required
-            /><button type="button" class="reveal" aria-label="비밀번호 보기" aria-pressed="false"></button
+            /><button type="button" class="reveal" aria-label="Show password" aria-pressed="false"></button
           ></span>
         </label>
         <label class="check" data-signup hidden
           ><input type="checkbox" name="terms" required />
-          <span>만 14세 이상이며 <a href="/terms.html" target="_blank">이용약관</a>과
-            <a href="/privacy.html" target="_blank">개인정보처리방침</a>에 동의합니다 <abbr title="필수">*</abbr></span>
+          <span>I am 14 or older and accept the <a href="/terms.html" target="_blank">Terms</a> and
+            <a href="/privacy.html" target="_blank">Privacy Policy</a> <abbr title="required">*</abbr></span>
         </label>
         <label class="check" data-signup hidden
           ><input type="checkbox" name="newsletter" />
-          <span>가끔 오는 소식 받기</span>
+          <span>Send me the occasional newsletter</span>
         </label>
         <p class="feedback" role="status"></p>
-        <button class="primary wide" id="auth-submit">로그인</button>
+        <button class="primary wide" id="auth-submit">Log in</button>
         <p class="auth-switch"
-          ><span id="switch-lead">처음이신가요?</span>
-          <button id="switch" type="button">가입하기</button></p
+          ><span id="switch-lead">New here?</span>
+          <button id="switch" type="button">Create an account</button></p
         >
       </form>
     </dialog>
     <dialog id="sharing" aria-labelledby="share-title">
       <form id="share-form">
         <div class="line">
-          <h2 id="share-title">링크 공유하기</h2>
-          <button type="button" data-close aria-label="닫기">×</button>
+          <h2 id="share-title">Share a link</h2>
+          <button type="button" data-close aria-label="Close">×</button>
         </div>
-        <label class="sr" for="share-url">주소</label
+        <label class="sr" for="share-url">URL</label
         ><input
           id="share-url"
           name="url"
           required
           maxlength="2048"
-          placeholder="주소를 붙여넣으세요"
+          placeholder="Paste a link"
           inputmode="url"
           autocomplete="off"
           autocapitalize="none"
@@ -342,57 +355,57 @@
           <p id="share-card-meta" class="quiet"></p>
         </div>
         <div id="share-note" hidden>
-          <label class="sr" for="share-body">한마디</label
-          ><textarea id="share-body" name="body" maxlength="2000" placeholder="한마디 (선택)"></textarea>
+          <label class="sr" for="share-body">Note</label
+          ><textarea id="share-body" name="body" maxlength="2000" placeholder="A note (optional)"></textarea>
         </div>
         <p class="feedback" role="status"></p>
         <div class="share-buttons">
-          <a id="share-open-existing" hidden>그냥 열기</a
-          ><button class="primary" id="share-submit">공유</button>
+          <a id="share-open-existing" hidden>Just open it</a
+          ><button class="primary" id="share-submit">Share</button>
         </div>
       </form>
     </dialog>
     <dialog id="editing">
       <form id="edit-form">
         <div class="line">
-          <h2>대화 고치기</h2>
-          <button type="button" data-close aria-label="닫기">×</button>
+          <h2>Edit comment</h2>
+          <button type="button" data-close aria-label="Close">×</button>
         </div>
         <label
-          >대화<textarea name="body" maxlength="2000" required aria-describedby="edit-hint"></textarea>
+          >Comment<textarea name="body" maxlength="2000" required aria-describedby="edit-hint"></textarea>
         </label>
         <p class="feedback" role="status"></p>
-        <p class="form-hint" id="edit-hint">적은 주소도 링크로 이어져요.</p>
-        <button class="primary">저장</button>
+        <p class="form-hint" id="edit-hint">Links you mention are added too.</p>
+        <button class="primary">Save</button>
       </form>
     </dialog>
     <dialog id="collecting">
       <div class="line">
-        <h2>모음에 담기</h2>
-        <button type="button" data-close aria-label="닫기">×</button>
+        <h2>Save to a collection</h2>
+        <button type="button" data-close aria-label="Close">×</button>
       </div>
       <ul id="collect-list" class="rows"></ul>
       <form id="collect-form">
         <label
-          >새 모음<input name="title" required maxlength="80" placeholder="모음 이름"
+          >New collection<input name="title" required maxlength="80" placeholder="Name this collection"
         /></label>
         <p class="feedback" role="status"></p>
-        <button class="primary">만들고 담기</button>
+        <button class="primary">Create and save</button>
       </form>
     </dialog>
     <dialog id="collection-editing">
       <form id="collection-form">
         <div class="line">
-          <h2>모음 고치기</h2>
-          <button type="button" data-close aria-label="닫기">×</button>
+          <h2>Edit collection</h2>
+          <button type="button" data-close aria-label="Close">×</button>
         </div>
-        <label>제목<input name="title" required maxlength="80" /></label>
+        <label>Title<input name="title" required maxlength="80" /></label>
         <label
-          >설명 <small>선택</small
+          >Description <small>Optional</small
           ><textarea name="description" maxlength="280"></textarea>
         </label>
         <p class="feedback" role="status"></p>
-        <button class="primary">저장</button>
+        <button class="primary">Save</button>
       </form>
     </dialog>
     <script type="module" src="/src/app.js"></script>
