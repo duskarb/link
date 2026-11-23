@@ -3,6 +3,7 @@ const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import { commentUrls, embedFor, normalizeUrl } from "./links.js";
 import { showSimilar } from "./similar.js";
+import { displayName, normalizeHandle } from "./profiles.js";
 
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -28,7 +29,12 @@ let user,
   afterLogin = null,
   editId,
   commentsVersion = 0,
-  indexVersion = 0;
+  indexVersion = 0,
+  profile = null,
+  profilesById = new Map(),
+  profilesByHandle = new Map(),
+  viewVersion = 0,
+  editingCollection = null;
 
 async function checked(request) {
   const { data, error } = await request;
@@ -60,13 +66,20 @@ document
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 function authMode(create) {
   signup = create;
-  $("auth-title").textContent = create ? "Create an account" : "Log in";
+  const form = $("auth-form");
+  $("auth-title").textContent = create ? "Sign up" : "Log in";
   $("auth-submit").textContent = create ? "Sign up" : "Log in";
-  $("switch").textContent = create ? "Log in instead" : "Create an account";
-  const password = $("auth-form").elements.password;
+  $("switch-lead").textContent = create ? "Already a member?" : "New here?";
+  $("switch").textContent = create ? "Log in" : "Create an account";
+  // Hidden sign-up fields are disabled so their requirements never block a log in.
+  form.querySelectorAll("[data-signup]").forEach((el) => {
+    el.hidden = !create;
+    el.querySelectorAll("input").forEach((input) => (input.disabled = !create));
+  });
+  const password = form.elements.password;
   password.autocomplete = create ? "new-password" : "current-password";
   password.minLength = create ? 8 : 1;
-  $("auth-form").querySelector(".feedback").textContent = "";
+  form.querySelector(".feedback").textContent = "";
 }
 function openAuth(next = null) {
   afterLogin = next;
@@ -74,6 +87,15 @@ function openAuth(next = null) {
   $("auth").showModal();
 }
 $("switch").onclick = () => authMode(!signup);
+document.querySelectorAll(".reveal").forEach((button) => {
+  button.onclick = () => {
+    const input = button.previousElementSibling;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    button.setAttribute("aria-pressed", String(show));
+    button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  };
+});
 $("account").onclick = async () => {
   if (!user) return openAuth();
   try {
@@ -84,25 +106,53 @@ $("account").onclick = async () => {
   }
 };
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
-onSubmit("auth-form", async (form) => {
+async function signUp(form) {
   const email = String(form.get("email")).trim(),
     password = String(form.get("password"));
+  const first = String(form.get("first_name")).trim(),
+    last = String(form.get("last_name")).trim();
+  if (!first || !last) throw Error("Enter your first and last name.");
+  const handle = normalizeHandle(form.get("handle"));
+  if (password !== String(form.get("confirm"))) throw Error("The passwords do not match.");
+  if (!form.get("terms")) throw Error("Accept the Terms and Privacy Policy to continue.");
+  const available = await checked(client.rpc("handle_available", { p_handle: handle }));
+  if (!available) throw Error("@" + handle + " is taken. Try another handle.");
+  // The database turns this into a profile when the account is created.
+  const result = await checked(
+    client.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: location.origin,
+        data: {
+          first_name: first,
+          last_name: last,
+          handle,
+          terms_accepted: true,
+          newsletter: Boolean(form.get("newsletter")),
+        },
+      },
+    }),
+  );
+  return result.session;
+}
+onSubmit("auth-form", async (form) => {
   if (signup) {
-    const result = await checked(
-      client.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: location.origin },
-      }),
-    );
-    if (!result.session) {
+    if (!(await signUp(form))) {
+      const email = $("auth-form").elements.email.value;
+      $("auth-form").reset();
       authMode(false);
-      $("auth-form").elements.password.value = "";
+      $("auth-form").elements.email.value = email;
       $("auth-form").querySelector(".feedback").textContent =
         "Check your email to confirm your address, then log in.";
       return;
     }
-  } else await checked(client.auth.signInWithPassword({ email, password }));
+  } else {
+    await checked(client.auth.signInWithPassword({
+      email: String(form.get("email")).trim(),
+      password: String(form.get("password")),
+    }));
+  }
   $("auth").close();
   $("auth-form").reset();
   const next = afterLogin;
@@ -115,6 +165,19 @@ function updateAccount() {
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
   $("report-link").hidden = !user;
+  $("collect-open").hidden = !user;
+  const me = $("me");
+  me.hidden = !user;
+  if (user) {
+    me.textContent = profile ? "@" + profile.handle : "Set up your profile";
+    me.href = profile ? "#@" + profile.handle : "#";
+    me.onclick = profile
+      ? null
+      : (event) => {
+          event.preventDefault();
+          openProfileForm();
+        };
+  }
 }
 async function syncSession() {
   const { session } = await checked(client.auth.getSession());
@@ -131,7 +194,7 @@ async function readPages(query) {
     if (page.length < size) return rows;
   }
 }
-const linkColumns = "id,url,title,cover_url,created_at";
+const linkColumns = "id,url,title,cover_url,created_at,shared_by";
 function decorate(link) {
   const source = archiveByUrl.get(link.url);
   return {
@@ -142,14 +205,25 @@ function decorate(link) {
     embed: embedFor(link.url),
   };
 }
+async function loadProfiles() {
+  const rows = await readPages(() =>
+    client.from("profiles").select("user_id,handle,name,bio").order("handle"));
+  profilesById = new Map(rows.map((row) => [row.user_id, row]));
+  profilesByHandle = new Map(rows.map((row) => [row.handle, row]));
+  profile = user ? profilesById.get(user.id) || null : null;
+}
 async function loadIndex() {
   const version = ++indexVersion;
-  const result = await readPages(() => client.from("links").select(linkColumns)
-    .order("created_at", { ascending: false }).order("id", { ascending: false }));
+  const [result] = await Promise.all([
+    readPages(() => client.from("links").select(linkColumns)
+      .order("created_at", { ascending: false }).order("id", { ascending: false })),
+    loadProfiles(),
+  ]);
   if (version !== indexVersion) return;
   links = result.map(decorate);
+  updateAccount();
   drawGallery();
-  await select();
+  await route();
 }
 // The favicon sits in a fixed slot so a slow, missing or oddly sized icon never moves the text.
 function favicon(link, fallback) {
@@ -319,10 +393,30 @@ function stopLive() {
   $("play").hidden = Boolean(selected?.embed);
   $("live-bar").hidden = true;
 }
-async function select() {
-  const id = location.hash.slice(1),
-    link = links.find((l) => l.id === id);
-  document.body.dataset.detail = String(Boolean(id && link));
+function parseRoute() {
+  let raw = location.hash.slice(1);
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {}
+  if (raw.startsWith("@")) return { kind: "profile", handle: raw.slice(1).toLowerCase() };
+  if (raw.startsWith("c/")) return { kind: "collection", id: raw.slice(2) };
+  if (raw) return { kind: "link", id: raw };
+  return { kind: "index" };
+}
+// One hash carries three kinds of page: a link, a member's profile, a collection.
+async function route() {
+  const where = parseRoute();
+  const version = ++viewVersion;
+  document.body.dataset.view = where.kind;
+  $("profile").hidden = where.kind !== "profile";
+  $("collection").hidden = where.kind !== "collection";
+  if (where.kind === "link") return showLink(where.id);
+  await showLink(null);
+  if (where.kind === "profile") await showProfile(where.handle, version);
+  else if (where.kind === "collection") await showCollection(where.id, version);
+}
+async function showLink(id) {
+  const link = links.find((l) => l.id === id);
   document
     .querySelectorAll(".item")
     .forEach((a) =>
@@ -359,6 +453,15 @@ async function select() {
     return;
   }
   $("report-link").hidden = !user;
+  $("collect-open").hidden = !user;
+  const sharer = profilesById.get(link.shared_by);
+  const sharedBy = $("shared-by");
+  sharedBy.replaceChildren();
+  if (sharer) {
+    const a = node("a", displayName(sharer));
+    a.href = "#@" + sharer.handle;
+    sharedBy.append("Shared by ", a);
+  }
   const poster = $("poster");
   poster.hidden = !link.cover_url;
   if (link.cover_url) poster.src = link.cover_url;
@@ -414,7 +517,7 @@ window.addEventListener("hashchange", async () => {
   const readingY = history.state?.readingY ?? 0;
   message("");
   try {
-    await select();
+    await route();
     if (location.hash === destination) window.scrollTo(0, readingY);
   } catch (err) {
     message(err.message);
@@ -617,4 +720,205 @@ client.auth.onAuthStateChange((event, session) => {
       0,
     );
   }
+});
+
+/* Profiles and collections: a member's own page, and the groupings they keep. */
+function openProfileForm() {
+  const form = $("profile-form");
+  form.reset();
+  form.elements.handle.value = profile?.handle || "";
+  const meta = user?.user_metadata || {};
+  form.elements.name.value = profile?.name ||
+    [meta.first_name, meta.last_name].filter(Boolean).join(" ").slice(0, 60);
+  if (!profile && meta.handle) form.elements.handle.value = meta.handle;
+  form.elements.bio.value = profile?.bio || "";
+  $("profile-form-title").textContent = profile ? "Edit your profile" : "Set up your profile";
+  form.querySelector(".feedback").textContent = "";
+  $("profile-editing").showModal();
+}
+$("profile-edit-open").onclick = openProfileForm;
+onSubmit("profile-form", async (f) => {
+  const row = {
+    handle: normalizeHandle(f.get("handle")),
+    name: String(f.get("name")).trim() || null,
+    bio: String(f.get("bio")).trim() || null,
+  };
+  try {
+    if (profile) await checked(client.from("profiles").update(row).eq("user_id", user.id));
+    else await checked(client.from("profiles").insert(row));
+  } catch (err) {
+    throw Error(err.code === "23505" ? "That handle is taken." : err.message);
+  }
+  $("profile-editing").close();
+  await loadProfiles();
+  updateAccount();
+  history.pushState(null, "", "#@" + row.handle);
+  await route();
+});
+
+const ownerOf = (collection) => profilesById.get(collection.owner_id);
+function collectionRow(collection, count) {
+  const li = node("li", ""), a = node("a", collection.title, "row-title");
+  a.href = "#c/" + collection.id;
+  li.append(a, node("small", count === 1 ? "1 link" : count + " links", "row-note"));
+  return li;
+}
+async function readCollections(ownerId) {
+  const rows = await readPages(() => client.from("collections")
+    .select("id,owner_id,title,description,created_at,collection_items(link_id)")
+    .eq("owner_id", ownerId).order("created_at", { ascending: false }));
+  return rows;
+}
+async function showProfile(handle, version) {
+  const member = profilesByHandle.get(handle);
+  $("profile-status").textContent = "";
+  if (!member) {
+    $("profile-name").textContent = "Unknown member";
+    $("profile-handle").textContent = "@" + handle;
+    $("profile-bio").textContent = "";
+    $("profile-count").textContent = "";
+    $("profile-links").replaceChildren();
+    $("profile-collections").hidden = true;
+    $("profile-edit-open").hidden = true;
+    $("profile-status").textContent = "No one holds this handle yet.";
+    document.title = "@" + handle + " · Link";
+    return;
+  }
+  document.title = displayName(member) + " · Link";
+  $("profile-name").textContent = displayName(member);
+  $("profile-handle").textContent = "@" + member.handle;
+  $("profile-bio").textContent = member.bio || "";
+  $("profile-edit-open").hidden = !user || user.id !== member.user_id;
+  const shared = links.filter((l) => l.shared_by === member.user_id);
+  $("profile-count").textContent = String(shared.length);
+  $("profile-links").replaceChildren(...shared.map((l) => linkCard(l)));
+  $("profile-status").textContent = shared.length ? "" : "No links shared yet.";
+  $("profile-collections").hidden = true;
+  const collections = await readCollections(member.user_id);
+  if (version !== viewVersion) return;
+  $("collection-list").replaceChildren(
+    ...collections.map((c) => collectionRow(c, c.collection_items.length)),
+  );
+  $("profile-collections").hidden = collections.length === 0;
+}
+
+async function showCollection(id, version) {
+  $("collection-status").textContent = "Loading…";
+  $("collection-links").replaceChildren();
+  const rows = await checked(client.from("collections")
+    .select("id,owner_id,title,description,collection_items(link_id,added_at)")
+    .eq("id", id).limit(1));
+  if (version !== viewVersion) return;
+  const collection = rows[0];
+  if (!collection) {
+    $("collection-title").textContent = "Collection";
+    $("collection-owner").textContent = "";
+    $("collection-note").textContent = "";
+    $("collection-edit-open").hidden = true;
+    $("collection-delete").hidden = true;
+    $("collection-status").textContent = "This collection is unavailable.";
+    return;
+  }
+  editingCollection = collection;
+  document.title = collection.title + " · Link";
+  $("collection-title").textContent = collection.title;
+  $("collection-note").textContent = collection.description || "";
+  const owner = ownerOf(collection);
+  const ownerLine = $("collection-owner");
+  ownerLine.replaceChildren();
+  if (owner) {
+    const a = node("a", displayName(owner));
+    a.href = "#@" + owner.handle;
+    ownerLine.append("Kept by ", a);
+  }
+  const mine = user && user.id === collection.owner_id;
+  $("collection-edit-open").hidden = !mine;
+  $("collection-delete").hidden = !mine;
+  const order = new Map(collection.collection_items.map((i) => [i.link_id, i.added_at]));
+  const held = links
+    .filter((l) => order.has(l.id))
+    .sort((a, b) => order.get(b.id).localeCompare(order.get(a.id)));
+  $("collection-links").replaceChildren(...held.map((l) => {
+    const li = linkCard(l);
+    if (mine) {
+      li.append(action("Remove", async () => {
+        await checked(client.from("collection_items").delete()
+          .eq("collection_id", collection.id).eq("link_id", l.id));
+        await route();
+      }));
+    }
+    return li;
+  }));
+  $("collection-status").textContent = held.length ? "" : "This collection is empty.";
+}
+$("collection-edit-open").onclick = () => {
+  const form = $("collection-form");
+  form.reset();
+  form.elements.title.value = editingCollection.title;
+  form.elements.description.value = editingCollection.description || "";
+  form.querySelector(".feedback").textContent = "";
+  $("collection-editing").showModal();
+};
+onSubmit("collection-form", async (f) => {
+  await checked(client.from("collections").update({
+    title: String(f.get("title")).trim(),
+    description: String(f.get("description")).trim() || null,
+  }).eq("id", editingCollection.id));
+  $("collection-editing").close();
+  await route();
+});
+$("collection-delete").onclick = async () => {
+  const target = editingCollection;
+  if (!confirm("Delete “" + target.title + "”? The links stay on the index.")) return;
+  try {
+    await checked(client.from("collections").delete().eq("id", target.id));
+    location.hash = profile ? "#@" + profile.handle : "";
+  } catch (e) {
+    message(e.message);
+  }
+};
+
+// Saving a link is the same gesture whether the work is yours or someone else's.
+async function drawCollectChoices() {
+  const list = $("collect-list");
+  list.replaceChildren(node("li", "Loading…", "quiet"));
+  const collections = await readCollections(user.id);
+  const linkId = selected.id;
+  list.replaceChildren(...collections.map((c) => {
+    const held = c.collection_items.some((i) => i.link_id === linkId);
+    const li = node("li", "");
+    const title = node("a", c.title, "row-title");
+    title.href = "#c/" + c.id;
+    li.append(title, action(held ? "Remove" : "Save", async () => {
+      if (held) {
+        await checked(client.from("collection_items").delete()
+          .eq("collection_id", c.id).eq("link_id", linkId));
+      } else {
+        await checked(client.from("collection_items")
+          .insert({ collection_id: c.id, link_id: linkId }));
+      }
+      await drawCollectChoices();
+    }));
+    return li;
+  }));
+  if (!collections.length) list.replaceChildren(node("li", "No collections yet.", "quiet"));
+}
+$("collect-open").onclick = async () => {
+  if (!user || !selected) return;
+  $("collect-form").reset();
+  $("collect-form").querySelector(".feedback").textContent = "";
+  $("collecting").showModal();
+  try {
+    await drawCollectChoices();
+  } catch (e) {
+    $("collect-form").querySelector(".feedback").textContent = e.message;
+  }
+};
+onSubmit("collect-form", async (f) => {
+  const [collection] = await checked(client.from("collections")
+    .insert({ title: String(f.get("title")).trim() }).select("id"));
+  await checked(client.from("collection_items")
+    .insert({ collection_id: collection.id, link_id: selected.id }));
+  $("collect-form").reset();
+  await drawCollectChoices();
 });

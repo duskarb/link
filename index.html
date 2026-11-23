@@ -20,6 +20,7 @@
       <a class="brand" href="#">Link.</a>
       <nav aria-label="Account">
         <button id="share-open">Share a link</button
+        ><a id="me" hidden></a
         ><button id="account">Log in</button>
       </nav>
     </header>
@@ -32,15 +33,19 @@
             ><input id="search" type="search" placeholder="Search links"
           /></label>
         </div>
-        <ul id="links"></ul>
+        <ul id="links" class="gallery"></ul>
         <p id="index-status" role="status">Loading links…</p>
       </section>
       <article id="detail" hidden>
         <a class="back" href="#">← Index</a>
         <div class="line">
           <h2 id="title"></h2>
-          <button id="report-link" class="quiet">Report</button>
+          <span class="detail-actions"
+            ><button id="collect-open" hidden>Save to a collection</button
+            ><button id="report-link" class="quiet">Report</button></span
+          >
         </div>
+        <p id="shared-by"></p>
         <a id="original" target="_blank" rel="noopener noreferrer"></a>
         <div class="reading">
           <div class="work">
@@ -96,6 +101,38 @@
           </section>
         </div>
       </article>
+      <article id="profile" hidden aria-labelledby="profile-name">
+        <a class="back" href="#">← Index</a>
+        <div class="line">
+          <h2 id="profile-name"></h2>
+          <button id="profile-edit-open" hidden>Edit profile</button>
+        </div>
+        <p id="profile-handle" class="quiet"></p>
+        <p id="profile-bio"></p>
+        <section id="profile-collections" hidden aria-labelledby="profile-collections-title">
+          <h3 id="profile-collections-title">Collections</h3>
+          <ul id="collection-list" class="rows"></ul>
+        </section>
+        <section aria-labelledby="profile-links-title">
+          <h3 id="profile-links-title">Shared links <span id="profile-count"></span></h3>
+          <ul id="profile-links" class="gallery"></ul>
+          <p id="profile-status" role="status"></p>
+        </section>
+      </article>
+      <article id="collection" hidden aria-labelledby="collection-title">
+        <a class="back" href="#">← Index</a>
+        <div class="line">
+          <h2 id="collection-title"></h2>
+          <span class="detail-actions"
+            ><button id="collection-edit-open" hidden>Edit</button
+            ><button id="collection-delete" class="quiet" hidden>Delete</button></span
+          >
+        </div>
+        <p id="collection-owner" class="quiet"></p>
+        <p id="collection-note"></p>
+        <ul id="collection-links" class="gallery"></ul>
+        <p id="collection-status" role="status"></p>
+      </article>
     </main>
     <p id="notice" role="status" aria-live="polite"></p>
     <dialog id="auth" aria-labelledby="auth-title">
@@ -109,17 +146,64 @@
             name="email"
             type="email"
             autocomplete="email"
-            required /></label
-        ><label
-          >Password<input
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-        /></label>
+            required /></label>
+        <div class="pair" data-signup hidden>
+          <label
+            >First name<input name="first_name" autocomplete="given-name" maxlength="40" required
+          /></label>
+          <label
+            >Last name<input name="last_name" autocomplete="family-name" maxlength="40" required
+          /></label>
+        </div>
+        <label data-signup hidden
+          >Handle<span class="prefixed"
+            ><span aria-hidden="true">@</span
+            ><input
+              name="handle"
+              maxlength="24"
+              autocapitalize="none"
+              autocomplete="username"
+              spellcheck="false"
+              required
+              aria-describedby="handle-hint"
+          /></span>
+        </label>
+        <p class="form-hint" id="handle-hint" data-signup hidden>Your page lives at #@handle. 3–24 letters, digits or underscores.</p>
+        <label
+          >Password<span class="secret"
+            ><input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            /><button type="button" class="reveal" aria-label="Show password" aria-pressed="false"></button
+          ></span>
+        </label>
+        <label data-signup hidden
+          >Confirm password<span class="secret"
+            ><input
+              name="confirm"
+              type="password"
+              autocomplete="new-password"
+              required
+            /><button type="button" class="reveal" aria-label="Show password" aria-pressed="false"></button
+          ></span>
+        </label>
+        <label class="check" data-signup hidden
+          ><input type="checkbox" name="terms" required />
+          <span>I accept the <a href="/terms.html" target="_blank">Terms</a> and
+            <a href="/privacy.html" target="_blank">Privacy Policy</a> <abbr title="required">*</abbr></span>
+        </label>
+        <label class="check" data-signup hidden
+          ><input type="checkbox" name="newsletter" />
+          <span>Send me the occasional newsletter</span>
+        </label>
         <p class="feedback" role="status"></p>
-        <button class="primary" id="auth-submit">Log in</button
-        ><button id="switch" type="button">Create an account</button>
+        <button class="primary wide" id="auth-submit">Log in</button>
+        <p class="auth-switch"
+          ><span id="switch-lead">New here?</span>
+          <button id="switch" type="button">Create an account</button></p
+        >
       </form>
     </dialog>
     <dialog id="sharing">
@@ -169,6 +253,62 @@
         </label>
         <p class="feedback" role="status"></p>
         <p class="form-hint" id="edit-hint">Links in your comment will be added to the index.</p>
+        <button class="primary">Save</button>
+      </form>
+    </dialog>
+    <dialog id="profile-editing">
+      <form id="profile-form">
+        <div class="line">
+          <h2 id="profile-form-title">Your profile</h2>
+          <button type="button" data-close aria-label="Close">×</button>
+        </div>
+        <label
+          >Handle<input
+            name="handle"
+            required
+            maxlength="24"
+            placeholder="yourname"
+            autocapitalize="none"
+            spellcheck="false"
+        /></label>
+        <p class="form-hint">Your page lives at #@yourname.</p>
+        <label
+          >Name <small>Optional</small><input name="name" maxlength="60"
+        /></label>
+        <label
+          >About <small>Optional</small
+          ><textarea name="bio" maxlength="280"></textarea>
+        </label>
+        <p class="feedback" role="status"></p>
+        <button class="primary">Save profile</button>
+      </form>
+    </dialog>
+    <dialog id="collecting">
+      <div class="line">
+        <h2>Save to a collection</h2>
+        <button type="button" data-close aria-label="Close">×</button>
+      </div>
+      <ul id="collect-list" class="rows"></ul>
+      <form id="collect-form">
+        <label
+          >New collection<input name="title" required maxlength="80" placeholder="Name this collection"
+        /></label>
+        <p class="feedback" role="status"></p>
+        <button class="primary">Create and save</button>
+      </form>
+    </dialog>
+    <dialog id="collection-editing">
+      <form id="collection-form">
+        <div class="line">
+          <h2>Edit collection</h2>
+          <button type="button" data-close aria-label="Close">×</button>
+        </div>
+        <label>Title<input name="title" required maxlength="80" /></label>
+        <label
+          >Description <small>Optional</small
+          ><textarea name="description" maxlength="280"></textarea>
+        </label>
+        <p class="feedback" role="status"></p>
         <button class="primary">Save</button>
       </form>
     </dialog>
