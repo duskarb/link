@@ -260,7 +260,21 @@ export function commentUrls(body) {
 }
 
 /**
- * A live screenshot of the page, for sites that publish no preview image of their own.
+ * A screenshot taken after the page's scripts have run, so apps that draw everything in the
+ * browser (an empty <div id="root"> in their HTML) still show what a visitor sees.
+ * Microlink answers with the image itself, or an error the <img> reports through onerror.
+ */
+export function renderedScreenshotUrl(url) {
+  const shot = new URL("https://api.microlink.io/");
+  shot.searchParams.set("url", url);
+  shot.searchParams.set("screenshot", "true");
+  shot.searchParams.set("meta", "false");
+  shot.searchParams.set("embed", "screenshot.url");
+  return shot.href;
+}
+
+/**
+ * A second screenshot service, used when the first one fails.
  * WordPress mShots renders it on first request and answers with a 400×300 placeholder
  * until the capture is ready.
  */

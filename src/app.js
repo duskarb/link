@@ -2,7 +2,8 @@ import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import {
-  commentUrls, embedFor, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl, screenshotUrl,
+  commentUrls, embedFor, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl,
+  renderedScreenshotUrl, screenshotUrl,
 } from "./links.js";
 import { hasPlaceholderTitle, linkPreview } from "./preview.js";
 import { recommendations, requestAnalysis } from "./similar.js";
@@ -212,6 +213,8 @@ document.querySelectorAll(".reveal").forEach((button) => {
 });
 $("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
+$("welcome-signup-again").onclick = () => openAuth(null, true);
+$("welcome-login-again").onclick = () => openAuth();
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
     password = String(form.get("password"));
@@ -400,6 +403,7 @@ async function loadIndex() {
   collections = kept;
   recentCache = null;
   updateAccount();
+  drawTour();
   fillMissingCards().catch(() => {});
   await route();
 }
@@ -461,15 +465,31 @@ function vimeoThumb(embed) {
   }
   return vimeoThumbs.get(embed.oembed);
 }
-// Load a page screenshot off-screen, waiting out the "generating" placeholder, then hand it over.
-function screenshot(url, onReady, attempt = 0) {
-  const probe = new Image();
-  probe.referrerPolicy = "no-referrer";
-  probe.onload = () => {
-    if (!isScreenshotPlaceholder(probe)) onReady(probe.src);
-    else if (attempt < 5) setTimeout(() => screenshot(url, onReady, attempt + 1), 3000 + attempt * 2000);
-  };
-  probe.src = screenshotUrl(url, attempt);
+// Load a page screenshot off-screen, then hand it over. Microlink renders the page with its
+// scripts; if it fails, mShots is tried, waiting out its "generating" placeholder.
+const shots = new Map();
+function screenshot(url, onReady) {
+  if (!shots.has(url)) {
+    shots.set(url, new Promise((resolve) => {
+      const fallback = (attempt = 0) => {
+        const probe = new Image();
+        probe.referrerPolicy = "no-referrer";
+        probe.onload = () => {
+          if (!isScreenshotPlaceholder(probe)) resolve(probe.src);
+          else if (attempt < 5) setTimeout(() => fallback(attempt + 1), 3000 + attempt * 2000);
+          else resolve(null);
+        };
+        probe.onerror = () => resolve(null);
+        probe.src = screenshotUrl(url, attempt);
+      };
+      const probe = new Image();
+      probe.referrerPolicy = "no-referrer";
+      probe.onload = () => (probe.naturalWidth > 1 ? resolve(probe.src) : fallback());
+      probe.onerror = () => fallback();
+      probe.src = renderedScreenshotUrl(url);
+    }));
+  }
+  shots.get(url).then((src) => src && onReady(src));
 }
 function coverImage(cover, l) {
   const embed = l.embed;
@@ -666,6 +686,78 @@ function drawPaged(list, items, make, size = 36) {
   list._pager = io;
   more();
   if (shown < items.length) io.observe(sentinel);
+}
+// The welcome page's lower half: real links, one opened with its real conversation,
+// and real collections, so a visitor can tell what the site is by scrolling.
+let tourDrawn = false;
+async function drawTour() {
+  if (user || tourDrawn || !links.length) return;
+  tourDrawn = true;
+  const showable = links.filter((l) => ["live", "embed"].includes(viewMode(l)));
+  // The newest link that opens live here runs at the top of the page.
+  const live = links.find((l) => viewMode(l) === "live");
+  if (live) {
+    $("tour-frame").src = live.url;
+    $("tour-live-link").textContent = live.title;
+    $("tour-live-link").href = linkHref(live.id);
+    $("tour-live-host").textContent = host(live.url);
+    $("tour-live").hidden = false;
+  }
+  const gone = links.find((l) => viewMode(l) === "gone");
+  if (gone) {
+    $("tour-record").href = linkHref(gone.id);
+    $("tour-record-title").textContent = gone.title;
+    $("tour-record-url").textContent = gone.url;
+    $("tour-gone").hidden = false;
+  }
+  $("tour-links").replaceChildren(...showable.filter((l) => l !== live).slice(0, 6).map((l) => linkCard(l)));
+  $("welcome-tour").hidden = false;
+  try {
+    const recent = await checked(client.from("comments")
+      .select("link_id,name,body,created_at").order("created_at", { ascending: false }).limit(80));
+    const byLink = new Map();
+    for (const c of recent) {
+      if (!byLink.has(c.link_id)) byLink.set(c.link_id, []);
+      byLink.get(c.link_id).push(c);
+    }
+    // Prefer a different work from the one already running above.
+    const [linkId, talk] = [...byLink].filter(([id]) => links.some((l) => l.id === id))
+      .sort((a, b) => (a[0] === live?.id) - (b[0] === live?.id) || b[1].length - a[1].length)[0] || [];
+    if (linkId) {
+      const link = links.find((l) => l.id === linkId);
+      $("tour-open-work").replaceChildren(linkCard(link));
+      $("tour-comments").replaceChildren(...talk.slice(0, 4).reverse().map((c) => {
+        const li = node("li", "");
+        const body = c.body.length > 220 ? c.body.slice(0, 220).trimEnd() + "…" : c.body;
+        li.append(node("span", c.name || "Someone", "tour-who"), node("span", body));
+        return li;
+      }));
+      $("tour-open").hidden = false;
+    }
+  } catch {}
+  try {
+    const kept = await checked(client.from("collections")
+      .select("id,owner_id,title,collection_items(link_id)")
+      .order("created_at", { ascending: false }).limit(24));
+    const full = kept.filter((c) => c.collection_items.length).slice(0, 6);
+    $("tour-collections").replaceChildren(...full.map((c) => {
+      const li = node("li", ""), a = node("a", "", "tour-collection");
+      a.href = "/c/" + c.id;
+      const strip = node("span", "", "tour-strip");
+      for (const item of c.collection_items.slice(0, 3)) {
+        const l = links.find((x) => x.id === item.link_id);
+        if (!l) continue;
+        const cover = node("span", "", "cover");
+        coverImage(cover, l);
+        strip.append(cover);
+      }
+      const owner = profilesById.get(c.owner_id);
+      a.append(strip, node("span", c.title), node("span", owner ? "@" + owner.handle : "", "tour-who"));
+      li.append(a);
+      return li;
+    }));
+    $("tour-kept").hidden = !full.length;
+  } catch {}
 }
 
 /* Who shared what, and in which order things are walked. */
@@ -1133,7 +1225,7 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
   };
   poster.onerror = () => {
     poster.hidden = true;
-    if (!link.embed && !poster.src.startsWith("https://s0.wp.com/")) screenshot(link.url, showPoster);
+    if (!link.embed && !/^https:\/\/(api\.microlink\.io|s0\.wp\.com)\//.test(poster.src)) screenshot(link.url, showPoster);
   };
   if (link.cover_url) showPoster(link.cover_url);
   else if (!link.embed) screenshot(link.url, showPoster);

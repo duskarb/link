@@ -119,3 +119,11 @@ test("the same page under small differences of address is one link", async () =>
   assert.ok(isShortLink("bit.ly/abc"));
   assert.ok(!isShortLink("https://example.org/"));
 });
+
+test("the first screenshot service renders the page with its scripts", async () => {
+  const { renderedScreenshotUrl } = await import("./links.js");
+  const shot = new URL(renderedScreenshotUrl("https://fgma-sage.vercel.app/"));
+  assert.equal(shot.origin, "https://api.microlink.io");
+  assert.equal(shot.searchParams.get("url"), "https://fgma-sage.vercel.app/");
+  assert.equal(shot.searchParams.get("embed"), "screenshot.url");
+});
