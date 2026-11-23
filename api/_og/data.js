@@ -80,7 +80,7 @@ export async function readCollection(id, origin) {
     title: c.title,
     description: c.description,
     owner: displayName(owner),
-    works: items.map((i) => ({ title: i.links.title, host: hostOf(i.links.url), image: coverOf(i.links, origin) })),
+    works: items.map((i) => ({ title: i.links.title, url: i.links.url, host: hostOf(i.links.url), image: coverOf(i.links, origin) })),
   };
 }
 
@@ -99,7 +99,7 @@ export async function readProfile(handle, origin) {
     handle: p.handle,
     name: p.name?.trim() || "",
     bio: p.bio || "",
-    works: links.map((l) => ({ title: l.title, host: hostOf(l.url), image: coverOf(l, origin) }))
+    works: links.map((l) => ({ title: l.title, url: l.url, host: hostOf(l.url), image: coverOf(l, origin) }))
       .sort((a, b) => Number(!!b.image) - Number(!!a.image)),
   };
 }

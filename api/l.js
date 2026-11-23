@@ -5,7 +5,7 @@
 import { names } from "./_og/cards.js";
 import { HANDLE, UUID, readCollection, readLink, readProfile } from "./_og/data.js";
 
-const CARD_VERSION = "1";
+const CARD_VERSION = "2";
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

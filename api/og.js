@@ -41,25 +41,28 @@ export async function pictureData(url) {
 
 const shot = (url) => "https://s0.wp.com/mshots/v1/" + encodeURIComponent(url) + "?w=1200&h=900";
 
+// A work's own picture, or failing that a screenshot of its page.
+const withShot = async (w) => (await pictureData(w.image)) || (w.url ? await pictureData(shot(w.url)) : null);
+
 export async function cardFor(kind, id, origin) {
   if (kind === "link" || kind === "story") {
     const link = await readLink(id, origin);
     if (!link) return null;
-    link.image = (await pictureData(link.image)) || (await pictureData(shot(link.url)));
+    link.image = await withShot(link);
     return kind === "story" ? storyCard(link) : linkCard(link);
   }
   if (kind === "collection") {
     const c = await readCollection(id, origin);
     if (!c) return null;
     const works = c.works.slice(0, 4);
-    await Promise.all(works.map(async (w) => { w.image = await pictureData(w.image); }));
+    await Promise.all(works.map(async (w) => { w.image = await withShot(w); }));
     return collectionCard({ ...c, works });
   }
   if (kind === "profile") {
     const p = await readProfile(id, origin);
     if (!p) return null;
     const works = p.works.slice(0, 3);
-    await Promise.all(works.map(async (w) => { w.image = await pictureData(w.image); }));
+    await Promise.all(works.map(async (w) => { w.image = await withShot(w); }));
     return profileCard({ ...p, works });
   }
   return null;
