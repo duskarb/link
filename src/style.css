@@ -61,7 +61,7 @@ nav { gap: clamp(16px, 2vw, 30px); }
   padding: 8px 18px;
   color: #fff;
   background: #20211e;
-  font-weight: 530;
+  font-weight: 400;
 }
 #account:hover, .primary:hover { background: #42453d; text-decoration: none; }
 
@@ -107,7 +107,6 @@ nav { gap: clamp(16px, 2vw, 30px); }
 }
 .intro-steps li { padding-top: 12px; border-top: 1px solid var(--rule); }
 .intro-steps b { display: block; color: #1c1d19; font-weight: 400; }
-.intro-actions .primary { font-weight: 400; }
 .intro-browse { margin-top: 26px; color: var(--muted); }
 .intro-browse:hover { color: inherit; }
 
