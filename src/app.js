@@ -29,18 +29,18 @@ const message = (text) => {
 const host = (url) => new URL(url).hostname.replace(/^www\./, "");
 function day(iso) {
   const d = new Date(iso);
-  return d.toLocaleDateString("ko-KR", d.getFullYear() === new Date().getFullYear()
+  return d.toLocaleDateString("en-US", d.getFullYear() === new Date().getFullYear()
     ? { month: "long", day: "numeric" } : { year: "numeric", month: "long", day: "numeric" });
 }
 function ago(iso) {
   const s = (Date.now() - new Date(iso)) / 1000;
-  if (s < 60) return "방금";
-  if (s < 3600) return Math.floor(s / 60) + "분 전";
-  if (s < 86400) return Math.floor(s / 3600) + "시간 전";
-  if (s < 172800) return "어제";
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  if (s < 172800) return "yesterday";
   return day(iso);
 }
-const month = (iso) => new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "long" });
+const month = (iso) => new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long" });
 
 let user,
   links = [],
@@ -88,7 +88,7 @@ function onSubmit(id, handler) {
     try {
       await handler(new FormData(form));
     } catch (err) {
-      feedback.textContent = err.message || "다시 해 주세요.";
+      feedback.textContent = err.message || "Please try again.";
     } finally {
       delete form.dataset.busy;
       if (button) button.disabled = false;
@@ -182,10 +182,10 @@ window.addEventListener("hashchange", () => {
 function authMode(create) {
   signup = create;
   const form = $("auth-form");
-  $("auth-title").textContent = create ? "가입" : "로그인";
-  $("auth-submit").textContent = create ? "가입하기" : "로그인";
-  $("switch-lead").textContent = create ? "이미 계정이 있나요?" : "처음이신가요?";
-  $("switch").textContent = create ? "로그인" : "가입하기";
+  $("auth-title").textContent = create ? "Sign up" : "Log in";
+  $("auth-submit").textContent = create ? "Sign up" : "Log in";
+  $("switch-lead").textContent = create ? "Already a member?" : "New here?";
+  $("switch").textContent = create ? "Log in" : "Create an account";
   // Hidden sign-up fields are disabled so their requirements never block a log in.
   form.querySelectorAll("[data-signup]").forEach((el) => {
     el.hidden = !create;
@@ -208,7 +208,7 @@ document.querySelectorAll(".reveal").forEach((button) => {
     const show = input.type === "password";
     input.type = show ? "text" : "password";
     button.setAttribute("aria-pressed", String(show));
-    button.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
+    button.setAttribute("aria-label", show ? "Hide password" : "Show password");
   };
 });
 $("welcome-signup").onclick = () => openAuth(null, true);
@@ -220,12 +220,12 @@ async function signUp(form) {
     password = String(form.get("password"));
   const first = String(form.get("first_name")).trim(),
     last = String(form.get("last_name")).trim();
-  if (!first || !last) throw Error("성과 이름을 적어 주세요.");
+  if (!first || !last) throw Error("Enter your first and last name.");
   const handle = normalizeHandle(form.get("handle"));
-  if (password !== String(form.get("confirm"))) throw Error("비밀번호가 서로 달라요.");
-  if (!form.get("terms")) throw Error("이용약관과 개인정보처리방침에 동의해 주세요.");
+  if (password !== String(form.get("confirm"))) throw Error("The passwords do not match.");
+  if (!form.get("terms")) throw Error("Accept the Terms and Privacy Policy to continue.");
   const available = await checked(client.rpc("handle_available", { p_handle: handle }));
-  if (!available) throw Error("@" + handle + "는 이미 쓰이고 있어요. 다른 핸들을 골라 주세요.");
+  if (!available) throw Error("@" + handle + " is taken. Try another handle.");
   // The database turns this into a profile when the account is created.
   const result = await checked(
     client.auth.signUp({
@@ -253,7 +253,7 @@ onSubmit("auth-form", async (form) => {
       authMode(false);
       $("auth-form").elements.email.value = email;
       $("auth-form").querySelector(".feedback").textContent =
-        "메일함에서 주소를 확인한 뒤 로그인해 주세요.";
+        "Check your email to confirm your address, then log in.";
       return;
     }
   } else {
@@ -278,7 +278,7 @@ function updateAccount() {
   const me = $("me");
   me.hidden = !user;
   if (user) {
-    me.textContent = profile ? "@" + profile.handle : "프로필 만들기";
+    me.textContent = profile ? "@" + profile.handle : "Set up your profile";
     me.href = profile ? "/@" + profile.handle : "/settings";
   }
 }
@@ -431,8 +431,6 @@ async function fillMissingCards() {
     changed = true;
   });
   if (changed) {
-    if (document.body.dataset.view === "home") drawRows();
-    if (document.body.dataset.view === "welcome") drawRows($("welcome-rows"));
     if (selected && todo.some((l) => l.id === selected.id) && $("viewer").dataset.mode !== "live") {
       selected = null;
       await route();
@@ -713,8 +711,8 @@ async function drawTour() {
     $("tour-record-url").textContent = gone.url;
     $("tour-gone").hidden = false;
   }
-  // Below the introduction, the same rows members see on their home page.
-  drawRows($("welcome-rows"));
+  // Below the introduction, the same feed members see on their home page.
+  drawFeed($("welcome-rows"));
   try {
     const recent = await checked(client.from("comments")
       .select("link_id,name,body,created_at").order("created_at", { ascending: false }).limit(80));
@@ -769,7 +767,7 @@ function reshareNote(link) {
   const list = sharesOf(link);
   if (list.length < 2) return "";
   const who = handleOf(list.at(-1).user_id);
-  return who ? "@" + who + "가 다시 공유" : "";
+  return who ? "@" + who + " shared it again" : "";
 }
 function techOf(link) {
   return features.get(link.id)?.tech || [];
@@ -807,12 +805,12 @@ function shuffled(list) {
   return out;
 }
 const ROWS = {
-  recent: { title: "방금 공유됨", rule: "마지막으로 공유된 순서예요. 누가 다시 공유하면 앞으로 와요." },
-  talk: { title: "대화가 이어지는 곳", rule: "최근 대화가 달린 순서" },
-  collections: { title: "새로 엮인 모음", rule: "최근에 링크가 담긴 순서" },
-  tech: { title: "기법으로 걷기", rule: "페이지에서 읽어낸 기법" },
-  again: { title: "다시 꺼낸 링크", rule: "예전에 공유된 것 중 몇 개, 들를 때마다 바뀜" },
-  records: { title: "사라졌지만 남은 기록", rule: "지금은 여기서 열리지 않지만, 공유된 기록과 대화는 남아요." },
+  recent: { title: "Just shared", rule: "In order of the latest share. Sharing again brings a link to the front." },
+  talk: { title: "Conversations going on", rule: "By the latest comment" },
+  collections: { title: "Collections lately", rule: "By the latest link added" },
+  tech: { title: "Walk by technique", rule: "Techniques read from the pages" },
+  again: { title: "From the archive", rule: "A few older links, different each visit" },
+  records: { title: "Gone, but kept", rule: "They no longer open here, but what was shared and said stays." },
 };
 function rowLinks(row) {
   if (row === "recent") return recentOrder();
@@ -830,7 +828,7 @@ function rowLinks(row) {
 }
 function rowNote(row, link) {
   if (row === "recent") return reshareNote(link);
-  if (row === "talk") return "대화 " + ago(talkTimes.get(link.id));
+  if (row === "talk") return "Comment " + ago(talkTimes.get(link.id));
   return "";
 }
 // The links a path walks through, in order.
@@ -863,63 +861,127 @@ function collectionCard(c) {
   return li;
 }
 
-/* Home: the newest link running on top, then short rows chosen by rules, the same for everyone. */
-function homeLink() {
-  return recentOrder().find((l) => ["live", "embed"].includes(viewMode(l))) || recentOrder()[0];
+/* Home: a feed in the order things were last shared. Only the item in the middle of the
+   screen runs; the others show their picture, and a frame is taken away once it leaves. */
+const svgNS = "http://www.w3.org/2000/svg";
+function icon(name) {
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(svgNS, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
 }
-function rowSection(id, items) {
-  const { title, rule } = ROWS[id];
-  const section = node("section", "", "row");
-  const head = node("div", "", "row-head");
-  const h = node("h2", "");
-  const more = node("a", "더 보기", "quiet");
-  more.href = "/see/" + id;
-  if (id !== "tech") {
-    const titleLink = node("a", title);
-    titleLink.href = "/see/" + id;
-    h.append(titleLink);
-  } else h.textContent = title;
-  head.append(h, node("span", rule, "quiet row-rule"));
-  if (id !== "tech") head.append(more);
-  section.append(head, items);
-  return section;
+function iconButton(name, label, onclick) {
+  const b = node("button", "", "ib");
+  b.type = "button";
+  b.title = label;
+  b.setAttribute("aria-label", label);
+  b.append(icon(name));
+  b.onclick = onclick;
+  return b;
 }
-function drawRows(target = $("rows")) {
-  const home = homeLink();
-  const sections = [];
-  for (const id of ["recent", "talk", "collections", "tech", "again", "records"]) {
-    if (id === "collections") {
-      const list = collectionOrder().slice(0, 10);
-      if (!list.length) continue;
-      const ul = node("ul", "", "strip");
-      ul.append(...list.map(collectionCard));
-      sections.push(rowSection(id, ul));
-    } else if (id === "tech") {
-      const words = techWords().slice(0, 24);
-      if (!words.length) continue;
-      const p = node("p", "", "words");
-      for (const word of words) {
-        const a = node("a", word);
-        a.href = "/see/tech-" + encodeURIComponent(word);
-        p.append(a);
+let feedActive = null, feedTimer;
+function stopFeedItem(li) {
+  li.querySelector(".feed-frame > iframe")?.remove();
+  li.querySelector(".feed-frame")?.classList.remove("playing");
+  if (feedActive === li) feedActive = null;
+}
+function runFeedItem(li) {
+  if (feedActive === li) return;
+  if (feedActive) stopFeedItem(feedActive);
+  feedActive = li;
+  clearTimeout(feedTimer);
+  const link = linksById.get(li.dataset.id);
+  const mode = link && viewMode(link);
+  // Records never try to run: they keep their last picture.
+  if (!link || mode === "blocked" || mode === "gone" || quietMotion.matches) return;
+  feedTimer = setTimeout(() => {
+    if (feedActive !== li) return;
+    const box = li.querySelector(".feed-frame");
+    const frame = document.createElement("iframe");
+    frame.title = link.title;
+    frame.referrerPolicy = "no-referrer";
+    if (mode === "embed") {
+      frame.allow = "autoplay; encrypted-media; fullscreen";
+      if (link.embed.kind !== "video" && !link.embed.native) {
+        frame.sandbox = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
       }
-      sections.push(rowSection(id, p));
+      frame.src = link.embed.kind === "video" ? link.embed.hover : link.embed.src;
     } else {
-      const list = rowLinks(id).filter((l) => id !== "recent" || l !== home).slice(0, 10);
-      if (!list.length) continue;
-      const ul = node("ul", "", "strip");
-      ul.append(...list.map((l) => linkCard(l, rowNote(id, l), "see/" + id)));
-      sections.push(rowSection(id, ul));
+      frame.sandbox = "allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox";
+      frame.src = link.url;
     }
+    frame.onload = () => feedActive === li && setTimeout(() => box.classList.add("playing"), 250);
+    box.append(frame);
+  }, 350);
+}
+const feedWatch = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) runFeedItem(e.target);
+    else if (e.target === feedActive) stopFeedItem(e.target);
   }
-  target.replaceChildren(...sections);
+}, { rootMargin: "-45% 0px -45% 0px" });
+function stopFeed() {
+  clearTimeout(feedTimer);
+  if (feedActive) stopFeedItem(feedActive);
+}
+function feedItem(link) {
+  const li = node("li", "", "feed-item");
+  li.dataset.id = link.id;
+  const href = linkHref(link.id, "see/recent");
+  const box = node("span", "", "cover feed-frame");
+  if (link.embed) box.dataset.kind = link.embed.kind;
+  if (["blocked", "gone"].includes(viewMode(link))) box.dataset.record = "";
+  box.append(node("span", link.title, "cover-title"));
+  coverImage(box, link);
+  const open = node("a", "", "feed-open");
+  open.href = href;
+  open.setAttribute("aria-label", "Open " + link.title);
+  open.append(box);
+  const foot = node("div", "", "feed-foot");
+  const title = node("a", "", "feed-title");
+  title.href = href;
+  if (link.icon) title.append(favicon(link));
+  title.append(node("span", link.title));
+  const first = sharesOf(link)[0];
+  const who = first && handleOf(first.user_id);
+  const meta = [link.credit, reshareNote(link) || (who ? "@" + who : ""), ago(lastShare(link))].filter(Boolean).join(" · ");
+  const text = node("div", "", "feed-text");
+  text.append(title, node("p", meta, "quiet"));
+  const tools = node("div", "", "iconbar");
+  const talk = node("a", "", "ib");
+  talk.href = href;
+  talk.title = "Conversation";
+  talk.setAttribute("aria-label", "Conversation");
+  talk.append(icon("talk"));
+  tools.append(talk, iconButton("send", "Send", () =>
+    sendOn("/l/" + link.id, link.title, link.title + (link.credit ? " · " + link.credit : ""))));
+  foot.append(text, tools);
+  li.append(open, foot);
+  feedWatch.observe(li);
+  return li;
+}
+function drawFeed(target = $("feed-list")) {
+  stopFeed();
+  let list = target;
+  if (target.tagName !== "UL") {
+    list = node("ul", "", "feed");
+    target.replaceChildren(list);
+  }
+  const items = recentOrder();
+  drawPaged(list, items, feedItem, 8);
+  if (!items.length && target === $("feed-list")) {
+    list.append(node("li", "Nothing shared yet. Paste a link anywhere on this page to share the first one.", "quiet"));
+  }
 }
 // One row expanded. 방금 공유됨 expanded is the only full record in time order, by month.
 function showSee(row) {
   const tech = row.startsWith("tech-") ? row.slice(5) : null;
-  const info = tech ? { title: tech, rule: "이 기법이 쓰인 링크, 최근 공유 순서" } : ROWS[row];
+  const info = tech ? { title: tech, rule: "Links using this technique, latest share first" } : ROWS[row];
   if (!info) {
-    $("see-title").textContent = "찾을 수 없는 줄이에요";
+    $("see-title").textContent = "No such row";
     $("see-rule").textContent = "";
     $("see-body").replaceChildren();
     return;
@@ -932,7 +994,7 @@ function showSee(row) {
   $("see-body").replaceChildren(ul);
   if (row === "collections") {
     drawPaged(ul, collectionOrder(), collectionCard);
-    if (!collectionOrder().length) $("see-status").textContent = "아직 모음이 없어요.";
+    if (!collectionOrder().length) $("see-status").textContent = "No collections yet.";
     return;
   }
   if (row === "tech") {
@@ -946,7 +1008,7 @@ function showSee(row) {
     return;
   }
   const list = rowLinks(row);
-  if (!list.length) $("see-status").textContent = "아직 여기에 놓일 링크가 없어요.";
+  if (!list.length) $("see-status").textContent = "Nothing here yet.";
   if (row === "recent") {
     const items = [];
     let current = "";
@@ -961,7 +1023,7 @@ function showSee(row) {
 }
 
 /* Which page is showing. */
-const PAGES = ["detail", "rows", "see", "profile", "collection", "settings"];
+const PAGES = ["detail", "feed", "see", "profile", "collection", "settings"];
 function showPages(...visible) {
   for (const id of PAGES) $(id).hidden = !visible.includes(id);
 }
@@ -981,17 +1043,19 @@ async function route() {
   }
   if (where.kind === "missing") {
     history.replaceState(null, "", "/");
-    message("찾을 수 없는 주소예요.");
+    message("That page does not exist.");
     return route();
   }
   // A visitor without an account who opens the home page meets the welcome page;
   // links, people and collections open as usual.
   document.body.dataset.view = where.kind === "home" && !user ? "welcome" : where.kind;
   if (where.kind === "home") {
-    showPages("detail", "rows");
-    drawRows();
-    return showLink(homeLink()?.id, { home: true, ctx: "see/recent" });
+    showPages("feed");
+    await showLink(null);
+    document.title = "Lakuna";
+    return drawFeed();
   }
+  stopFeed();
   if (where.kind === "link") {
     showPages("detail");
     return showLink(where.id, { ctx: where.ctx });
@@ -1015,18 +1079,17 @@ async function route() {
 /* The link page: the work running large, an address bar over it, a narrow panel beside it. */
 function showTab(name) {
   $("detail").dataset.tab = name;
-  for (const tab of ["talk", "related", "info"]) {
+  for (const tab of ["talk", "related"]) {
     $("tab-" + tab).setAttribute("aria-selected", String(name === tab));
   }
 }
 $("tab-talk").onclick = () => showTab("talk");
 $("tab-related").onclick = () => showTab("related");
-$("tab-info").onclick = () => showTab("info");
 function setPanel(open) {
   document.body.classList.toggle("panel-closed", !open);
   $("panel-toggle").setAttribute("aria-expanded", String(open));
-  $("panel-toggle").querySelector(".chev").textContent = open ? "⟩" : "⟨";
-  $("panel-toggle").title = open ? "패널 접기" : "패널 펴기";
+  $("panel-toggle").title = open ? "Hide panel" : "Show panel";
+  $("panel-toggle").setAttribute("aria-label", $("panel-toggle").title);
   try {
     localStorage.setItem("panel", open ? "open" : "closed");
   } catch {}
@@ -1041,8 +1104,9 @@ $("panel-toggle").onclick = () => setPanel(document.body.classList.contains("pan
 function setImmersive(on) {
   const work = document.querySelector(".work");
   document.body.classList.toggle("immersive", on);
-  $("fullscreen").title = on ? "전체화면 나가기 (Esc)" : "전체화면 (F)";
-  $("fullscreen").querySelector(".tool-label").textContent = on ? "나가기" : "전체화면";
+  $("fullscreen").title = on ? "Leave full screen (Esc)" : "Full screen (F)";
+  $("fullscreen").setAttribute("aria-label", $("fullscreen").title);
+  $("fullscreen").querySelector("use").setAttribute("href", on ? "#i-shrink" : "#i-expand");
   if (on && work.requestFullscreen && !document.fullscreenElement) work.requestFullscreen().catch(() => {});
   if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
@@ -1067,8 +1131,8 @@ function drawSteps() {
   const { prev, next } = neighbours();
   $("go-prev").disabled = !prev;
   $("go-next").disabled = !next;
-  $("go-prev").title = prev ? "이전: " + prev.title + " (←)" : "이전 없음";
-  $("go-next").title = next ? "다음: " + next.title + " (→)" : "다음 없음";
+  $("go-prev").title = prev ? "Previous: " + prev.title + " (←)" : "No previous link";
+  $("go-next").title = next ? "Next: " + next.title + " (→)" : "No next link";
 }
 function step(direction) {
   const { prev, next, nextCtx } = neighbours();
@@ -1096,11 +1160,11 @@ function drawRecord(link, mode) {
   $("record-title").textContent = link.title;
   $("record-url").textContent = link.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   $("record-note").textContent = mode === "gone"
-    ? "지난번에 열어 봤을 때 닿지 않았어요. 공유된 기록과 대화는 여기 남아요."
-    : "이 사이트는 다른 곳 안에서 보여지는 걸 막아 두었어요. 위의 주소를 누르면 새 탭에서 열려요.";
+    ? "This page could not be reached when we last looked. What was shared stays here."
+    : "This site does not let other pages show it. Open it in a new tab from the address above.";
   $("record-retry")?.remove();
   if (mode === "gone") {
-    const b = node("button", "여기서 다시 열어 보기", "retry");
+    const b = node("button", "Try it here", "retry");
     b.id = "record-retry";
     b.type = "button";
     b.onclick = () => openLive(link);
@@ -1121,17 +1185,16 @@ function drawSharers(link) {
   const line = $("shared-by");
   line.replaceChildren();
   const people = sharersOf(link).map((id) => profilesById.get(id)).filter(Boolean);
-  $("fact-shared-row").hidden = !people.length;
   const shown = line.dataset.open === link.id ? people : people.slice(0, 3);
   shown.forEach((person, i) => {
     if (i) line.append(", ");
     const a = node("a", "@" + person.handle);
     a.href = "/@" + person.handle;
     line.append(a);
-    if (i === 0 && people.length > 1) line.append(" (처음)");
+    if (i === 0 && people.length > 1) line.append(" (first)");
   });
   if (shown.length < people.length) {
-    const more = node("button", "모두 보기", "fold");
+    const more = node("button", "show all", "fold");
     more.type = "button";
     more.onclick = () => {
       line.dataset.open = link.id;
@@ -1139,20 +1202,15 @@ function drawSharers(link) {
     };
     line.append(" ", more);
   }
+  if (people.length) line.append(" shared");
 }
-const STATE_TEXT = {
-  live: "실행됨",
-  embed: "플레이어로 열림",
-  blocked: "기록 · 다른 곳 안에서 열리지 않는 사이트",
-  gone: "기록 · 지금은 닿지 않음",
-};
 async function showLink(id, { home = false, ctx = "" } = {}) {
   const link = id ? linksById.get(id) : null;
   const empty = home && !link && links.length === 0 && indexVersion > 0;
   $("detail").hidden = !link && !empty;
   $("detail").querySelector(".stage").hidden = !link;
   $("stage-empty").hidden = !empty;
-  if (id && !link && indexVersion > 0) message("이 링크는 지금 볼 수 없어요.");
+  if (id && !link && indexVersion > 0) message("This link is unavailable.");
   pathCtx = ctx || "see/recent";
   if (selected?.id !== link?.id) {
     selected = link;
@@ -1210,24 +1268,13 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
   if (link.cover_url) showPoster(link.cover_url);
   else if (!link.embed) screenshot(link.url, showPoster);
   $("title").textContent = link.title;
-  const first = handleOf(sharers[0]);
-  $("byline").textContent = link.credit || (first ? "@" + first : host(link.url));
   $("url-text").textContent = link.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   $("url-icon").replaceChildren(link.icon ? favicon(link, "/lakuna.svg") : "");
   $("original").href = link.url;
   $("credit").textContent = link.credit || "";
-  $("fact-made-row").hidden = !link.credit;
   $("fact-added").textContent = day(sharesOf(link)[0]?.shared_at || link.created_at);
-  const tech = techOf(link);
-  $("fact-tech-row").hidden = !tech.length;
-  $("fact-tech").replaceChildren();
-  tech.slice(0, 6).forEach((word, i) => {
-    if (i) $("fact-tech").append(" · ");
-    const a = node("a", word);
-    a.href = "/see/tech-" + encodeURIComponent(word);
-    $("fact-tech").append(a);
-  });
-  $("fact-state").textContent = STATE_TEXT[viewMode(link)] || "";
+  $("more").hidden = !user;
+  $("more").open = false;
   document.title = home ? "Lakuna" : link.title + " · Lakuna";
   drawSteps();
   await Promise.all([loadComments(), loadRelated(link)]);
@@ -1237,10 +1284,10 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
    techniques, and the addresses mentioned in its conversation. */
 function reasonText(r = {}) {
   const parts = [];
-  if (r.together) parts.push(r.collection?.title ? "“" + r.collection.title + "”에 함께 담김" : "같은 모음에 함께 담김");
+  if (r.together) parts.push(r.collection?.title ? "Saved together in “" + r.collection.title + "”" : "Saved together in a collection");
   if (r.tech?.length) parts.push(r.tech.join(" · "));
   if (r.terms?.length) parts.push("“" + r.terms.slice(0, 2).join("”, “") + "”");
-  if (r.site && parts.length < 2) parts.push("같은 사이트");
+  if (r.site && parts.length < 2) parts.push("Same site");
   return parts.slice(0, 2).join(" · ");
 }
 function relatedRow(link, note) {
@@ -1269,7 +1316,7 @@ function drawRelated() {
     groups.push(section);
   };
   const kept = collections.filter((c) => c.collection_items.some((i) => i.link_id === link.id));
-  group("담긴 모음", kept.map((c) => {
+  group("In collections", kept.map((c) => {
     const li = node("li", ""), a = node("a", c.title, "row-title");
     a.href = "/c/" + c.id;
     const owner = profilesById.get(c.owner_id);
@@ -1287,12 +1334,26 @@ function drawRelated() {
     whose.set(l.id, id);
     byPeople.push(l);
   }
-  group("같은 사람이 공유한 것", take(byPeople, (l) => "@" + (handleOf(whose.get(l.id)) || ""), 5));
-  group("비슷한 기법", take(alike.map((r) => r.link), (l) => reasonText(alike.find((r) => r.link.id === l.id)?.reasons), 6));
-  group("대화에서 언급된 주소", take(mentionTargets, "", 6));
+  group("Shared by the same people", take(byPeople, (l) => "@" + (handleOf(whose.get(l.id)) || ""), 5));
+  group("Alike", take(alike.map((r) => r.link), (l) => reasonText(alike.find((r) => r.link.id === l.id)?.reasons), 6));
+  group("Mentioned in the conversation", take(mentionTargets, "", 6));
   relatedLinks = order;
+  // Words and rows stand in for search: each opens a path of its own.
+  const words = (ids, label) => {
+    const p = node("p", "", "words");
+    for (const [href, text] of ids) {
+      const a = node("a", text);
+      a.href = href;
+      p.append(a);
+    }
+    const section = node("section", "", "rel-group");
+    section.append(node("h3", label, "quiet"), p);
+    return section;
+  };
+  const tech = techOf(link);
+  if (tech.length) groups.unshift(words(tech.slice(0, 8).map((w) => ["/see/tech-" + encodeURIComponent(w), w]), "Techniques"));
+  groups.push(words(["talk", "again", "collections", "records"].map((id) => ["/see/" + id, ROWS[id].title]), "Keep exploring"));
   $("related").replaceChildren(...groups);
-  if (!groups.length) $("related").append(node("p", "아직 이어지는 링크가 없어요.", "empty"));
   drawSteps();
 }
 async function loadRelated(link) {
@@ -1320,10 +1381,10 @@ async function loadRelated(link) {
 
 $("unshare").onclick = async () => {
   const link = selected;
-  if (!link || !confirm("“" + link.title + "” 공유를 취소할까요? 내 이름만 빠지고, 다른 사람의 공유나 대화가 남아 있으면 페이지는 그대로 남아요.")) return;
+  if (!link || !confirm("Remove your share of “" + link.title + "”? Only your name is taken off; the page stays while anyone else shares it or has talked there.")) return;
   try {
     const gone = await checked(client.rpc("unshare_link", { p_link: link.id }));
-    message(gone ? "링크를 지웠어요." : "내 공유를 취소했어요.");
+    message(gone ? "Removed." : "Your share is removed.");
     if (gone) history.pushState(null, "", profile ? "/@" + profile.handle : "/");
     await loadIndex();
   } catch (e) {
@@ -1341,9 +1402,9 @@ async function sendOn(path, title, line) {
       return;
     }
     await navigator.clipboard.writeText((line ? line + "\n" : "") + url);
-    message("주소를 복사했어요. 메신저에 붙이면 미리보기가 떠요.");
+    message("Link copied. Messengers show its preview.");
   } catch (e) {
-    if (e?.name !== "AbortError") message("이 주소를 복사하세요: " + url);
+    if (e?.name !== "AbortError") message("Copy this address: " + url);
   }
 }
 $("send-link").onclick = () => {
@@ -1354,7 +1415,7 @@ $("send-link").onclick = () => {
 $("story-link").onclick = async () => {
   if (!selected) return;
   const link = selected;
-  message("스토리 이미지를 만드는 중이에요…");
+  message("Making the story image…");
   try {
     const res = await fetch("/l/" + link.id + "/story.png");
     if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) throw Error();
@@ -1368,9 +1429,9 @@ $("story-link").onclick = async () => {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
-    message("스토리에 올리고 링크 스티커로 " + location.host + "/l/" + link.id + " 를 붙여 주세요.");
+    message("Post it to your story and add a link sticker for " + location.host + "/l/" + link.id + ".");
   } catch (e) {
-    if (e?.name !== "AbortError") message("스토리 이미지를 만들지 못했어요.");
+    if (e?.name !== "AbortError") message("Could not make the story image.");
   }
 };
 $("collection-send").onclick = () => {
@@ -1388,7 +1449,7 @@ $("profile-send").onclick = () => {
 async function report(commentId = null) {
   try {
     await checked(client.from("reports").insert({ link_id: selected.id, comment_id: commentId }));
-    message("신고를 받았어요.");
+    message("Report received.");
   } catch (e) {
     message(e.message);
   }
@@ -1463,34 +1524,34 @@ async function loadComments() {
         header = node("div", "", "comment-head"),
         mine = user && c.author_id === user.id;
       const person = profilesById.get(c.author_id);
-      header.append(node("span", mine ? "나" : person ? "@" + person.handle : c.name));
+      header.append(node("span", mine ? "You" : person ? "@" + person.handle : c.name));
       header.append(" · " + ago(c.created_at));
-      if (sharedWith(c)) header.append(" · 공유하며");
+      if (sharedWith(c)) header.append(" · while sharing");
       el.append(header, commentText(c));
       const tools = node("div", "", "comment-tools");
       if (mine) {
         tools.append(
-          action("고치기", () => {
+          action("Edit", () => {
             editId = c.id;
             $("edit-form").elements.body.value = c.body;
             $("edit-form").querySelector(".feedback").textContent = "";
             $("editing").showModal();
           }),
-          action("지우기", async () => {
+          action("Delete", async () => {
             await checked(client.from("comments").delete().eq("id", c.id));
             await loadComments();
           }),
         );
-      } else if (user) tools.append(action("신고", () => report(c.id)));
+      } else if (user) tools.append(action("Report", () => report(c.id)));
       if (tools.childNodes.length) el.append(tools);
       return el;
     }),
   );
-  if (!rows.length) $("comments").append(node("p", "아직 대화가 없어요.", "empty"));
+  if (!rows.length) $("comments").append(node("p", "No comments yet.", "empty"));
 }
 onSubmit("edit-form", async (f) => {
   const body = String(f.get("body")).trim();
-  if (!body) throw Error("내용을 적어 주세요.");
+  if (!body) throw Error("Write a comment first.");
   await checked(client.from("comments").update({ body, url_hints: commentUrls(body) }).eq("id", editId));
   $("editing").close();
   await loadComments();
@@ -1498,7 +1559,7 @@ onSubmit("edit-form", async (f) => {
 onSubmit("compose", async () => {
   if (!user) return openAuth();
   const body = $("body").value.trim();
-  if (!body) throw Error("내용을 적어 주세요.");
+  if (!body) throw Error("Write a comment first.");
   await checked(
     client.from("comments").insert({ link_id: selected.id, body, url_hints: commentUrls(body) }),
   );
@@ -1520,6 +1581,19 @@ function shareDialog(prefill = "") {
 }
 const startShare = (prefill = "") => (user ? shareDialog(prefill) : openAuth(() => shareDialog(prefill)));
 $("share-open").onclick = () => startShare();
+// The field in the top bar: paste and press Enter; the dialog shows what the address is.
+$("quick-share").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const raw = $("quick-url").value.trim();
+  $("quick-url").value = "";
+  startShare(raw);
+});
+$("more").addEventListener("click", (event) => {
+  if (event.target.closest(".menu button")) $("more").open = false;
+});
+document.addEventListener("click", (event) => {
+  if ($("more").open && !event.target.closest("#more")) $("more").open = false;
+});
 // What the pasted address is: new (with its title and picture), already here, or already yours.
 async function inspectShare() {
   const version = ++shareCheck;
@@ -1534,7 +1608,7 @@ async function inspectShare() {
     $("share-note").hidden = true;
     $("share-open-existing").hidden = true;
     $("share-submit").hidden = false;
-    $("share-submit").textContent = "공유";
+    $("share-submit").textContent = "Share";
     return;
   }
   if (isShortLink(url)) {
@@ -1553,24 +1627,24 @@ async function inspectShare() {
   $("share-open-existing").hidden = !existing;
   $("share-note").hidden = mine;
   $("share-submit").hidden = mine;
-  $("share-submit").textContent = existing ? "나도 공유" : "공유";
+  $("share-submit").textContent = existing ? "Share it too" : "Share";
   if (existing) {
     const first = sharesOf(existing)[0];
     const who = first && handleOf(first.user_id);
-    $("share-state").textContent = mine ? "이미 공유하신 링크예요" : "이미 있는 링크예요";
+    $("share-state").textContent = mine ? "You already shared this" : "Already here";
     $("share-card-title").textContent = existing.title;
-    $("share-card-meta").textContent = "처음 공유 " + (who ? "@" + who + ", " : "") + day(first?.shared_at || existing.created_at);
+    $("share-card-meta").textContent = "First shared " + (who ? "by @" + who + ", " : "") + day(first?.shared_at || existing.created_at);
     $("share-open-existing").href = linkHref(existing.id);
-    $("share-open-existing").textContent = mine ? "열기" : "그냥 열기";
+    $("share-open-existing").textContent = mine ? "Open" : "Just open it";
     $("share-open-existing").className = mine ? "primary" : "quiet";
-    $("share-body").placeholder = "한마디 (선택). 이 링크의 대화에 ‘공유하며’로 남아요.";
+    $("share-body").placeholder = "A note (optional). It joins this link’s conversation, marked “while sharing”.";
     if (existing.cover_url) showShareCover(existing.cover_url);
     return;
   }
   $("share-state").textContent = "";
-  $("share-card-title").textContent = "읽는 중…";
+  $("share-card-title").textContent = "Reading…";
   $("share-card-meta").textContent = host(url);
-  $("share-body").placeholder = "한마디 (선택)";
+  $("share-body").placeholder = "A note (optional)";
   const preview = await linkPreview(url);
   if (version !== shareCheck) return;
   $("share-card-title").textContent = preview.title || host(url);
@@ -1620,12 +1694,12 @@ async function shareUrl(target, body = "") {
   history.pushState(null, "", linkHref(id));
   await loadIndex();
   window.scrollTo(0, 0);
-  message(target.existing ? "나도 공유했어요. 방금 공유됨 맨 앞에 놓였어요." : "공유했어요. 여기서 바로 실행돼요.");
+  message(target.existing ? "Shared. It is at the front of Just shared." : "Shared. It runs here now.");
   if (reading && await reading) await loadIndex();
 }
 onSubmit("share-form", async (f) => {
   await inspectShare();
-  if (!shareTarget) throw Error("주소를 붙여넣어 주세요.");
+  if (!shareTarget) throw Error("Paste a link first.");
   if (shareTarget.mine) {
     $("sharing").close();
     return navigate(linkHref(shareTarget.existing.id));
@@ -1645,7 +1719,7 @@ client.auth.onAuthStateChange((event, session) => {
     setTimeout(
       () =>
         loadIndex().catch((e) => {
-          message("링크를 불러오지 못했어요. " + e.message);
+          message("Could not load links. " + e.message);
         }),
       0,
     );
@@ -1663,7 +1737,7 @@ async function showProfile(handle, version) {
     $("profile-bio").textContent = "";
     $("profile-links").replaceChildren();
     $("profile-collections").hidden = true;
-    $("profile-status").textContent = "아직 아무도 쓰지 않는 핸들이에요.";
+    $("profile-status").textContent = "No one holds this handle yet.";
     document.title = "@" + handle + " · Lakuna";
     return;
   }
@@ -1675,14 +1749,14 @@ async function showProfile(handle, version) {
   const shared = sharedByMember(member.user_id);
   const dates = new Map(shared.map((l) => [l.id, sharesOf(l).find((s) => s.user_id === member.user_id)?.shared_at]));
   drawPaged($("profile-links"), shared, (l) => linkCard(l, day(dates.get(l.id) || l.created_at), "@" + member.handle));
-  $("profile-status").textContent = shared.length ? "" : "아직 공유한 링크가 없어요.";
+  $("profile-status").textContent = shared.length ? "" : "No links shared yet.";
   const theirs = collections.filter((c) => c.owner_id === member.user_id)
     .sort((a, b) => collectionTime(b).localeCompare(collectionTime(a)));
   $("collection-list").replaceChildren(...theirs.map(collectionCard));
   $("profile-collections").hidden = theirs.length === 0;
 }
 async function showCollection(id, version) {
-  $("collection-status").textContent = "불러오는 중…";
+  $("collection-status").textContent = "Loading…";
   $("collection-links").replaceChildren();
   const rows = await checked(client.from("collections")
     .select("id,owner_id,title,description,created_at,collection_items(link_id,added_at)")
@@ -1691,12 +1765,12 @@ async function showCollection(id, version) {
   const collection = rows[0];
   $("collection-play").hidden = true;
   if (!collection) {
-    $("collection-title").textContent = "모음";
+    $("collection-title").textContent = "Collection";
     $("collection-owner").textContent = "";
     $("collection-note").textContent = "";
     $("collection-edit-open").hidden = true;
     $("collection-delete").hidden = true;
-    $("collection-status").textContent = "이 모음은 볼 수 없어요.";
+    $("collection-status").textContent = "This collection is unavailable.";
     return;
   }
   // Keep the walk (← →) in step with what is on screen.
@@ -1713,7 +1787,7 @@ async function showCollection(id, version) {
   if (owner) {
     const a = node("a", "@" + owner.handle);
     a.href = "/@" + owner.handle;
-    ownerLine.append("모은 사람 ", a);
+    ownerLine.append("Kept by ", a);
   }
   const mine = user && user.id === collection.owner_id;
   $("collection-edit-open").hidden = !mine;
@@ -1727,7 +1801,7 @@ async function showCollection(id, version) {
   drawPaged($("collection-links"), held, (l) => {
     const li = linkCard(l, "", ctx);
     if (mine) {
-      li.append(action("빼기", async () => {
+      li.append(action("Remove", async () => {
         await checked(client.from("collection_items").delete()
           .eq("collection_id", collection.id).eq("link_id", l.id));
         await route();
@@ -1735,7 +1809,7 @@ async function showCollection(id, version) {
     }
     return li;
   });
-  $("collection-status").textContent = held.length ? "" : "아직 빈 모음이에요.";
+  $("collection-status").textContent = held.length ? "" : "This collection is empty.";
 }
 $("collection-edit-open").onclick = () => {
   const form = $("collection-form");
@@ -1755,7 +1829,7 @@ onSubmit("collection-form", async (f) => {
 });
 $("collection-delete").onclick = async () => {
   const target = editingCollection;
-  if (!confirm("“" + target.title + "” 모음을 지울까요? 담긴 링크는 그대로 남아요.")) return;
+  if (!confirm("Delete “" + target.title + "”? The links stay.")) return;
   try {
     await checked(client.from("collections").delete().eq("id", target.id));
     collections = collections.filter((c) => c.id !== target.id);
@@ -1768,7 +1842,7 @@ $("collection-delete").onclick = async () => {
 // Saving a link is the same gesture whether the work is yours or someone else's.
 async function drawCollectChoices() {
   const list = $("collect-list");
-  list.replaceChildren(node("li", "불러오는 중…", "quiet"));
+  list.replaceChildren(node("li", "Loading…", "quiet"));
   collections = await loadCollections();
   const linkId = selected.id;
   const mine = collections.filter((c) => c.owner_id === user.id);
@@ -1778,7 +1852,7 @@ async function drawCollectChoices() {
     const title = node("a", c.title, "row-title");
     title.href = "/c/" + c.id;
     title.onclick = () => $("collecting").close();
-    li.append(title, action(held ? "빼기" : "담기", async () => {
+    li.append(title, action(held ? "Remove" : "Save", async () => {
       if (held) {
         await checked(client.from("collection_items").delete()
           .eq("collection_id", c.id).eq("link_id", linkId));
@@ -1791,7 +1865,7 @@ async function drawCollectChoices() {
     }));
     return li;
   }));
-  if (!mine.length) list.replaceChildren(node("li", "아직 모음이 없어요.", "quiet"));
+  if (!mine.length) list.replaceChildren(node("li", "No collections yet.", "quiet"));
 }
 $("collect-open").onclick = async () => {
   if (!user || !selected) return;
@@ -1816,7 +1890,7 @@ onSubmit("collect-form", async (f) => {
 
 /* Settings: profile, account, and logging out at the very bottom. */
 function showSettings() {
-  document.title = "설정 · Lakuna";
+  document.title = "Settings · Lakuna";
   if (!user) {
     $("settings").hidden = true;
     openAuth(() => route());
@@ -1829,7 +1903,7 @@ function showSettings() {
   form.elements.name.value = profile?.name ||
     [meta.first_name, meta.last_name].filter(Boolean).join(" ").slice(0, 60);
   form.elements.bio.value = profile?.bio || "";
-  $("profile-form-title").textContent = profile ? "프로필" : "프로필 만들기";
+  $("profile-form-title").textContent = profile ? "Profile" : "Set up your profile";
   form.querySelector(".feedback").textContent = "";
   $("account-email").textContent = user.email || "";
 }
@@ -1843,18 +1917,18 @@ onSubmit("profile-form", async (f) => {
     if (profile) await checked(client.from("profiles").update(row).eq("user_id", user.id));
     else await checked(client.from("profiles").insert(row));
   } catch (err) {
-    throw Error(err.code === "23505" ? "이미 쓰이고 있는 핸들이에요." : err.message);
+    throw Error(err.code === "23505" ? "That handle is taken." : err.message);
   }
   await loadProfiles();
   updateAccount();
-  $("profile-form").querySelector(".feedback").textContent = "저장했어요.";
+  $("profile-form").querySelector(".feedback").textContent = "Saved.";
 });
 $("log-out").onclick = async () => {
-  if (!confirm("로그아웃할까요?")) return;
+  if (!confirm("Log out of Lakuna?")) return;
   try {
     await checked(client.auth.signOut({ scope: "local" }));
     await navigate("/");
-    message("로그아웃했어요.");
+    message("Logged out.");
   } catch (e) {
     message(e.message);
   }

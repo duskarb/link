@@ -42,19 +42,19 @@ Move from `#…` routes to real paths. Keep old `#<id>`, `#@handle`, `#c/<id>` a
 
 ![home and exploration](ia/ia-explore.png)
 
-The top of home is a link page for the most recently shared link, running at once. Below it are short rows (about 10 items, horizontal), all chosen by rules, the same for everyone:
+Home is one vertical feed of links, newest share first, the same for everyone. Each item is a large frame with one line under it: favicon and title, then credit · who shared it · when, and two icons (Conversation, Send). Rules:
 
-1. 방금 공유됨: links ordered by their latest share event. A link appears once; a re-share moves it to the front with "@name가 다시 공유". Row title links to `/see/recent`.
-2. 대화가 이어지는 곳: links ordered by their latest comment time (recency, never counts).
-3. 새로 엮인 모음: collections by last update.
-4. 기법으로 걷기: technique words from `analyze-links` (three.js, p5.js, shader, sound, camera, type…) as plain text. Each opens `/see/tech-<name>`.
-5. 다시 꺼낸 링크: a few older links, reshuffled per visit.
-6. 사라졌지만 남은 기록: links whose state is a record.
+- A link appears once, at its latest share. A re-share moves it to the top with "@name shared it again" in the meta line, never a count.
+- Only the item centred in the viewport runs. Its frame is created when it settles in the middle and unloaded when it leaves, so at most one live frame exists.
+- Records (refused or gone) show their last picture and never run.
+- Opening an item goes to its link page with the path `see/recent`. The feed loads more as you scroll.
 
-Show only rows that have content. Opening a link from a row sets the path to that row.
+The rows are no longer on home. They stay reachable as `/see/<row>` from the Related tab ("Keep exploring": Conversations going on, Again, Collections lately, Gone, but kept) and from technique words (`/see/tech-<name>`), which replace search. Visitors see the same feed under the welcome tour.
+
+The UI uses one line-icon set (24 grid, one stroke weight, drawn at one size). Every icon button carries its text label as tooltip and aria-label. The header keeps a "Paste a link to share" field; on phones it becomes a square + button. All UI copy is English.
 
 Three ways to move on:
-- From a row: ← → follow the row order.
+- From the feed or a `/see` row: ← → follow that order.
 - From link to link: the Related tab on the link page groups collections containing this link, other links by the same sharers, similar techniques (`recommend_links`), and URLs mentioned in the conversation.
 - Following a person or collection: their order from the start.
 
