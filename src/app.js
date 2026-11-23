@@ -107,6 +107,7 @@ $("account").onclick = async () => {
 };
 $("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
+$("welcome-add").onclick = () => openAuth(null, true);
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
