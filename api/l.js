@@ -13,7 +13,7 @@ export function linkPage(link, origin) {
   const go = origin + "/#" + link.id;
   const host = new URL(link.url).hostname.replace(/^www\./, "");
   const image = link.cover_url ||
-    "https://s0.wp.com/mshots/v1/" + encodeURIComponent(link.url) + "?w=1200&h=630";
+    "https://api.microlink.io/?url=" + encodeURIComponent(link.url) + "&screenshot=true&meta=false&embed=screenshot.url";
   const description = host + " · Open it on Lakuna, with the conversation beside it.";
   const e = escape;
   return `<!doctype html>

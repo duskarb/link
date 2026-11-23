@@ -103,3 +103,11 @@ test("pages without a preview image get a screenshot address", async () => {
     "https://s0.wp.com/mshots/v1/https%3A%2F%2Fexample.org%2Fa%3Fb%3D1?w=1280&h=720");
   assert.match(screenshotUrl("https://example.org/", 2), /&r=2$/);
 });
+
+test("the first screenshot service renders the page with its scripts", async () => {
+  const { renderedScreenshotUrl } = await import("./links.js");
+  const shot = new URL(renderedScreenshotUrl("https://fgma-sage.vercel.app/"));
+  assert.equal(shot.origin, "https://api.microlink.io");
+  assert.equal(shot.searchParams.get("url"), "https://fgma-sage.vercel.app/");
+  assert.equal(shot.searchParams.get("embed"), "screenshot.url");
+});
