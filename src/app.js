@@ -116,6 +116,7 @@ $("profile-log-out").onclick = logOut;
 $("profile-form-log-out").onclick = logOut;
 $("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
+$("welcome-signup-again").onclick = () => openAuth(null, true);
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
@@ -258,6 +259,7 @@ async function loadIndex() {
 
   updateAccount();
   drawGallery();
+  drawTour();
   fillMissingCards().catch(() => {});
   await route();
 }
@@ -468,6 +470,61 @@ function linkCard(l, excerpt) {
   if (excerpt) a.append(node("span", excerpt, "excerpt"));
   li.append(a);
   return li;
+}
+// The welcome page's lower half: real links, one opened with its real conversation,
+// and real collections, so a visitor can tell what the site is by scrolling.
+let tourDrawn = false;
+async function drawTour() {
+  if (user || tourDrawn || !links.length) return;
+  tourDrawn = true;
+  const showable = links.filter((l) => ["live", "embed"].includes(viewMode(l)));
+  $("tour-links").replaceChildren(...showable.slice(0, 10).map((l) => linkCard(l)));
+  $("welcome-tour").hidden = false;
+  try {
+    const recent = await checked(client.from("comments")
+      .select("link_id,name,body,created_at").order("created_at", { ascending: false }).limit(80));
+    const byLink = new Map();
+    for (const c of recent) {
+      if (!byLink.has(c.link_id)) byLink.set(c.link_id, []);
+      byLink.get(c.link_id).push(c);
+    }
+    const [linkId, talk] = [...byLink].filter(([id]) => links.some((l) => l.id === id))
+      .sort((a, b) => b[1].length - a[1].length)[0] || [];
+    if (linkId) {
+      const link = links.find((l) => l.id === linkId);
+      $("tour-open-work").replaceChildren(linkCard(link));
+      $("tour-comments").replaceChildren(...talk.slice(0, 4).reverse().map((c) => {
+        const li = node("li", "");
+        const body = c.body.length > 220 ? c.body.slice(0, 220).trimEnd() + "…" : c.body;
+        li.append(node("span", c.name || "Someone", "tour-who"), node("span", body));
+        return li;
+      }));
+      $("tour-open").hidden = false;
+    }
+  } catch {}
+  try {
+    const kept = await checked(client.from("collections")
+      .select("id,owner_id,title,collection_items(link_id)")
+      .order("created_at", { ascending: false }).limit(24));
+    const full = kept.filter((c) => c.collection_items.length).slice(0, 6);
+    $("tour-collections").replaceChildren(...full.map((c) => {
+      const li = node("li", ""), a = node("a", "", "tour-collection");
+      a.href = "#c/" + c.id;
+      const strip = node("span", "", "tour-strip");
+      for (const item of c.collection_items.slice(0, 3)) {
+        const l = links.find((x) => x.id === item.link_id);
+        if (!l) continue;
+        const cover = node("span", "", "cover");
+        coverImage(cover, l);
+        strip.append(cover);
+      }
+      const owner = ownerOf(c);
+      a.append(strip, node("span", c.title), node("span", owner ? "@" + owner.handle : "", "tour-who"));
+      li.append(a);
+      return li;
+    }));
+    $("tour-kept").hidden = !full.length;
+  } catch {}
 }
 function drawGallery() {
   const term = $("search").value.trim().toLowerCase();
