@@ -169,7 +169,8 @@ function instagramPost(url) {
   // The official embed shows public posts only; a private one shows Instagram's own notice.
   return {
     kind: "post", provider: "Instagram", ratio: type === "p" ? "4 / 5" : "9 / 16",
-    src: "https://www.instagram.com/" + type + "/" + match[2] + "/embed/",
+    // The captioned embed keeps the post's words under it, so the narrow column reads as a post.
+    src: "https://www.instagram.com/" + type + "/" + match[2] + "/embed/captioned/",
   };
 }
 
