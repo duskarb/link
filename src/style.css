@@ -79,46 +79,30 @@ nav { gap: clamp(16px, 2vw, 30px); }
 /* The welcome page: what a visitor without an account sees at the home page. */
 body:not([data-view="welcome"]) #welcome,
 body[data-view="welcome"] > :is(header, main) { display: none !important; }
-/* One column, one size, one weight: only spacing and grey set things apart. */
+/* One column, one size, one weight: order and colour carry the reading. */
 #welcome {
   display: flex;
   flex-direction: column;
-  gap: 1.4em;
-  max-width: 35rem;
+  max-width: 34rem;
+  font-size: 1.125rem;
   min-height: 100svh;
   margin: 0 auto;
-  padding: clamp(64px, 14vh, 140px) 0 32px;
-  font-size: 1.2rem;
-  line-height: 1.5;
+  padding: clamp(40px, 8vh, 72px) 0 32px;
 }
-.welcome-mark { display: block; margin-bottom: .4em; }
-.welcome-list {
-  margin: 0;
-  padding: 0;
-  list-style: lower-alpha;
-  list-style-position: outside;
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.welcome-actions > * { padding: 0; color: var(--muted); }
+.welcome-actions > :hover { color: inherit; }
+.welcome-body {
+  display: grid;
+  gap: 1.15em;
+  margin: clamp(56px, 12vh, 120px) 0 auto;
+  text-wrap: pretty;
 }
-.welcome-list li { padding-left: .35em; }
-.welcome-list li::marker { content: counter(list-item, lower-alpha) ". "; color: var(--muted); }
-#welcome-add {
-  display: inline-grid;
-  place-items: center;
-  width: 1.6em;
-  height: 1.6em;
-  padding: 0;
-  line-height: 1;
-  background: var(--mat);
-}
-#welcome-add:hover { background: var(--rule); text-decoration: none; }
-.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; margin-top: .3em; }
-.welcome-actions > * { padding: .35em .8em; background: var(--mat); }
-.welcome-actions > :hover { background: var(--rule); text-decoration: none; }
-.welcome-actions .welcome-signup { color: #fff; background: #20211e; }
-.welcome-actions .welcome-signup:hover { background: #42453d; }
-.welcome-foot { display: flex; gap: 20px; margin-top: auto; padding-top: 96px; color: var(--muted); }
+#welcome-signup { color: #1c1d19 !important; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.welcome-foot { display: flex; gap: 22px; margin-top: 96px; color: var(--muted); }
 .welcome-foot a:hover { color: inherit; }
 body[data-view="welcome"] { padding-bottom: 0; }
-@media (max-width: 540px) { #welcome { font-size: 1.1rem; } .welcome-list { padding-left: 1.5em; } }
+
 
 .index-heading {
   display: flex;
