@@ -507,6 +507,12 @@ function stopLive() {
   $("frame").hidden = true;
   $("viewer").classList.remove("loaded");
 }
+// A link's own address, /l/<id>, is for sharing outside: it carries the link's preview.
+// Inside the site the same link lives at #<id>.
+{
+  const shared = location.pathname.match(/^\/l\/([0-9a-f-]{36})\/?$/i);
+  if (shared) history.replaceState(null, "", "/" + (location.hash || "#" + shared[1].toLowerCase()));
+}
 function parseRoute() {
   let raw = location.hash.slice(1);
   try {
@@ -710,7 +716,7 @@ $("unshare").onclick = async () => {
 // Send this link on: the phone's share sheet where there is one, otherwise a copied address.
 $("send-link").onclick = async () => {
   if (!selected) return;
-  const url = location.origin + "/#" + selected.id;
+  const url = location.origin + "/l/" + selected.id;
   try {
     if (navigator.share) {
       await navigator.share({ title: selected.title, url });
