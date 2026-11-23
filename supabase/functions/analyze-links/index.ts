@@ -216,13 +216,17 @@ Deno.serve(async (req) => {
     const queue = new Map<string, Link>();
     if (requested.length) {
       // A requested work is only read again once it is a day old, so repeat calls cost nothing.
-      const { data, error } = await db.from("links").select("id,url,title,link_features(analyzed_at)")
+      const { data, error } = await db.from("links").select("id,url,title,cover_url,link_features(analyzed_at)")
         .in("id", requested);
       if (error) throw error;
-      const dayAgo = Date.now() - 86_400_000;
+      const dayAgo = Date.now() - 86_400_000, hourAgo = Date.now() - 3_600_000;
       for (const l of data) {
         const at = (l.link_features as { analyzed_at: string } | null)?.analyzed_at;
-        if (!at || Date.parse(at) < dayAgo) queue.set(l.id, l);
+        // A work still missing its title or cover is worth another read sooner, at most hourly.
+        const unfinished = !l.cover_url || placeholderTitles(l.url).includes(l.title);
+        if (!at || Date.parse(at) < (unfinished ? hourAgo : dayAgo)) {
+          queue.set(l.id, { id: l.id, url: l.url, title: l.title });
+        }
       }
     }
     const { data: pending, error } = await db.rpc("links_to_analyze", { p_limit: rebuild ? 50 : BATCH });

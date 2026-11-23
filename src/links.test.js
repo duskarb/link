@@ -96,3 +96,10 @@ test("frame refusals are read from the response headers", async () => {
   assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors https://lakuna.app" })), "open");
   assert.equal(frameStatus(h({ "content-security-policy": "script-src 'self'" })), "open");
 });
+
+test("pages without a preview image get a screenshot address", async () => {
+  const { screenshotUrl } = await import("./links.js");
+  assert.equal(screenshotUrl("https://example.org/a?b=1"),
+    "https://s0.wp.com/mshots/v1/https%3A%2F%2Fexample.org%2Fa%3Fb%3D1?w=1280&h=720");
+  assert.match(screenshotUrl("https://example.org/", 2), /&r=2$/);
+});
