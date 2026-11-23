@@ -137,6 +137,36 @@ function codepen(url) {
   };
 }
 
+function instagramPost(url) {
+  if (!["instagram.com", "www.instagram.com"].includes(url.hostname)) return null;
+  const match = url.pathname.match(/^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,})\/?/);
+  if (!match) return null;
+  const type = match[1] === "p" ? "p" : match[1] === "tv" ? "tv" : "reel";
+  // The official embed shows public posts only; a private one shows Instagram's own notice.
+  return {
+    kind: "post", provider: "Instagram", ratio: type === "p" ? "4 / 5" : "9 / 16",
+    src: "https://www.instagram.com/" + type + "/" + match[2] + "/embed/",
+  };
+}
+
+// Sites known to refuse being shown inside another page. The analyser records the same
+// from each page's own headers; this list covers links it has not read yet.
+const REFUSES_FRAMES = ["instagram.com", "x.com", "twitter.com", "facebook.com", "threads.net",
+  "tiktok.com", "linkedin.com", "github.com", "reddit.com", "naver.com", "google.com",
+  "apple.com", "medium.com", "pinterest.com", "behance.net", "dribbble.com", "notion.so",
+  "notion.site", "are.na", "discord.com", "kakao.com", "daum.net"];
+
+/** True when the site is known to refuse frames and no embed adapter applies. */
+export function knownToRefuseFrames(value) {
+  let host;
+  try {
+    host = new URL(value).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return !embedFor(value) && REFUSES_FRAMES.some((h) => host === h || host.endsWith("." + h));
+}
+
 /**
  * Describe how a link should be shown when its host provides an embeddable view.
  * Returns null for ordinary web pages, which keep the cover and live-site flow.
@@ -173,7 +203,7 @@ export function embedFor(value) {
         + encodeURIComponent("https://vimeo.com/" + vimeo.id + (vimeo.hash ? "/" + vimeo.hash : "")),
     };
   }
-  const file = googleFile(url) || figmaFile(url) || codepen(url);
+  const file = googleFile(url) || figmaFile(url) || codepen(url) || instagramPost(url);
   if (file) return file;
   if (/\.pdf$/i.test(url.pathname)) {
     return { kind: "pdf", provider: "PDF", ratio: "4 / 5", src: url.href, native: true };
