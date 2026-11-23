@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fafaf8" />
+    <link rel="icon" href="/link.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/OverusedGrotesk-VF.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>Link</title>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#">Link.</a>
+      <nav aria-label="Account">
+        <button id="share-open">Share a link</button
+        ><button id="account">Log in</button>
+      </nav>
+    </header>
+    <main>
+      <aside>
+        <div class="line">
+          <h1>Link index</h1>
+          <label class="search"
+            ><span class="sr">Search links</span
+            ><input id="search" type="search" placeholder="Search links"
+          /></label>
+        </div>
+        <ul id="links"></ul>
+        <p id="index-status" role="status">Loading links…</p>
+      </aside>
+      <article id="detail" hidden>
+        <a class="back" href="#">← Index</a>
+        <div class="line">
+          <h2 id="title"></h2>
+          <button id="report-link" class="quiet">Report</button>
+        </div>
+        <a id="original" target="_blank" rel="noopener noreferrer"></a>
+        <span id="credit"></span>
+        <div class="reading">
+          <div class="work">
+            <div id="viewer">
+              <img id="poster" hidden alt="" referrerpolicy="no-referrer" />
+              <button id="play">Open preview</button
+              ><iframe
+                hidden
+                id="frame"
+                title="Link preview"
+                sandbox="allow-scripts"
+                referrerpolicy="no-referrer"
+              ></iframe>
+            </div>
+            <button id="stop" hidden>Close preview</button>
+          </div>
+          <section aria-labelledby="conversation">
+            <h3 id="conversation">Conversation</h3>
+            <div id="comments"></div>
+            <form id="compose">
+              <label class="sr" for="body">Comment</label
+              ><textarea
+                id="body"
+                placeholder="Add a comment…"
+                maxlength="2000"
+                required
+              ></textarea
+              ><button class="primary" id="post">Post comment</button>
+            </form>
+            <button id="login-comment">Log in to comment</button>
+          </section>
+        </div>
+      </article>
+    </main>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <dialog id="auth">
+      <form id="auth-form">
+        <div class="line">
+          <h2 id="auth-title">Log in</h2>
+          <button type="button" data-close aria-label="Close">×</button>
+        </div>
+        <label
+          >Email<input
+            name="email"
+            type="email"
+            autocomplete="email"
+            required /></label
+        ><label
+          >Password<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <p class="feedback" role="status"></p>
+        <button class="primary" id="auth-submit">Log in</button
+        ><button id="switch" type="button">Create an account</button>
+      </form>
+    </dialog>
+    <dialog id="sharing">
+      <form id="share-form">
+        <div class="line">
+          <h2>Share a link</h2>
+          <button type="button" data-close aria-label="Close">×</button>
+        </div>
+        <label
+          >URL<input
+            name="url"
+            required
+            maxlength="2048"
+            placeholder="https://"
+            inputmode="url"
+        /></label>
+        <label id="title-label"
+          >Title <small>Optional</small><input name="title" maxlength="120"
+        /></label>
+        <label id="cover-label"
+          >Cover image URL <small>Optional</small
+          ><input
+            name="cover"
+            type="url"
+            pattern="https://.+"
+            placeholder="https://"
+            maxlength="2048"
+        /></label>
+        <p id="duplicate" hidden></p>
+        <label
+          >First comment <small>Optional</small
+          ><textarea name="body" maxlength="2000"></textarea>
+        </label>
+        <p class="feedback" role="status"></p>
+        <button class="primary" id="share-submit">Share link</button>
+      </form>
+    </dialog>
+    <dialog id="editing">
+      <form id="edit-form">
+        <div class="line">
+          <h2>Edit comment</h2>
+          <button type="button" data-close aria-label="Close">×</button>
+        </div>
+        <label
+          >Comment<textarea name="body" maxlength="2000" required></textarea>
+        </label>
+        <p class="feedback" role="status"></p>
+        <button class="primary">Save</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>
