@@ -252,15 +252,20 @@ async function askForInvite() {
   scrollTo({ top: 0, behavior: "smooth" });
   $("request-form").elements.email.focus({ preventScroll: true });
 }
-$("request-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const email = $("request-form").elements.email.value.trim();
-  const { error } = await client.from("invite_requests").insert({ email });
-  $("invite-feedback").textContent = error
-    ? "That did not go through. Try again in a little while."
-    : "Thank you. We will write when there is room.";
-  if (!error) $("request-form").reset();
-});
+// Leaving an address to be invited, from the welcome page or the wall.
+function requestForm(formId, feedbackId) {
+  $(formId).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $(formId).elements.email.value.trim();
+    const { error } = await client.from("invite_requests").insert({ email });
+    $(feedbackId).textContent = error
+      ? "That did not go through. Try again in a little while."
+      : "Thank you. We will write when there is room.";
+    if (!error) $(formId).reset();
+  });
+}
+requestForm("request-form", "invite-feedback");
+requestForm("wall-request", "wall-feedback");
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
     password = String(form.get("password"));
@@ -575,6 +580,12 @@ async function refreshInvites() {
   button.setAttribute("aria-label", "Invite people: " + standing.title);
   drawNudge(standing);
 }
+// After a share, until the link opens: how many more it takes.
+function towardsInvites() {
+  const standing = inviteStanding(invites);
+  if (standing?.state !== "locked" || !standing.need) return "";
+  return " " + standing.need + " more and you can invite five people.";
+}
 /* From the moment the link opens until it is put to use (copied, sent, or a place taken),
    a small card stays at the foot of the screen so it cannot be missed. */
 const usedKey = (standing) => "invite-used:" + standing.link.code;
@@ -677,7 +688,7 @@ function favicon(link, fallback) {
   img.onload = () => slot.classList.add("ready");
   img.onerror = () => {
     if (fallback && img.src !== new URL(fallback, location.href).href) img.src = fallback;
-    else img.remove();
+    else slot.remove();
   };
   img.src = link.icon;
   slot.append(img);
@@ -1208,7 +1219,7 @@ function showSee(row) {
 }
 
 /* Which page is showing. */
-const PAGES = ["detail", "feed", "see", "profile", "collection", "settings"];
+const PAGES = ["detail", "feed", "see", "profile", "collection", "settings", "wall"];
 function showPages(...visible) {
   for (const id of PAGES) $(id).hidden = !visible.includes(id);
 }
@@ -1245,6 +1256,11 @@ async function route() {
     return drawFeed();
   }
   if (where.kind === "link") {
+    if (walled(where.id)) {
+      showPages("wall");
+      await showLink(null);
+      return drawWall(where.id);
+    }
     showPages("detail");
     return showLink(where.id, { ctx: where.ctx });
   }
@@ -1289,6 +1305,32 @@ try {
 }
 $("panel-toggle").onclick = () => setPanel(document.body.classList.contains("panel-closed"));
 // Full screen: only the work and its address bar.
+/* Phones and tablets show a website as its picture. A whole site running in a small frame on a
+   phone rarely works: it cannot keep storage, it lays itself out for a desktop, and it catches
+   the scroll. So the page opens still, like Are.na; Open site takes it to the browser, and
+   Run here runs it full screen. Players (YouTube, Docs, Figma and the rest) still play in place. */
+const stillScreen = matchMedia("(max-width: 800px)");
+function drawStill(link) {
+  $("viewer").dataset.mode = "still";
+  $("still-open").href = link.url;
+  $("still").hidden = false;
+}
+function runHere(link) {
+  $("still").hidden = true;
+  if (stillScreen.matches) setImmersive(true);
+  openLive(link);
+}
+$("still-run").onclick = () => selected && runHere(selected);
+stillScreen.addEventListener("change", () => {
+  if (!selected || viewMode(selected) !== "live" || document.body.classList.contains("immersive")) return;
+  if (stillScreen.matches) {
+    stopLive();
+    drawStill(selected);
+  } else {
+    $("still").hidden = true;
+    openLive(selected);
+  }
+});
 function setImmersive(on) {
   const work = document.querySelector(".work");
   document.body.classList.toggle("immersive", on);
@@ -1297,8 +1339,17 @@ function setImmersive(on) {
   $("fullscreen").querySelector("use").setAttribute("href", on ? "#i-shrink" : "#i-expand");
   if (on && work.requestFullscreen && !document.fullscreenElement) work.requestFullscreen().catch(() => {});
   if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  // On a phone, leaving full screen stops the site and goes back to its picture.
+  if (!on && stillScreen.matches && selected && viewMode(selected) === "live") {
+    stopLive();
+    drawStill(selected);
+  }
 }
-$("fullscreen").onclick = () => setImmersive(!document.body.classList.contains("immersive"));
+$("fullscreen").onclick = () => {
+  // On a phone showing the picture, full screen means running it.
+  if (!$("still").hidden && selected) return runHere(selected);
+  setImmersive(!document.body.classList.contains("immersive"));
+};
 document.addEventListener("fullscreenchange", () => {
   if (!document.fullscreenElement && document.body.classList.contains("immersive")) setImmersive(false);
 });
@@ -1360,7 +1411,7 @@ function drawRecord(link, mode) {
     const b = node("button", "Try it here", "link quiet retry");
     b.id = "record-retry";
     b.type = "button";
-    b.onclick = () => openLive(link);
+    b.onclick = () => runHere(link);
     $("record").append(b);
   }
 }
@@ -1410,6 +1461,7 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
     stopLive();
     showTab("talk");
     if (document.body.classList.contains("immersive")) setImmersive(false);
+    $("still").hidden = true;
     const player = $("player"), viewer = $("viewer");
     const mode = link ? viewMode(link) : "";
     const embed = mode === "embed" ? link.embed : null;
@@ -1427,7 +1479,10 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
         "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation");
       player.title = link.title + " · " + embed.provider;
       player.src = embed.src;
-    } else if (mode === "live") openLive(link);
+    } else if (mode === "live") {
+      if (stillScreen.matches) drawStill(link);
+      else openLive(link);
+    }
     else if (link) drawRecord(link, mode);
     relatedLinks = [];
     mentionTargets = [];
@@ -1870,7 +1925,8 @@ async function shareUrl(target, body = "") {
   history.pushState(null, "", linkHref(id));
   await loadIndex();
   window.scrollTo(0, 0);
-  message(target.existing ? "Shared. It is at the front of Just shared." : "Shared. It runs here now.");
+  await refreshInvites();
+  message((target.existing ? "Shared. It is at the front of Just shared." : "Shared. It runs here now.") + towardsInvites());
   if (reading && await reading) await loadIndex();
 }
 onSubmit("share-form", async (f) => {
@@ -2135,6 +2191,42 @@ async function drawInvites() {
     return li;
   }));
 }
+
+/* Visitors without an account. Whatever someone sent them opens: the page they arrived on,
+   always. Beyond it they can look at five works; a sixth meets the wall, which asks them to
+   ask for an invite. Works already seen stay open. Members never see it. */
+const WALL_AFTER = 5;
+const entryPath = location.pathname;
+function seenWorks() {
+  try {
+    return JSON.parse(localStorage.getItem("seen-works")) || [];
+  } catch {
+    return [];
+  }
+}
+function walled(id) {
+  if (user) return false;
+  const seen = seenWorks();
+  if (seen.includes(id)) return false;
+  if (seen.length >= WALL_AFTER && location.pathname !== entryPath) return true;
+  localStorage.setItem("seen-works", JSON.stringify([...seen, id]));
+  return false;
+}
+function drawWall(id) {
+  const link = linksById.get(id);
+  document.title = "Lakuna opens by invitation";
+  const cover = $("wall-cover");
+  cover.replaceChildren();
+  delete cover.dataset.kind;
+  $("wall-work").hidden = !link;
+  if (link) {
+    coverImage(cover, link);
+    $("wall-work-title").textContent = link.title;
+  }
+  $("wall-feedback").textContent = "";
+}
+$("wall-login").onclick = () => openAuth(() => route());
+$("wall-back").onclick = () => (history.length > 1 ? history.back() : navigate("/"));
 
 /* Settings: profile, account, and logging out at the very bottom. */
 function showSettings() {

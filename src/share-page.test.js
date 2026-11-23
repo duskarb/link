@@ -40,5 +40,7 @@ test("cards clip long titles and list the characters they draw", () => {
   assert.equal(clip("가나다라마바", 4), "가나다…");
   const card = linkCard({ title: "수능", host: "a.com", image: null, madeBy: null, sharedBy: [] });
   const chars = glyphs(card);
-  for (const c of "수능a.com[lakuna]") assert.ok(chars.includes(c), c);
+  for (const c of "수능a.com") assert.ok(chars.includes(c), c);
+  // The mark is the logo's drawing, not text, so it needs no glyphs.
+  assert.ok(JSON.stringify(card).includes("data:image/svg+xml;base64,"));
 });

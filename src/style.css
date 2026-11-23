@@ -707,10 +707,9 @@ body.immersive .fab { display: none !important; }
 }
 
 /* The link page: the work runs large (about four fifths of the width), an address bar over it,
-   a narrow panel beside it that folds away. The page fits one screen: the work scrolls inside
-   its frame, and the conversation and Related scroll inside the panel. */
-body[data-view="link"] { height: 100svh; padding-bottom: 0; overflow: hidden; }
-body[data-view="link"] main { margin-bottom: 0; padding-bottom: 0; }
+   a narrow panel beside it that folds away. On desktop the page fits one screen: the work
+   scrolls inside its frame, and the conversation and Related scroll inside the panel. On phones
+   the page scrolls, and a website shows as its picture until it is run (see drawStill). */
 .stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(220px, 19vw, 290px);
@@ -759,7 +758,7 @@ body.panel-closed .side { display: none; }
   background: var(--mat);
 }
 /* The width is set outright: with only a minimum height, a wide ratio would push the frame past the page. */
-#viewer.embedded { min-height: 176px; max-height: 86vh; }
+#viewer.embedded { min-height: 176px; }
 #viewer[data-kind="video"], #viewer[data-kind="video"] iframe { background: var(--night); }
 #poster {
   position: absolute;
@@ -791,6 +790,19 @@ body.panel-closed .side { display: none; }
 #record-url { color: var(--muted); font-family: var(--mono); font-size: var(--text-s); }
 #record-note { max-width: 30em; margin-top: var(--space-3); color: var(--muted); }
 .retry { margin-top: var(--space-1); }
+.still {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: var(--space-4);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.still .btn-primary { box-shadow: var(--shadow-float); }
+.still .btn-outline { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge), var(--shadow-float); }
+.still .i { width: 15px; height: 15px; }
 
 .side {
   position: sticky;
@@ -862,6 +874,8 @@ body.immersive #panel-toggle { display: none; }
 .work:fullscreen { background: var(--paper); }
 
 @media (min-width: 801px) {
+  body[data-view="link"] { height: 100svh; padding-bottom: 0; overflow: hidden; }
+  body[data-view="link"] main { margin-bottom: 0; padding-bottom: 0; }
   body[data-view="link"] #viewer { height: calc(100svh - var(--header-h) - var(--space-3) - var(--bar-h) - 14px); }
   body[data-view="link"] .side { max-height: calc(100svh - var(--header-h) - var(--space-3) - 14px); }
 }
@@ -874,15 +888,10 @@ body.immersive #panel-toggle { display: none; }
   #panel-toggle { display: none; }
   #viewer { height: 64svh; min-height: 282px; border-left: 0; border-right: 0; margin-bottom: var(--space-4); }
   #viewer[data-kind="video"] { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
-  body[data-view="link"] #viewer { height: 56svh; min-height: 0; margin-bottom: 0; }
-  body[data-view="link"] #viewer[data-kind="video"] { height: auto; aspect-ratio: 16 / 9; }
-  body[data-view="link"] .side {
-    height: calc(100svh - var(--header-h) - var(--bar-h) - 56svh);
-    padding-bottom: 80px;
-    overflow: auto;
-    overscroll-behavior: contain;
-  }
-  body[data-view="link"] .work:has(#viewer[data-kind="video"]) + .side { height: calc(100svh - var(--header-h) - var(--bar-h) - 56.25vw); }
+  /* A website stands as its picture: the whole width it was drawn at, from the top, up to most
+     of the screen. Until the picture arrives the frame holds a mat. */
+  #viewer[data-mode="still"] { display: block; height: auto; min-height: 200px; }
+  #viewer[data-mode="still"] #poster { position: static; display: block; height: auto; max-height: 70svh; object-fit: cover; object-position: top center; }
 }
 
 /* Member pages: a profile, and the collections kept there. */
@@ -908,8 +917,36 @@ body.immersive #panel-toggle { display: none; }
   #profile .line, #collection .line { flex-wrap: wrap; row-gap: 2px; }
 }
 
+/* The wall: what a visitor meets after five works. The work they reached for, held back and
+   greyed, beside the way in. */
+#wall {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-8) clamp(32px, 5vw, 80px);
+  align-items: center;
+  min-height: calc(100svh - var(--header-h) - 70px);
+  padding: var(--space-8) 0;
+}
+#wall[hidden] { display: none; }
+.wall-work { display: grid; gap: var(--space-3); }
+.wall-work .cover { aspect-ratio: 4 / 3; padding: 0; border-radius: var(--radius-m); background: var(--mat); }
+.wall-work .cover img { filter: grayscale(1) blur(6px); opacity: .5; transform: scale(1.05); }
+.wall-copy { display: grid; gap: var(--space-4); justify-items: start; max-width: 30rem; }
+.wall-copy h1 { display: block; font-size: var(--text-xl); }
+.wall-copy .control-field { width: 100%; }
+.wall-feedback { margin-top: calc(-1 * var(--space-2)); padding-left: 22px; color: var(--muted); }
+.wall-actions { display: flex; gap: var(--space-5); }
+@media (max-width: 800px) {
+  #wall { grid-template-columns: 1fr; gap: var(--space-6); min-height: 0; padding: var(--space-6) 0; }
+  .wall-work { max-width: 360px; }
+}
+
 /* Settings. */
 #settings form, #settings section { max-width: 32rem; }
+.facts { margin: 0; }
+.facts div { display: grid; gap: 2px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
 .settings-end { margin-top: var(--space-8); padding-top: var(--space-3); border-top: 1px solid var(--rule); }
 .invites-list { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
 .invites-list li { display: flex; align-items: center; gap: var(--space-4); }
@@ -1117,6 +1154,7 @@ body.gated #first {
 .first-body .control-field { width: 100%; font-size: var(--text-l); }
 .first-feedback { min-height: 1.4em; margin: 0; padding-left: 22px; color: var(--muted); }
 .first-foot { margin: 0; color: var(--muted); }
+.first-note { margin-top: calc(-1 * var(--space-4)); padding-left: 22px; color: var(--muted); font-size: var(--text-l); }
 
 /* Fingers need a bigger mark than a pointer: text controls get a 39px row to land on, and
    phones keep fields at 16px so iOS does not zoom in on focus. */
