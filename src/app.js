@@ -704,6 +704,7 @@ async function drawTour() {
     $("tour-live-link").href = linkHref(live.id);
     $("tour-live-host").textContent = host(live.url);
     $("tour-live").hidden = false;
+    $("tour-live-part").hidden = false;
   }
   const gone = links.find((l) => viewMode(l) === "gone");
   if (gone) {
