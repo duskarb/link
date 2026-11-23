@@ -67,11 +67,11 @@ Path state lives in the URL, e.g. `/l/<id>?in=c/<id>`, `?in=@handle`, `?in=see/r
 ![link page](ia/ia-link-page.png)
 
 - The live frame dominates: about 80% of the width on desktop. It runs immediately, with no Run button.
-- URL bar above the frame: ← →, the URL (the only "open original" on the page), fullscreen, panel toggle.
+- URL bar above the frame: the URL (the only "open original" on the page), fullscreen, panel toggle. No arrows there, since they read as the browser's back and forward.
 - The right panel is narrow and collapsible. When collapsed, the frame fills the width. The panel holds the title, then key/value meta (만든 사람, 공유, 처음 공유, 기법, 상태), then actions (보내기, 모음에 담기, 신고, and 공유 취소 for own share), then tabs 대화 | 관련.
 - One text size, no bold, hierarchy by order, spacing and muted colour only.
 - Sharers are listed by name in share order, with the first marked (처음). A long list folds and expands on tap, never as a number.
-- The row of next links under the frame is removed; next lives in ← → and the Related tab.
+- The row of next links under the frame is removed; next lives in one "Next <title> →" line under the panel icons, the ← → keys, and the Related tab. Going back is the browser's own back.
 - Record state (frame refused or gone): the frame area shows the title, address and last picture. Open-original is still only the URL in the bar.
 
 ## Mobile

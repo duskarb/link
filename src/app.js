@@ -1128,19 +1128,24 @@ function neighbours() {
   return { prev, next, nextCtx };
 }
 function drawSteps() {
-  const { prev, next } = neighbours();
-  $("go-prev").disabled = !prev;
-  $("go-next").disabled = !next;
-  $("go-prev").title = prev ? "Previous: " + prev.title + " (←)" : "No previous link";
-  $("go-next").title = next ? "Next: " + next.title + " (→)" : "No next link";
+  // The next link on this path, as a plain link in the panel; → and ← on the keyboard walk it too.
+  const { next, nextCtx } = neighbours();
+  $("go-next").hidden = !next;
+  if (!next) return;
+  $("go-next").href = linkHref(next.id, nextCtx);
+  $("go-next").title = "Next link (→)";
+  $("next-title").textContent = next.title;
 }
 function step(direction) {
   const { prev, next, nextCtx } = neighbours();
   if (direction < 0 && prev) navigate(linkHref(prev.id, pathCtx));
   if (direction > 0 && next) navigate(linkHref(next.id, nextCtx));
 }
-$("go-prev").onclick = () => step(-1);
-$("go-next").onclick = () => step(1);
+$("go-next").onclick = (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  e.preventDefault();
+  step(1);
+};
 document.addEventListener("keydown", (event) => {
   if (event.target.closest?.("input, textarea, [contenteditable], dialog") || event.metaKey || event.ctrlKey || event.altKey) return;
   const onLink = ["home", "link"].includes(document.body.dataset.view) && selected;
@@ -1337,6 +1342,13 @@ function drawRelated() {
   group("Shared by the same people", take(byPeople, (l) => "@" + (handleOf(whose.get(l.id)) || ""), 5));
   group("Alike", take(alike.map((r) => r.link), (l) => reasonText(alike.find((r) => r.link.id === l.id)?.reasons), 6));
   group("Mentioned in the conversation", take(mentionTargets, "", 6));
+  // A link with few connections still leads somewhere: the same techniques, then what was shared lately.
+  if (order.length < 4) {
+    const tech = techOf(link);
+    const sameTech = tech.length ? recentOrder().filter((l) => techOf(l).some((w) => tech.includes(w))) : [];
+    group("Same techniques", take(sameTech, (l) => techOf(l).filter((w) => tech.includes(w)).slice(0, 2).join(", "), 6 - order.length));
+  }
+  if (order.length < 4) group("Shared lately", take(recentOrder().filter((l) => viewMode(l) !== "gone"), (l) => ago(lastShare(l)), 6 - order.length));
   relatedLinks = order;
   // Words and rows stand in for search: each opens a path of its own.
   const words = (ids, label) => {
@@ -1410,29 +1422,6 @@ async function sendOn(path, title, line) {
 $("send-link").onclick = () => {
   if (!selected) return;
   sendOn("/l/" + selected.id, selected.title, selected.title + (selected.credit ? " · " + selected.credit : ""));
-};
-// A 1080 × 1920 picture of this link for an Instagram story, with room left for the link sticker.
-$("story-link").onclick = async () => {
-  if (!selected) return;
-  const link = selected;
-  message("Making the story image…");
-  try {
-    const res = await fetch("/l/" + link.id + "/story.png");
-    if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) throw Error();
-    const file = new File([await res.blob()], "lakuna-" + link.id.slice(0, 8) + ".png", { type: "image/png" });
-    if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
-      await navigator.share({ files: [file] });
-    } else {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }
-    message("Post it to your story and add a link sticker for " + location.host + "/l/" + link.id + ".");
-  } catch (e) {
-    if (e?.name !== "AbortError") message("Could not make the story image.");
-  }
 };
 $("collection-send").onclick = () => {
   const c = editingCollection;
@@ -1556,6 +1545,15 @@ onSubmit("edit-form", async (f) => {
   $("editing").close();
   await loadComments();
 });
+// One field: Enter posts, Shift+Enter breaks the line, and the field grows with what is written.
+$("body").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("compose").requestSubmit(); }
+});
+$("body").addEventListener("input", () => {
+  const t = $("body");
+  t.style.height = "auto";
+  t.style.height = Math.min(t.scrollHeight, 200) + "px";
+});
 onSubmit("compose", async () => {
   if (!user) return openAuth();
   const body = $("body").value.trim();
@@ -1564,6 +1562,7 @@ onSubmit("compose", async () => {
     client.from("comments").insert({ link_id: selected.id, body, url_hints: commentUrls(body) }),
   );
   $("body").value = "";
+  $("body").style.height = "";
   talkTimes.set(selected.id, new Date().toISOString());
   await loadComments();
 });

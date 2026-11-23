@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/l/:id/story.png",
-      "destination": "/api/og?kind=story&id=:id"
-    },
-    {
       "source": "/l/:id",
       "has": [
         {

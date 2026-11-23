@@ -1,13 +1,13 @@
-// /api/og?kind=link|story|collection|profile&id=<id or handle>: the picture a messenger,
-// a social card or a story shows for something sent on from Lakuna. Drawn on request from
+// /api/og?kind=link|collection|profile&id=<id or handle>: the picture a messenger,
+// or a social card shows for something sent on from Lakuna. Drawn on request from
 // the templates in _og/cards.js and cached at the edge for a day.
 import { ImageResponse } from "@vercel/og";
 import { readFile } from "node:fs/promises";
-import { collectionCard, glyphs, linkCard, profileCard, storyCard } from "./_og/cards.js";
+import { collectionCard, glyphs, linkCard, profileCard } from "./_og/cards.js";
 import { readCollection, readLink, readProfile } from "./_og/data.js";
 
 const IMAGE_BYTES = 4_000_000;
-const SIZES = { link: [1200, 630], collection: [1200, 630], profile: [1200, 630], story: [1080, 1920] };
+const SIZES = { link: [1200, 630], collection: [1200, 630], profile: [1200, 630] };
 
 let grotesk;
 const groteskFont = () =>
@@ -45,11 +45,11 @@ const shot = (url) => "https://s0.wp.com/mshots/v1/" + encodeURIComponent(url) +
 const withShot = async (w) => (await pictureData(w.image)) || (w.url ? await pictureData(shot(w.url)) : null);
 
 export async function cardFor(kind, id, origin) {
-  if (kind === "link" || kind === "story") {
+  if (kind === "link") {
     const link = await readLink(id, origin);
     if (!link) return null;
     link.image = await withShot(link);
-    return kind === "story" ? storyCard(link) : linkCard(link);
+    return linkCard(link);
   }
   if (kind === "collection") {
     const c = await readCollection(id, origin);
