@@ -181,11 +181,7 @@ function drawGallery() {
         img.src = l.cover_url;
         cover.append(img);
       }
-      const caption = node("span", "", "caption");
-      caption.append(
-        node("strong", l.title),
-        node("small", l.credit || date(l.created_at)),
-      );
+      const caption = node("strong", l.title, "caption");
       const source = node("span", "", "source");
       showSource(source, l);
       a.append(cover, caption, source);
@@ -233,7 +229,7 @@ async function select() {
   $("title").textContent = link.title;
   showSource($("original"), link, true);
   $("credit").textContent = link.credit
-    ? link.credit + " · Soft Coding Club"
+    ? "Created by " + link.credit + " · Soft Coding Club"
     : "";
   $("original").href = link.url;
   $("frame").title = link.title;

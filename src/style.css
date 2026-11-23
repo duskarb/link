@@ -369,18 +369,9 @@ h2 {
 }
 .caption {
   margin-top: 10px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.caption strong {
+  display: block;
   font-size: 18px;
   font-weight: 500;
-}
-.caption small,
-.item > small {
-  font-size: 13px;
 }
 .back {
   display: inline-block;
@@ -452,20 +443,14 @@ section {
     aspect-ratio: 1.2;
   }
   .caption {
-    display: block;
+    font-size: 16px;
     margin-top: 6px;
-  }
-  .caption small {
-    display: none;
   }
   .search {
     width: 116px;
   }
   .search input {
     font-size: 14px;
-  }
-  .caption strong {
-    font-size: 16px;
   }
   nav {
     gap: 12px;
@@ -493,13 +478,10 @@ section {
   vertical-align: middle;
 }
 #credit {
-  margin-left: 14px;
+  margin-top: 8px;
   font-size: 14px;
   color: var(--muted);
 }
 #credit:empty {
   display: none;
-}
-.caption small {
-  white-space: nowrap;
 }
