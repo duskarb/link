@@ -17,8 +17,32 @@ export function normalizeUrl(value) {
   )
     throw Error("Use an http or https web address without login details.");
   for (const key of [...url.searchParams.keys()])
-    if (/^(utm_.+|fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
+    if (/^(utm_.+|fbclid|gclid|ref)$/i.test(key)) url.searchParams.delete(key);
+  // A plain #fragment points inside the same page; #/ and #! are an app's own routes.
+  if (url.hash && !/^#[/!]/.test(url.hash)) url.hash = "";
   return url.href;
+}
+
+/**
+ * The key two addresses share when they are the same page: scheme, a leading www., host
+ * case and a trailing slash do not count. Use it to find a URL that is already here.
+ */
+export function linkKey(value) {
+  const url = new URL(normalizeUrl(value));
+  const path = url.pathname.replace(/\/+$/, "");
+  return url.hostname.replace(/^www\./, "") + (url.port ? ":" + url.port : "") + path + url.search + url.hash;
+}
+
+const SHORTENERS = ["bit.ly", "t.co", "goo.gl", "tinyurl.com", "is.gd", "buff.ly", "ow.ly", "rebrand.ly",
+  "lnkd.in", "han.gl", "me2.do", "naver.me", "url.kr", "vo.la", "shorturl.at", "cutt.ly", "t.ly", "s.id"];
+
+/** True for an address on a link shortener, which should be followed to where it lands. */
+export function isShortLink(value) {
+  try {
+    return SHORTENERS.includes(new URL(normalizeUrl(value)).hostname.replace(/^www\./, ""));
+  } catch {
+    return false;
+  }
 }
 
 const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",
