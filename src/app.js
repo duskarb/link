@@ -198,7 +198,7 @@ function favicon(link, fallback) {
 }
 function showSource(element, link) {
   element.replaceChildren(node("span", host(link.url) + " ↗"));
-  if (link.icon) element.prepend(favicon(link, "/link.svg"));
+  if (link.icon) element.prepend(favicon(link, "/lacuna.svg"));
 }
 const vimeoThumbs = new Map();
 function vimeoThumb(embed) {
@@ -404,7 +404,7 @@ async function showLink(id) {
   }
   selected = link;
   if (!link) {
-    document.title = "Link — Index";
+    document.title = "Lacuna — Index";
     return;
   }
   $("report-link").hidden = !user;
@@ -428,7 +428,7 @@ async function showLink(id) {
     : "";
   $("original").href = link.url;
   $("frame").title = link.title;
-  document.title = link.title + " · Link";
+  document.title = link.title + " · Lacuna";
   await loadComments();
 }
 $("play").onclick = () => {
@@ -718,10 +718,10 @@ async function showProfile(handle, version) {
     $("profile-collections").hidden = true;
     $("profile-edit-open").hidden = true;
     $("profile-status").textContent = "No one holds this handle yet.";
-    document.title = "@" + handle + " · Link";
+    document.title = "@" + handle + " · Lacuna";
     return;
   }
-  document.title = displayName(member) + " · Link";
+  document.title = displayName(member) + " · Lacuna";
   $("profile-name").textContent = displayName(member);
   $("profile-handle").textContent = "@" + member.handle;
   $("profile-bio").textContent = member.bio || "";
@@ -757,7 +757,7 @@ async function showCollection(id, version) {
     return;
   }
   editingCollection = collection;
-  document.title = collection.title + " · Link";
+  document.title = collection.title + " · Lacuna";
   $("collection-title").textContent = collection.title;
   $("collection-note").textContent = collection.description || "";
   const owner = ownerOf(collection);

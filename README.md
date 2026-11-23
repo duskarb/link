@@ -1,4 +1,4 @@
-# Link
+# Lacuna
 
 An English-language index of URLs and their conversations. Visitors can browse links, open previews, and read comments. Registered users can share links, add comments, and edit or delete their own comments. Sharing an existing URL opens its conversation. A title and an opening comment are optional.
 

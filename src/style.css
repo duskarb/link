@@ -12,6 +12,7 @@
   --muted: #666863;
   --rule: #dadbd6;
   --mat: #f1f2ee;
+  --live: #ff4d1f;
   --gutter: clamp(18px, 3.5vw, 60px);
 }
 * { box-sizing: border-box; }
@@ -50,10 +51,15 @@ header, nav, .line {
 }
 header { min-height: 64px; border-bottom: 1px solid var(--rule); }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.2rem;
   font-weight: 720;
-  letter-spacing: -.02em;
+  letter-spacing: -.035em;
   line-height: 1.35;
 }
+.brand svg { flex: none; }
 .brand:hover { text-decoration: none; }
 nav { gap: clamp(16px, 2vw, 30px); }
 #account, .primary, .run {
