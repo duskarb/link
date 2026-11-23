@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { commentUrls, normalizeUrl } from "./links.js";
+import { commentUrls, embedFor, normalizeUrl, youtubeEmbedUrl } from "./links.js";
 
 test("comment destinations use the share form's normalized URL and retain the written text", () => {
   const raw = "HTTPS://예시.한국:443/작업_(1)?utm_source=chat&x=1#보기";
@@ -13,4 +13,48 @@ test("comment destinations use the share form's normalized URL and retain the wr
 
 test("non-links and unsupported URLs stay plain text", () => {
   assert.deepEqual({ ...commentUrls("hello <script> ftp://example.org https://user@example.org/ http://bad") }, {});
+});
+
+test("YouTube and Vimeo links become players with a muted hover preview", () => {
+  const yt = embedFor("https://youtu.be/dQw4w9WgXcQ?t=1m5s");
+  assert.equal(yt.kind, "video");
+  assert.equal(yt.src, "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?playsinline=1&start=65");
+  assert.match(yt.hover, /mute=1/);
+  assert.match(yt.hover, /enablejsapi=1/);
+  assert.equal(yt.thumb, "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg");
+  assert.equal(youtubeEmbedUrl("https://www.youtube.com/shorts/dQw4w9WgXcQ"),
+    "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?playsinline=1");
+
+  assert.equal(embedFor("https://vimeo.com/76979871").src, "https://player.vimeo.com/video/76979871?dnt=1");
+  assert.equal(embedFor("https://vimeo.com/76979871/8272103f6e").src,
+    "https://player.vimeo.com/video/76979871?h=8272103f6e&dnt=1");
+  assert.equal(embedFor("https://vimeo.com/channels/staffpicks/76979871").provider, "Vimeo");
+  assert.equal(embedFor("https://player.vimeo.com/video/76979871?h=abc123").src,
+    "https://player.vimeo.com/video/76979871?h=abc123&dnt=1");
+  assert.equal(embedFor("https://vimeo.com/about"), null);
+});
+
+test("Google files, Figma, CodePen and PDFs use their embeddable views", () => {
+  const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+  const doc = embedFor(`https://docs.google.com/document/d/${id}/edit?usp=sharing`);
+  assert.deepEqual([doc.kind, doc.src], ["document", `https://docs.google.com/document/d/${id}/preview`]);
+  assert.equal(doc.thumb, `https://drive.google.com/thumbnail?sz=w1200&id=${id}`);
+  assert.equal(embedFor(`https://docs.google.com/spreadsheets/u/1/d/${id}/edit#gid=0`).src,
+    `https://docs.google.com/spreadsheets/d/${id}/preview`);
+  assert.equal(embedFor(`https://docs.google.com/presentation/d/${id}/edit`).src,
+    `https://docs.google.com/presentation/d/${id}/embed`);
+  assert.equal(embedFor(`https://docs.google.com/document/d/e/2PACX-${id}/pub`).src,
+    `https://docs.google.com/document/d/e/2PACX-${id}/pub?embedded=true`);
+  assert.equal(embedFor(`https://docs.google.com/forms/d/e/1FAIpQL${id}/viewform`).kind, "form");
+  assert.equal(embedFor(`https://drive.google.com/file/d/${id}/view`).src,
+    `https://drive.google.com/file/d/${id}/preview`);
+
+  const figma = embedFor("https://www.figma.com/design/AbC123/My-file?node-id=1-2");
+  assert.equal(figma.provider, "Figma");
+  assert.equal(new URL(figma.src).searchParams.get("url"), "https://www.figma.com/design/AbC123/My-file?node-id=1-2");
+  assert.equal(embedFor("https://codepen.io/someone/pen/xyzAB").src,
+    "https://codepen.io/someone/embed/xyzAB?default-tab=result");
+  assert.equal(embedFor("https://example.org/paper.PDF").kind, "pdf");
+  assert.equal(embedFor("https://example.org/"), null);
+  assert.equal(embedFor("https://docs.google.com/"), null);
 });
