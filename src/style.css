@@ -520,8 +520,10 @@ header.top {
   border-bottom: 1px solid var(--rule);
 }
 header.top nav { gap: clamp(12px, 1.6vw, 21px); }
-#login, #signup-link, #me { color: var(--muted); }
-#me:hover, #login:hover, #signup-link:hover { color: inherit; }
+#login, #me { color: var(--muted); }
+#me:hover, #login:hover { color: inherit; }
+#signup-link { padding: 5px 13px; border-radius: 4px; color: #fff; background: #20211e; }
+@media (hover: hover) { #signup-link:hover { background: #42453d; text-decoration: none; } }
 
 /* The link page: the work runs large (about four fifths of the width), an address bar over it,
    a narrow panel beside it that folds away. */
@@ -647,7 +649,9 @@ body.panel-closed .side { display: none; }
 .comment-tools button { padding: 2px 0; color: var(--muted); }
 #compose { margin-top: 11px; position: relative; }
 #compose textarea { display: block; width: 100%; min-height: 0; height: 42px; max-height: 200px; resize: none; padding-right: 44px; overflow-y: auto; }
-#compose #post { position: absolute; right: 4px; bottom: 4px; }
+#compose #post { position: absolute; right: 5px; bottom: 5px; width: 32px; height: 32px; color: #fff; background: #20211e; border-radius: 4px; }
+#compose #post .i { width: 16px; height: 16px; }
+@media (hover: hover) { #compose #post:hover { background: #42453d; } }
 #login-comment { display: inline-block; margin-top: 12px; text-decoration: underline; text-underline-offset: .2em; }
 #stage-empty { padding: 42px 0; color: var(--muted); }
 
@@ -841,11 +845,8 @@ header.top { gap: 20px; }
   border-radius: 3px;
   color: #fff;
   background: #20211e;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .2s;
 }
-.quick-share:has(input:not(:placeholder-shown)) .quick-go { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .quick-go:hover { background: #42453d; } }
 .fab { display: none; }
 @media (max-width: 800px) {
   .quick-share { display: none; }
@@ -924,7 +925,7 @@ body.immersive .fab { display: none !important; }
 .feed-title .favicon { margin-top: 0; }
 .feed-text p { margin-top: 1px; }
 .feed-foot .iconbar { margin: -4px -7px 0 0; }
-/* Desktop: a calm grid, free scrolling; the item under the pointer runs. */
+/* Desktop: a calm grid of still covers, free scrolling. A work runs only on its own page. */
 @media (min-width: 801px) {
   .feed { max-width: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 40px 28px; }
   .feed-frame.cover { aspect-ratio: 4 / 3; max-height: none; }

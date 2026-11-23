@@ -939,12 +939,12 @@ function runFeedItem(li) {
     box.append(frame);
   }, 350);
 }
-// Phones: the item in the middle of the screen runs. Desktop shows a calm grid where the
-// item under the pointer runs, so scrolling never starts anything by itself.
-const feedHover = matchMedia("(hover: hover) and (min-width: 801px)");
+// Phones: the item in the middle of the screen runs. Desktop shows a grid of still covers;
+// a work runs only on its own page, in full.
+const feedGrid = matchMedia("(min-width: 801px)");
 const feedWatch = new IntersectionObserver((entries) => {
   for (const e of entries) {
-    if (feedHover.matches) continue;
+    if (feedGrid.matches) continue;
     if (e.isIntersecting) runFeedItem(e.target);
     else if (e.target === feedActive) stopFeedItem(e.target);
   }
@@ -986,12 +986,6 @@ function feedItem(link) {
     sendOn("/l/" + link.id, link.title, link.title + (link.credit ? " · " + link.credit : ""))));
   foot.append(text, tools);
   li.append(open, foot);
-  li.addEventListener("mouseenter", () => feedHover.matches && runFeedItem(li));
-  li.addEventListener("mouseleave", () => {
-    if (!feedHover.matches) return;
-    clearTimeout(feedTimer);
-    stopFeedItem(li);
-  });
   feedWatch.observe(li);
   return li;
 }
@@ -1370,33 +1364,19 @@ function drawRelated() {
     whose.set(l.id, id);
     byPeople.push(l);
   }
-  group("Shared by the same people", take(byPeople, (l) => "@" + (handleOf(whose.get(l.id)) || ""), 5));
-  group("Alike", take(alike.map((r) => r.link), (l) => reasonText(alike.find((r) => r.link.id === l.id)?.reasons), 6));
-  group("Mentioned in the conversation", take(mentionTargets, "", 6));
-  // A link with few connections still leads somewhere: the same techniques, then what was shared lately.
+  // One list: the same people's links, then alike ones, then addresses from the conversation,
+  // then (for a link with few connections) what was shared lately. Each with a small why.
+  group("More like this", [
+    ...take(byPeople, (l) => "@" + (handleOf(whose.get(l.id)) || ""), 4),
+    ...take(alike.map((r) => r.link), (l) => reasonText(alike.find((r) => r.link.id === l.id)?.reasons), 5),
+    ...take(mentionTargets, "In the conversation", 4),
+  ]);
   if (order.length < 4) {
-    const tech = techOf(link);
-    const sameTech = tech.length ? recentOrder().filter((l) => techOf(l).some((w) => tech.includes(w))) : [];
-    group("Made in a similar way", take(sameTech, (l) => ago(lastShare(l)), 6 - order.length));
+    const fill = take(recentOrder().filter((l) => viewMode(l) !== "gone"), (l) => ago(lastShare(l)), 6 - order.length);
+    if (groups.length > (kept.length ? 1 : 0)) groups.at(-1).querySelector("ul").append(...fill);
+    else group("More like this", fill);
   }
-  if (order.length < 4) group("Shared lately", take(recentOrder().filter((l) => viewMode(l) !== "gone"), (l) => ago(lastShare(l)), 6 - order.length));
   relatedLinks = order;
-  // Words and rows stand in for search: each opens a path of its own.
-  const words = (ids, label) => {
-    const p = node("p", "", "words");
-    for (const [href, text] of ids) {
-      const a = node("a", text);
-      a.href = href;
-      p.append(a);
-    }
-    const section = node("section", "", "rel-group");
-    section.append(node("h3", label, "quiet"), p);
-    return section;
-  };
-  const tech = techOf(link);
-  groups.push(words(["talk", "again", "collections", "records"].map((id) => ["/see/" + id, ROWS[id].title]), "Keep exploring"));
-  // How a work is built stays in the background: a quiet line at the very end.
-  if (tech.length) groups.push(words(tech.slice(0, 8).map((w) => ["/see/tech-" + encodeURIComponent(w), w]), "Made with"));
   $("related").replaceChildren(...groups);
   drawSteps();
 }
