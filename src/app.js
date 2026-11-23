@@ -322,6 +322,7 @@ onSubmit("auth-form", async (form) => {
 // The bar: the logo, your own page, and +. Logging out lives at the bottom of settings.
 function updateAccount() {
   $("login").hidden = !!user;
+  if (!user) $("invite-open").hidden = true;
   $("signup-link").hidden = !!user;
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
@@ -453,10 +454,94 @@ async function loadIndex() {
   collections = kept;
   recentCache = null;
   updateAccount();
+  updateGate();
   drawTour();
   fillMissingCards().catch(() => {});
   await route();
 }
+/* A new member's first step: share one website before anything else opens. */
+function hasShared() {
+  if (!user) return true;
+  if (sharesByLink) return [...sharesByLink.values()].some((list) => list.some((s) => s.user_id === user.id));
+  return links.some((l) => l.shared_by === user.id);
+}
+function updateGate() {
+  const gated = !hasShared();
+  document.body.classList.toggle("gated", gated);
+  if (gated && !$("first-form").elements.url.value) setTimeout(() => $("first-form").elements.url.focus(), 0);
+  if (!gated) refreshInvites();
+}
+$("first-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = $("first-form").querySelector("button");
+  const feedback = $("first-feedback");
+  let url;
+  try {
+    url = normalizeUrl($("first-form").elements.url.value.trim());
+  } catch {
+    feedback.textContent = "That does not look like a web address.";
+    return;
+  }
+  button.disabled = true;
+  feedback.textContent = "Reading the page…";
+  try {
+    const existing = links.find((l) => l.key === keyOf(url));
+    await shareUrl({ url: existing ? existing.url : url, existing, mine: false });
+    feedback.textContent = "";
+    $("first-form").reset();
+  } catch (err) {
+    feedback.textContent = err.message || "That did not go through. Try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+$("first-logout").onclick = async () => {
+  await client.auth.signOut();
+  location.assign("/");
+};
+
+/* The invitation link, one tap from the top bar. */
+let invites = null;
+async function refreshInvites() {
+  if (!user) return;
+  const { data, error } = await client.rpc("my_invites");
+  invites = error ? null : data;
+  const button = $("invite-open");
+  button.hidden = !invites;
+  if (!invites) return;
+  const code = invites.codes.find((c) => (c.left ?? (c.used ? 0 : 1)) > 0) || invites.codes[0];
+  const left = code ? code.left ?? (code.used ? 0 : 1) : null;
+  $("invite-left").textContent = code ? String(left) : "";
+  button.title = code ? left + " invitations left" : "Invite people";
+}
+$("invite-open").onclick = async () => {
+  await refreshInvites();
+  const data = invites;
+  const code = data?.codes.find((c) => (c.left ?? (c.used ? 0 : 1)) > 0) || data?.codes[0];
+  $("inviting-link").hidden = !code;
+  $("inviting-copy").textContent = "Copy";
+  if (code) {
+    const left = code.left ?? (code.used ? 0 : 1);
+    $("inviting-url").value = location.origin + "/invite/" + code.code;
+    $("inviting-note").textContent = left
+      ? "Send this link to the people you would like here. " + left + " of " + (code.uses ?? 1) + " places left."
+      : "Every place on your link has been taken.";
+  } else if (data) {
+    const need = Math.max(0, data.needed - data.shared);
+    $("inviting-note").textContent = "Share " + need + " more " + (need === 1 ? "website" : "websites") +
+      " and you get a link to invite five people.";
+  }
+  $("inviting").showModal();
+  if (code) $("inviting-url").select();
+};
+$("inviting-copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("inviting-url").value);
+    $("inviting-copy").textContent = "Copied";
+  } catch {
+    $("inviting-url").select();
+  }
+};
 // Links shared before titles and covers were read from the page still carry the host name
 // and no image. Read them through /api/preview while someone browses, a few at a time, and
 // ask the analyser to store the result.

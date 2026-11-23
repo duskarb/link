@@ -1105,3 +1105,52 @@ body[data-view="link"] main { margin-bottom: 0; padding-bottom: 0; }
   }
   body[data-view="link"] .work:has(#viewer[data-kind="video"]) + .side { height: calc(100svh - 49px - 37px - 56.25vw); }
 }
+
+/* A new member's first step fills the screen until one website is shared. */
+#first { display: none; }
+body.gated #first {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: block;
+  overflow: auto;
+  background: #fff;
+}
+body.gated { overflow: hidden; }
+.first-inner {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  max-width: 1180px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: clamp(32px, 6vh, 64px) max(var(--gutter), env(safe-area-inset-right)) 24px max(var(--gutter), env(safe-area-inset-left));
+}
+.first-mark { margin: 0; }
+.first-body { display: grid; gap: 18px; align-content: center; justify-items: start; max-width: 36rem; padding: 48px 0; }
+.first-body h1 { margin: 0; font-size: clamp(1.6rem, 1rem + 2.4vw, 2.6rem); font-weight: var(--weight-strong); line-height: 1.1; letter-spacing: -.02em; }
+.first-quiet { margin: 0 0 8px; color: var(--muted); font-size: clamp(1.05rem, .95rem + .4vw, 1.25rem); text-wrap: pretty; }
+.first-field { width: 100%; max-width: none; }
+.first-feedback { min-height: 1.4em; margin: 0; padding-left: 22px; color: var(--muted); }
+.first-foot { margin: 0; color: var(--muted); }
+.first-foot button { padding: 0; color: inherit; }
+.first-field button:disabled { opacity: .5; cursor: progress; }
+
+/* The invitation link, from the top bar. */
+#invite-open { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+#invite-open[hidden] { display: none; }
+#invite-open:hover { color: #1c1d19; }
+.invite-left {
+  min-width: 1.5em;
+  padding: 1px 6px;
+  border-radius: 879px;
+  color: #fff;
+  background: #20211e;
+  font-size: .82em;
+  line-height: 1.4;
+  text-align: center;
+}
+.invite-left:empty { display: none; }
+#inviting { width: min(100% - 32px, 30rem); }
+#inviting .quiet { margin: 0 0 16px; }
+.inviting-field { width: 100%; box-shadow: none; padding-left: 16px; }
+.inviting-field input { font-variant-numeric: tabular-nums; }
