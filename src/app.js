@@ -1,7 +1,7 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
-import { normalizeUrl } from "./links.js";
+import { normalizeUrl, youtubeEmbedUrl } from "./links.js";
 
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -213,6 +213,17 @@ async function select() {
   if (id && !link) message("This link is unavailable.");
   if (selected?.id !== link?.id) {
     stopPreview();
+    const player = $("youtube-player");
+    const embed = link && youtubeEmbedUrl(link.url);
+    player.hidden = !embed;
+    $("viewer").classList.toggle("video", Boolean(embed));
+    if (embed) {
+      player.title = link.title + " · YouTube";
+      player.src = embed;
+      $("play").hidden = true;
+    } else {
+      player.removeAttribute("src");
+    }
     $("comments").replaceChildren();
     $("body").value = "";
     commentsVersion++;
