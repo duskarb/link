@@ -46,19 +46,27 @@
           <div class="work">
             <div id="viewer">
               <img id="poster" hidden alt="" referrerpolicy="no-referrer" />
-              <button id="play">Open preview</button
+              <button id="play" type="button"
+                ><span class="run"
+                  ><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg
+                  >Run live</span
+                ></button
               ><iframe
                 hidden
                 id="frame"
-                title="Link preview"
+                title="Live site"
                 sandbox="allow-scripts"
                 referrerpolicy="no-referrer"
               ></iframe>
-              <iframe id="youtube-player" title="YouTube video" hidden
-                allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+              <iframe id="player" title="Embedded file" hidden
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen
                 referrerpolicy="strict-origin-when-cross-origin"></iframe>
             </div>
-            <button id="stop" hidden>Close preview</button>
+            <div id="live-bar" class="live-bar" hidden>
+              <span class="live-dot">Live</span>
+              <a id="live-tab" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
+              <button id="stop" type="button">Close</button>
+            </div>
             <p id="credit"></p>
           </div>
           <section class="discussion" aria-labelledby="conversation">

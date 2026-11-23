@@ -21,31 +21,164 @@ export function normalizeUrl(value) {
   return url.href;
 }
 
-export function youtubeEmbedUrl(value) {
-  const url = new URL(value);
-  if (!["https:", "http:"].includes(url.protocol)) return null;
+const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",
+  "www.youtube-nocookie.com", "youtube-nocookie.com"];
 
+function youtubeVideo(url) {
   let id;
   if (["youtu.be", "www.youtu.be"].includes(url.hostname)) {
     id = url.pathname.slice(1);
-  } else if (["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",
-              "www.youtube-nocookie.com", "youtube-nocookie.com"].includes(url.hostname)) {
+  } else if (YOUTUBE_HOSTS.includes(url.hostname)) {
     id = url.pathname === "/watch"
       ? url.searchParams.get("v")
       : url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)\/?$/)?.[1];
   }
   if (!id || !/^[\w-]{11}$/.test(id)) return null;
 
-  const embed = new URL("https://www.youtube-nocookie.com/embed/" + id);
-  embed.searchParams.set("playsinline", "1");
   const time = url.searchParams.get("t") || url.searchParams.get("start")
     || new URLSearchParams(url.hash.slice(1)).get("t") || "";
   const parts = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(time);
+  let start = 0;
   if (parts) {
     const seconds = Number(parts[1] || 0) * 3600 + Number(parts[2] || 0) * 60 + Number(parts[3] || 0);
-    if (Number.isSafeInteger(seconds) && seconds > 0) embed.searchParams.set("start", seconds);
+    if (Number.isSafeInteger(seconds) && seconds > 0) start = seconds;
   }
+  return { id, start };
+}
+
+function youtubeSrc({ id, start }, params) {
+  const embed = new URL("https://www.youtube-nocookie.com/embed/" + id);
+  embed.searchParams.set("playsinline", "1");
+  for (const [key, value] of Object.entries(params)) embed.searchParams.set(key, value);
+  if (start) embed.searchParams.set("start", start);
   return embed.href;
+}
+
+export function youtubeEmbedUrl(value) {
+  const url = new URL(value);
+  if (!["https:", "http:"].includes(url.protocol)) return null;
+  const video = youtubeVideo(url);
+  return video && youtubeSrc(video, {});
+}
+
+function vimeoVideo(url) {
+  if (!["vimeo.com", "www.vimeo.com", "player.vimeo.com"].includes(url.hostname)) return null;
+  // vimeo.com/123, /123/unlistedhash, /channels/x/123, /groups/x/videos/123, player.vimeo.com/video/123
+  const match = url.pathname.match(/\/(\d{5,})(?:\/([\da-f]{6,}))?\/?$/i);
+  if (!match) return null;
+  const hash = url.searchParams.get("h") || match[2];
+  return { id: match[1], hash: hash && /^[\da-f]+$/i.test(hash) ? hash : null };
+}
+
+function vimeoSrc({ id, hash }, params) {
+  const embed = new URL("https://player.vimeo.com/video/" + id);
+  if (hash) embed.searchParams.set("h", hash);
+  embed.searchParams.set("dnt", "1");
+  for (const [key, value] of Object.entries(params)) embed.searchParams.set(key, value);
+  return embed.href;
+}
+
+const GOOGLE_FILES = {
+  document: { kind: "document", provider: "Google Docs", ratio: "4 / 5" },
+  spreadsheets: { kind: "sheet", provider: "Google Sheets", ratio: "4 / 3" },
+  presentation: { kind: "slides", provider: "Google Slides", ratio: "16 / 10" },
+  forms: { kind: "form", provider: "Google Forms", ratio: "4 / 5" },
+};
+
+function googleFile(url) {
+  if (url.hostname === "drive.google.com") {
+    const id = url.pathname.match(/^\/file\/(?:u\/\d+\/)?d\/([\w-]{20,})/)?.[1]
+      || (url.pathname === "/open" && url.searchParams.get("id"));
+    if (!id || !/^[\w-]{20,}$/.test(id)) return null;
+    return {
+      kind: "file", provider: "Google Drive", ratio: "4 / 3",
+      src: "https://drive.google.com/file/d/" + id + "/preview",
+      thumb: "https://drive.google.com/thumbnail?sz=w1200&id=" + id,
+    };
+  }
+  if (url.hostname !== "docs.google.com") return null;
+  const match = url.pathname.match(/^\/(document|spreadsheets|presentation|forms)\/(?:u\/\d+\/)?d\/(e\/)?([\w-]{20,})/);
+  if (!match) return null;
+  const [, type, published, id] = match;
+  const base = "https://docs.google.com/" + type + "/d/" + (published || "") + id;
+  let src;
+  if (type === "forms") src = base + "/viewform?embedded=true";
+  else if (published) {
+    src = {
+      document: base + "/pub?embedded=true",
+      spreadsheets: base + "/pubhtml?widget=true&headers=false",
+      presentation: base + "/embed",
+    }[type];
+  } else src = base + (type === "presentation" ? "/embed" : "/preview");
+  return {
+    ...GOOGLE_FILES[type],
+    src,
+    // Drive only renders thumbnails for files shared with anyone who has the link.
+    thumb: published || type === "forms" ? null : "https://drive.google.com/thumbnail?sz=w1200&id=" + id,
+  };
+}
+
+function figmaFile(url) {
+  if (!["figma.com", "www.figma.com"].includes(url.hostname)) return null;
+  if (!/^\/(?:file|design|proto|board|slides)\/[\w-]+/.test(url.pathname)) return null;
+  const embed = new URL("https://www.figma.com/embed");
+  embed.searchParams.set("embed_host", "link");
+  embed.searchParams.set("url", url.href);
+  return { kind: "design", provider: "Figma", ratio: "16 / 10", src: embed.href };
+}
+
+function codepen(url) {
+  if (url.hostname !== "codepen.io") return null;
+  const match = url.pathname.match(/^\/([\w-]+)\/(?:pen|full|details|embed)\/(\w+)\/?$/);
+  if (!match) return null;
+  return {
+    kind: "code", provider: "CodePen", ratio: "16 / 10",
+    src: "https://codepen.io/" + match[1] + "/embed/" + match[2] + "?default-tab=result",
+  };
+}
+
+/**
+ * Describe how a link should be shown when its host provides an embeddable view.
+ * Returns null for ordinary web pages, which keep the cover and live-site flow.
+ */
+export function embedFor(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (!["https:", "http:"].includes(url.protocol)) return null;
+
+  const yt = youtubeVideo(url);
+  if (yt) {
+    return {
+      kind: "video", provider: "YouTube", ratio: "16 / 9",
+      src: youtubeSrc(yt, {}),
+      // Muted, chromeless and looping, with the postMessage API on for hover play and pause.
+      hover: youtubeSrc(yt, { autoplay: 1, mute: 1, controls: 0, loop: 1, playlist: yt.id,
+        enablejsapi: 1, disablekb: 1, rel: 0, iv_load_policy: 3 }),
+      thumb: "https://i.ytimg.com/vi/" + yt.id + "/maxresdefault.jpg",
+      thumbFallback: "https://i.ytimg.com/vi/" + yt.id + "/hqdefault.jpg",
+    };
+  }
+  const vimeo = vimeoVideo(url);
+  if (vimeo) {
+    return {
+      kind: "video", provider: "Vimeo", ratio: "16 / 9",
+      src: vimeoSrc(vimeo, {}),
+      hover: vimeoSrc(vimeo, { autoplay: 1, muted: 1, loop: 1, controls: 0, autopause: 0,
+        title: 0, byline: 0, portrait: 0 }),
+      oembed: "https://vimeo.com/api/oembed.json?width=1280&url="
+        + encodeURIComponent("https://vimeo.com/" + vimeo.id + (vimeo.hash ? "/" + vimeo.hash : "")),
+    };
+  }
+  const file = googleFile(url) || figmaFile(url) || codepen(url);
+  if (file) return file;
+  if (/\.pdf$/i.test(url.pathname)) {
+    return { kind: "pdf", provider: "PDF", ratio: "4 / 5", src: url.href, native: true };
+  }
+  return null;
 }
 
 // Keep the author's spelling in the body; use the same destination as the share form.

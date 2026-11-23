@@ -1,7 +1,7 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
-import { commentUrls, normalizeUrl, youtubeEmbedUrl } from "./links.js";
+import { commentUrls, embedFor, normalizeUrl } from "./links.js";
 
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -138,6 +138,7 @@ function decorate(link) {
     cover_url: link.cover_url || source?.cover,
     icon: source ? source.icon : new URL("/favicon.ico", link.url).href,
     credit: source?.name,
+    embed: embedFor(link.url),
   };
 }
 async function loadIndex() {
@@ -149,38 +150,147 @@ async function loadIndex() {
   drawGallery();
   await select();
 }
-function showSource(element, link, external = false) {
-  const label = node(external ? "span" : "small", host(link.url) + (external ? " ↗" : ""));
-  element.replaceChildren(label);
-  if (!link.icon) return;
-
+// The favicon sits in a fixed slot so a slow, missing or oddly sized icon never moves the text.
+function favicon(link, fallback) {
+  const slot = node("span", "", "favicon");
+  slot.setAttribute("aria-hidden", "true");
   const img = new Image(16, 16);
-  img.className = "favicon";
   img.alt = "";
   img.referrerPolicy = "no-referrer";
-  img.hidden = true;
-  img.onload = () => { img.hidden = false; };
-  img.onerror = () => img.remove();
-  element.prepend(img);
+  img.onload = () => slot.classList.add("ready");
+  img.onerror = () => {
+    if (fallback && img.src !== new URL(fallback, location.href).href) img.src = fallback;
+    else img.remove();
+  };
   img.src = link.icon;
+  slot.append(img);
+  return slot;
 }
+function showSource(element, link) {
+  element.replaceChildren(node("span", host(link.url) + " ↗"));
+  if (link.icon) element.prepend(favicon(link, "/link.svg"));
+}
+const vimeoThumbs = new Map();
+function vimeoThumb(embed) {
+  if (!vimeoThumbs.has(embed.oembed)) {
+    vimeoThumbs.set(embed.oembed, fetch(embed.oembed, { referrerPolicy: "no-referrer" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => data?.thumbnail_url || null)
+      .catch(() => null));
+  }
+  return vimeoThumbs.get(embed.oembed);
+}
+function coverImage(cover, l) {
+  const embed = l.embed;
+  const img = new Image();
+  img.loading = "lazy";
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  const sources = [l.cover_url, embed?.thumb, embed?.thumbFallback].filter(Boolean);
+  const next = () => {
+    img.className = "thumb";
+    img.src = sources.shift();
+  };
+  img.onload = () => {
+    // YouTube answers a missing high-resolution frame with a tiny grey placeholder.
+    if (img.naturalWidth <= 120 && img.src.startsWith("https://i.ytimg.com/") && sources.length) next();
+  };
+  img.onerror = () => {
+    if (sources.length) next();
+    else img.remove();
+  };
+  img.className = l.cover_url ? "shot" : "thumb";
+  const target = cover.querySelector(".paper") || cover;
+  if (sources.length) {
+    img.src = sources.shift();
+    target.append(img);
+  } else if (embed?.oembed) {
+    vimeoThumb(embed).then((url) => {
+      if (!url) return;
+      img.src = url;
+      target.append(img);
+    });
+  }
+}
+const quietMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Videos play muted inside the card while the pointer rests on it.
+function hoverVideo(a, cover, embed) {
+  let frame, timer, inside = false;
+  const command = (play) => {
+    if (embed.provider === "YouTube") {
+      frame.contentWindow?.postMessage(JSON.stringify(
+        { event: "command", func: play ? "playVideo" : "pauseVideo", args: [] }), "*");
+    } else {
+      frame.contentWindow?.postMessage(JSON.stringify({ method: play ? "play" : "pause" }), "*");
+    }
+  };
+  a.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse" || quietMotion.matches) return;
+    inside = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (frame) {
+        command(true);
+        cover.classList.add("playing");
+        return;
+      }
+      frame = document.createElement("iframe");
+      frame.title = "";
+      frame.tabIndex = -1;
+      frame.setAttribute("aria-hidden", "true");
+      frame.allow = "autoplay; encrypted-media";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.onload = () => {
+        if (!inside) {
+          frame.remove();
+          frame = null;
+          return;
+        }
+        // Give the player a moment to start before it covers the still frame.
+        setTimeout(() => inside && cover.classList.add("playing"), 350);
+      };
+      frame.src = embed.hover;
+      cover.append(frame);
+    }, 160);
+  });
+  a.addEventListener("pointerleave", () => {
+    inside = false;
+    clearTimeout(timer);
+    cover.classList.remove("playing");
+    if (frame) command(false);
+  });
+}
+const kindLabels = {
+  video: null, document: "Docs", sheet: "Sheets", slides: "Slides", form: "Forms",
+  file: "Drive", design: "Figma", code: "CodePen", pdf: "PDF",
+};
 function linkCard(l, excerpt) {
   const li = node("li", ""), a = node("a", "", "item");
   a.href = "#" + l.id;
   a.dataset.id = l.id;
-  const cover = node("span", l.title, "cover");
-  if (l.cover_url) {
-    const img = new Image();
-    img.loading = "lazy";
-    img.alt = "";
-    img.referrerPolicy = "no-referrer";
-    img.onerror = () => img.remove();
-    img.src = l.cover_url;
-    cover.append(img);
+  const embed = l.embed;
+  const cover = node("span", "", "cover");
+  if (embed) {
+    cover.dataset.kind = embed.kind;
+    const chip = node("span", embed.kind === "video" ? embed.provider : kindLabels[embed.kind], "kind");
+    if (embed.kind === "video") {
+      cover.append(node("span", l.title, "cover-title"));
+      hoverVideo(a, cover, embed);
+    } else {
+      // Files read as a page on the mat; a Drive thumbnail fills the page when the file is public.
+      const paper = node("span", "", "paper");
+      paper.append(node("span", l.title, "paper-title"));
+      cover.append(paper);
+    }
+    cover.append(chip);
+  } else {
+    cover.append(node("span", l.title, "cover-title"));
   }
-  const caption = node("strong", l.title, "caption");
-  const source = node("span", "", "source");
-  showSource(source, l);
+  coverImage(cover, l);
+  const caption = node("span", "", "caption-row");
+  caption.append(node("strong", l.title, "caption"));
+  if (l.icon) caption.append(favicon(l));
+  const source = node("small", host(l.url), "source");
   a.append(cover, caption, source);
   if (excerpt) a.append(node("span", excerpt, "excerpt"));
   li.append(a);
@@ -201,12 +311,12 @@ function drawGallery() {
   $("index-status").textContent = shown.length ? "" : "No matching links.";
 }
 $("search").oninput = drawGallery;
-function stopPreview() {
+function stopLive() {
   $("frame").removeAttribute("src");
   $("frame").hidden = true;
   $("viewer").classList.remove("running");
-  $("play").hidden = false;
-  $("stop").hidden = true;
+  $("play").hidden = Boolean(selected?.embed);
+  $("live-bar").hidden = true;
 }
 async function select() {
   const id = location.hash.slice(1),
@@ -220,17 +330,22 @@ async function select() {
   $("detail").hidden = !link;
   if (id && !link) message("This link is unavailable.");
   if (selected?.id !== link?.id) {
-    stopPreview();
-    const player = $("youtube-player");
-    const embed = link && youtubeEmbedUrl(link.url);
+    selected = link;
+    stopLive();
+    const player = $("player"), viewer = $("viewer");
+    const embed = link?.embed;
     player.hidden = !embed;
-    $("viewer").classList.toggle("video", Boolean(embed));
+    viewer.dataset.kind = embed?.kind || "";
+    viewer.classList.toggle("embedded", Boolean(embed));
+    viewer.style.setProperty("--ratio", embed?.ratio || "");
+    player.removeAttribute("src");
     if (embed) {
-      player.title = link.title + " · YouTube";
-      player.src = embed;
-      $("play").hidden = true;
-    } else {
-      player.removeAttribute("src");
+      // Third-party file viewers get a sandbox; video players and the browser's PDF viewer refuse one.
+      if (embed.kind === "video" || embed.native) player.removeAttribute("sandbox");
+      else player.setAttribute("sandbox",
+        "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation");
+      player.title = link.title + " · " + embed.provider;
+      player.src = embed.src;
     }
     $("next-links").hidden = true;
     $("comments").replaceChildren();
@@ -248,7 +363,7 @@ async function select() {
   if (link.cover_url) poster.src = link.cover_url;
   else poster.removeAttribute("src");
   $("title").textContent = link.title;
-  showSource($("original"), link, true);
+  showSource($("original"), link);
   $("credit").textContent = link.credit
     ? "Created by " + link.credit + " · Soft Coding Club"
     : "";
@@ -263,10 +378,14 @@ $("play").onclick = () => {
     $("frame").src = selected.url;
     $("frame").hidden = false;
     $("play").hidden = true;
-    $("stop").hidden = false;
+    $("live-tab").href = selected.url;
+    $("live-bar").hidden = false;
   }
 };
-$("stop").onclick = stopPreview;
+$("stop").onclick = () => {
+  stopLive();
+  $("play").focus();
+};
 // Save the reading position before following a link from a long conversation.
 history.scrollRestoration = "manual";
 document.addEventListener("click", (event) => {
