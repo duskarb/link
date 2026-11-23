@@ -16,28 +16,26 @@
     <title>Lacuna</title>
   </head>
   <body>
-    <section id="welcome" aria-labelledby="welcome-title">
+    <section id="welcome" aria-label="Welcome to lacuna">
       <div class="welcome-top">
-        <span class="brand"
-          ><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path d="M11 3v26M21 3v26M3 11h26M3 21h26" fill="none" stroke="currentColor" stroke-width="2"/><rect x="12" y="12" width="8" height="8" fill="var(--live)"/></svg
-          >lacuna</span
-        ><button id="welcome-login" type="button">Log in</button>
+        <span class="welcome-mark"
+          ><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M11 3v26M21 3v26M3 11h26M3 21h26" fill="none" stroke="currentColor" stroke-width="2"/><rect x="12" y="12" width="8" height="8" fill="var(--live)"/></svg
+          ><span class="sr">lacuna</span></span
+        ><span class="welcome-nav"
+          ><button id="welcome-login" type="button">Log in</button
+          ><a href="#index">Look around</a></span
+        >
       </div>
       <div class="welcome-body">
-        <h1 id="welcome-title">A shared index of things made for&nbsp;the&nbsp;web.</h1>
-        <p class="welcome-lede">
-          Sites, sketches, tools and experiments, gathered by their links.
-          Open each one, run it live, talk it over, and keep what you find
-          in collections.
-        </p>
-        <div class="welcome-actions">
-          <button class="primary" id="welcome-signup" type="button">Create an account</button
-          ><a href="#index">Look around first →</a>
-        </div>
+        <p>Lacuna is a shared index of things made for the web: sites, sketches, tools and experiments, gathered by their links.</p>
+        <p>There is nothing to upload. Paste a URL and the work opens here as it is, live and full size, so anyone can run it, talk it over, and keep it in a collection.</p>
+        <p>Share a portfolio you just finished, a sketch from last night, a tool a friend made, or a strange page you found and want to keep.</p>
+        <p><button id="welcome-signup" type="button">Create an account →</button></p>
       </div>
       <footer class="welcome-foot">
-        <span>Share · Look · Keep</span
-        ><span><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></span>
+        <span>lacuna</span
+        ><a href="/terms.html">Terms</a
+        ><a href="/privacy.html">Privacy</a>
       </footer>
     </section>
     <header>

@@ -77,52 +77,30 @@ nav { gap: clamp(16px, 2vw, 30px); }
 /* The welcome page: what a visitor without an account sees at the home page. */
 body:not([data-view="welcome"]) #welcome,
 body[data-view="welcome"] > :is(header, main) { display: none !important; }
+/* One column, one size, one weight: order and colour carry the reading. */
 #welcome {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  min-height: 100svh;
-}
-.welcome-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
+  flex-direction: column;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 40px 0 32px;
 }
+.welcome-top, .welcome-nav, .welcome-foot { display: flex; align-items: center; gap: 22px; }
+.welcome-top { justify-content: space-between; }
+.welcome-mark { display: flex; }
+.welcome-nav > * { padding: 0; color: var(--muted); }
+.welcome-nav > :hover { color: inherit; }
 .welcome-body {
-  align-self: center;
-  padding: clamp(48px, 10vh, 120px) 0;
-}
-#welcome-title {
-  max-width: 14em;
-  font-size: clamp(2rem, 5vw, 4.6rem);
-  font-weight: var(--weight-strong);
-  line-height: 1.08;
-  text-wrap: balance;
-}
-.welcome-lede {
-  max-width: 36em;
-  margin-top: clamp(22px, 3vw, 36px);
-  color: var(--muted);
+  display: grid;
+  gap: 1.15em;
+  margin: clamp(72px, 18vh, 180px) 0 auto;
   text-wrap: pretty;
 }
-.welcome-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 28px;
-  margin-top: clamp(28px, 3.6vw, 44px);
-}
-.welcome-actions a { color: var(--muted); }
-.welcome-actions a:hover { color: inherit; }
-.welcome-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 0 24px;
-  border-top: 1px solid var(--rule);
-  color: var(--muted);
-}
-.welcome-foot span:last-child { display: flex; gap: 20px; }
+#welcome-signup { padding: 0; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.welcome-foot { margin-top: 96px; color: var(--muted); }
+.welcome-foot a:hover { color: inherit; }
 body[data-view="welcome"] { padding-bottom: 0; }
 
 .index-heading {
