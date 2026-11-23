@@ -118,6 +118,7 @@ $("profile-form-log-out").onclick = logOut;
 $("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
 $("welcome-signup-again").onclick = () => openAuth(null, true);
+$("welcome-login-again").onclick = () => openAuth();
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
@@ -480,7 +481,23 @@ async function drawTour() {
   if (user || tourDrawn || !links.length) return;
   tourDrawn = true;
   const showable = links.filter((l) => ["live", "embed"].includes(viewMode(l)));
-  $("tour-links").replaceChildren(...showable.slice(0, 10).map((l) => linkCard(l)));
+  // The newest link that opens live here runs at the top of the page.
+  const live = links.find((l) => viewMode(l) === "live");
+  if (live) {
+    $("tour-frame").src = live.url;
+    $("tour-live-link").textContent = live.title;
+    $("tour-live-link").href = "#" + live.id;
+    $("tour-live-host").textContent = host(live.url);
+    $("tour-live").hidden = false;
+  }
+  const gone = links.find((l) => viewMode(l) === "gone");
+  if (gone) {
+    $("tour-record").href = "#" + gone.id;
+    $("tour-record-title").textContent = gone.title;
+    $("tour-record-url").textContent = gone.url;
+    $("tour-gone").hidden = false;
+  }
+  $("tour-links").replaceChildren(...showable.filter((l) => l !== live).slice(0, 6).map((l) => linkCard(l)));
   $("welcome-tour").hidden = false;
   try {
     const recent = await checked(client.from("comments")
@@ -490,8 +507,9 @@ async function drawTour() {
       if (!byLink.has(c.link_id)) byLink.set(c.link_id, []);
       byLink.get(c.link_id).push(c);
     }
+    // Prefer a different work from the one already running above.
     const [linkId, talk] = [...byLink].filter(([id]) => links.some((l) => l.id === id))
-      .sort((a, b) => b[1].length - a[1].length)[0] || [];
+      .sort((a, b) => (a[0] === live?.id) - (b[0] === live?.id) || b[1].length - a[1].length)[0] || [];
     if (linkId) {
       const link = links.find((l) => l.id === linkId);
       $("tour-open-work").replaceChildren(linkCard(link));
