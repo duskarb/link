@@ -1,12 +1,12 @@
 @font-face {
-  font-family: "Overused Grotesk";
-  src: url("/fonts/OverusedGrotesk-VF.woff2") format("woff2");
-  font-weight: 300 900;
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Regular.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
 }
 
 :root {
-  font: 400 100%/1.45 "Overused Grotesk", sans-serif;
+  font: 400 14px/1.55 "Geist Mono", ui-monospace, "Pretendard Variable", "Apple SD Gothic Neo", "Noto Sans KR", monospace;
   color: #1c1d19;
   background: #fff;
   --muted: #666863;
@@ -53,10 +53,10 @@ header { min-height: 64px; border-bottom: 1px solid var(--rule); }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.2rem;
+  gap: 12px;
+  font-size: 1rem;
   font-weight: 400;
-  letter-spacing: -.02em;
+  letter-spacing: .28em;
   line-height: 1.35;
 }
 .brand svg { flex: none; }
@@ -67,7 +67,7 @@ nav { gap: clamp(16px, 2vw, 30px); }
   padding: 8px 18px;
   color: #fff;
   background: #20211e;
-  font-weight: 530;
+  font-weight: 400;
 }
 #account:hover, .primary:hover { background: #42453d; text-decoration: none; }
 
@@ -82,7 +82,7 @@ h1 {
   display: flex;
   align-items: baseline;
   gap: .65em;
-  font-weight: 650;
+  font-weight: 400;
 }
 #link-count {
   font-weight: 400;
@@ -125,7 +125,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   aspect-ratio: 1.8;
   padding: 7%;
   overflow: hidden;
-  letter-spacing: -.01em;
+  letter-spacing: normal;
   line-height: 1.1;
   text-align: center;
 }
@@ -187,7 +187,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   background: #fff;
   border-top: 3px solid var(--tint);
   text-align: left;
-  font-weight: 600;
+  font-weight: 400;
 }
 .paper-title {
   display: -webkit-box;
@@ -216,7 +216,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   background: rgb(255 255 255 / .92);
   color: #1c1d19;
   font-size: .75em;
-  font-weight: 560;
+  font-weight: 400;
   line-height: 1.6;
   letter-spacing: .01em;
 }
@@ -247,9 +247,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .caption {
   display: block;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.45;
-  letter-spacing: -.01em;
+  letter-spacing: normal;
 }
 .item:hover .caption, .item:focus-visible .caption { text-decoration: underline; text-underline-offset: .16em; }
 .source { display: block; }
@@ -279,9 +279,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .back { display: inline-block; margin: 26px 0 24px; color: var(--muted); }
 #title {
   min-width: 0;
-  font-weight: 650;
+  font-weight: 400;
   line-height: 1.4;
-  letter-spacing: -.01em;
+  letter-spacing: normal;
   overflow-wrap: anywhere;
 }
 #original { margin: 2px 0 26px; color: var(--muted); overflow-wrap: anywhere; }
@@ -355,7 +355,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 #credit { margin-top: 10px; }
 #credit:empty { display: none; }
 .discussion { border-top: 1px solid currentColor; padding-top: 12px; min-width: 0; }
-h3, dialog h2 { font-weight: 650; letter-spacing: -.01em; line-height: 1.4; }
+h3, dialog h2 { font-weight: 400; letter-spacing: normal; line-height: 1.4; }
 .empty { margin: 20px 0; }
 .comment { padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .comment p { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
