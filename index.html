@@ -122,7 +122,10 @@
         <a class="back" href="#">← Index</a>
         <div class="line">
           <h2 id="profile-name"></h2>
-          <button id="profile-edit-open" hidden>Edit profile</button>
+          <span class="detail-actions"
+            ><button id="profile-edit-open" hidden>Edit profile</button
+            ><button id="profile-log-out" class="quiet" type="button" hidden>Log out</button></span
+          >
         </div>
         <p id="profile-handle" class="quiet"></p>
         <p id="profile-bio"></p>
@@ -288,6 +291,7 @@
         </label>
         <p class="feedback" role="status"></p>
         <button class="primary">Save profile</button>
+        <p class="form-foot"><button id="profile-form-log-out" type="button" class="quiet">Log out</button></p>
       </form>
     </dialog>
     <dialog id="collecting">

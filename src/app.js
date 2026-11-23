@@ -96,15 +96,20 @@ document.querySelectorAll(".reveal").forEach((button) => {
     button.setAttribute("aria-label", show ? "Hide password" : "Show password");
   };
 });
-$("account").onclick = async () => {
-  if (!user) return openAuth();
+// The header only lets people in. Logging out lives on your own page, behind a question.
+$("account").onclick = () => openAuth();
+async function logOut() {
+  if (!confirm("Log out of Lakuna?")) return;
   try {
+    $("profile-editing").close();
     await checked(client.auth.signOut({ scope: "local" }));
     message("Logged out.");
   } catch (e) {
     message(e.message);
   }
-};
+}
+$("profile-log-out").onclick = logOut;
+$("profile-form-log-out").onclick = logOut;
 $("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
@@ -163,7 +168,7 @@ onSubmit("auth-form", async (form) => {
   if (next) next();
 });
 function updateAccount() {
-  $("account").textContent = user ? "Log out" : "Log in";
+  $("account").hidden = !!user;
   showView(parseRoute());
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
@@ -794,6 +799,7 @@ async function showProfile(handle, version) {
     $("profile-links").replaceChildren();
     $("profile-collections").hidden = true;
     $("profile-edit-open").hidden = true;
+    $("profile-log-out").hidden = true;
     $("profile-status").textContent = "No one holds this handle yet.";
     document.title = "@" + handle + " · Lakuna";
     return;
@@ -803,6 +809,7 @@ async function showProfile(handle, version) {
   $("profile-handle").textContent = "@" + member.handle;
   $("profile-bio").textContent = member.bio || "";
   $("profile-edit-open").hidden = !user || user.id !== member.user_id;
+  $("profile-log-out").hidden = $("profile-edit-open").hidden;
   const shared = links.filter((l) => l.shared_by === member.user_id);
   $("profile-count").textContent = String(shared.length);
   $("profile-links").replaceChildren(...shared.map((l) => linkCard(l)));
