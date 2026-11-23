@@ -2,6 +2,7 @@ import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import { commentUrls, embedFor, normalizeUrl } from "./links.js";
+import { showSimilar } from "./similar.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
 const client = createClient(
@@ -65,20 +66,36 @@ document
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 function authMode(create) {
   signup = create;
-  $("auth-title").textContent = create ? "Create an account" : "Log in";
+  const form = $("auth-form");
+  $("auth-title").textContent = create ? "Sign up" : "Log in";
   $("auth-submit").textContent = create ? "Sign up" : "Log in";
-  $("switch").textContent = create ? "Log in instead" : "Create an account";
-  const password = $("auth-form").elements.password;
+  $("switch-lead").textContent = create ? "Already a member?" : "New here?";
+  $("switch").textContent = create ? "Log in" : "Create an account";
+  // Hidden sign-up fields are disabled so their requirements never block a log in.
+  form.querySelectorAll("[data-signup]").forEach((el) => {
+    el.hidden = !create;
+    el.querySelectorAll("input").forEach((input) => (input.disabled = !create));
+  });
+  const password = form.elements.password;
   password.autocomplete = create ? "new-password" : "current-password";
   password.minLength = create ? 8 : 1;
-  $("auth-form").querySelector(".feedback").textContent = "";
+  form.querySelector(".feedback").textContent = "";
 }
-function openAuth(next = null) {
+function openAuth(next = null, create = false) {
   afterLogin = next;
-  authMode(false);
+  authMode(create);
   $("auth").showModal();
 }
 $("switch").onclick = () => authMode(!signup);
+document.querySelectorAll(".reveal").forEach((button) => {
+  button.onclick = () => {
+    const input = button.previousElementSibling;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    button.setAttribute("aria-pressed", String(show));
+    button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  };
+});
 $("account").onclick = async () => {
   if (!user) return openAuth();
   try {
@@ -88,26 +105,58 @@ $("account").onclick = async () => {
     message(e.message);
   }
 };
+$("intro-signup").onclick = () => openAuth(null, true);
+$("intro-login").onclick = () => openAuth();
+$("intro-browse").onclick = () =>
+  $("index").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
-onSubmit("auth-form", async (form) => {
+async function signUp(form) {
   const email = String(form.get("email")).trim(),
     password = String(form.get("password"));
+  const first = String(form.get("first_name")).trim(),
+    last = String(form.get("last_name")).trim();
+  if (!first || !last) throw Error("Enter your first and last name.");
+  const handle = normalizeHandle(form.get("handle"));
+  if (password !== String(form.get("confirm"))) throw Error("The passwords do not match.");
+  if (!form.get("terms")) throw Error("Accept the Terms and Privacy Policy to continue.");
+  const available = await checked(client.rpc("handle_available", { p_handle: handle }));
+  if (!available) throw Error("@" + handle + " is taken. Try another handle.");
+  // The database turns this into a profile when the account is created.
+  const result = await checked(
+    client.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: location.origin,
+        data: {
+          first_name: first,
+          last_name: last,
+          handle,
+          terms_accepted: true,
+          newsletter: Boolean(form.get("newsletter")),
+        },
+      },
+    }),
+  );
+  return result.session;
+}
+onSubmit("auth-form", async (form) => {
   if (signup) {
-    const result = await checked(
-      client.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: location.origin },
-      }),
-    );
-    if (!result.session) {
+    if (!(await signUp(form))) {
+      const email = $("auth-form").elements.email.value;
+      $("auth-form").reset();
       authMode(false);
-      $("auth-form").elements.password.value = "";
+      $("auth-form").elements.email.value = email;
       $("auth-form").querySelector(".feedback").textContent =
         "Check your email to confirm your address, then log in.";
       return;
     }
-  } else await checked(client.auth.signInWithPassword({ email, password }));
+  } else {
+    await checked(client.auth.signInWithPassword({
+      email: String(form.get("email")).trim(),
+      password: String(form.get("password")),
+    }));
+  }
   $("auth").close();
   $("auth-form").reset();
   const next = afterLogin;
@@ -117,6 +166,8 @@ onSubmit("auth-form", async (form) => {
 });
 function updateAccount() {
   $("account").textContent = user ? "Log out" : "Log in";
+  // Visitors without an account meet a short introduction above the index.
+  $("intro").hidden = !!user;
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
   $("report-link").hidden = !user;
@@ -429,7 +480,21 @@ async function showLink(id) {
   $("original").href = link.url;
   $("frame").title = link.title;
   document.title = link.title + " · Lacuna";
-  await loadComments();
+  await Promise.all([loadComments(), loadSimilar(link)]);
+}
+async function loadSimilar(link) {
+  try {
+    await showSimilar(client, link, {
+      columns: linkColumns,
+      section: $("similar-links"),
+      list: $("similar-list"),
+      isCurrent: () => selected?.id === link.id,
+      card: (target, reason) => linkCard(links.find((l) => l.id === target.id) || decorate(target), reason),
+    });
+  } catch {
+    // Similar works are a bonus; the page stays usable while the analyser is unavailable.
+    $("similar-links").hidden = true;
+  }
 }
 $("play").onclick = () => {
   if (selected) {
@@ -563,6 +628,7 @@ function drawNext(rows) {
   const cards = related ? [...picks.values()] :
     links.filter(l => l.id !== selected.id).slice(0, 3).map(l => linkCard(l));
   $("next-title").textContent = related ? "Linked in conversation" : "Recent links";
+  $("next-links").classList.toggle("fallback", !related);
   $("next-list").replaceChildren(...cards);
   $("next-links").hidden = cards.length === 0;
 }
@@ -667,7 +733,10 @@ function openProfileForm() {
   const form = $("profile-form");
   form.reset();
   form.elements.handle.value = profile?.handle || "";
-  form.elements.name.value = profile?.name || "";
+  const meta = user?.user_metadata || {};
+  form.elements.name.value = profile?.name ||
+    [meta.first_name, meta.last_name].filter(Boolean).join(" ").slice(0, 60);
+  if (!profile && meta.handle) form.elements.handle.value = meta.handle;
   form.elements.bio.value = profile?.bio || "";
   $("profile-form-title").textContent = profile ? "Edit your profile" : "Set up your profile";
   form.querySelector(".feedback").textContent = "";
