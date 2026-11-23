@@ -2,7 +2,7 @@ import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import { commentUrls, embedFor, normalizeUrl } from "./links.js";
-import { showSimilar } from "./similar.js";
+import { requestAnalysis, showSimilar } from "./similar.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
 const client = createClient(
@@ -264,7 +264,10 @@ function coverImage(cover, l) {
   img.loading = "lazy";
   img.alt = "";
   img.referrerPolicy = "no-referrer";
-  const sources = [l.cover_url, embed?.thumb, embed?.thumbFallback].filter(Boolean);
+  // A video's own frame beats the small preview oEmbed stored as its cover.
+  const sources = (embed?.kind === "video"
+    ? [embed.thumb, embed.thumbFallback, l.cover_url]
+    : [l.cover_url, embed?.thumb, embed?.thumbFallback]).filter(Boolean);
   const next = () => {
     img.className = "thumb";
     img.src = sources.shift();
@@ -548,8 +551,7 @@ function duplicate() {
   } catch {}
   const existing = links.find((l) => l.url === url);
   $("duplicate").hidden = !existing;
-  $("title-label").hidden = !!existing;
-  $("cover-label").hidden = !!existing;
+  $("url-hint").hidden = !!existing;
   $("duplicate").textContent = existing
     ? "Already shared as " + existing.title + "."
     : "";
@@ -562,17 +564,18 @@ onSubmit("share-form", async (f) => {
     client.rpc("share_link_with_mentions", {
       p_mentions: commentUrls(String(f.get("body"))),
       p_url: url,
-      p_title:
-        links.find((l) => l.url === url)?.title ||
-        String(f.get("title")).trim() ||
-        host(url),
-      p_cover: String(f.get("cover") || "").trim() || null,
+      // The database names a new link after its host until the page has been read.
+      p_title: "",
+      p_cover: null,
       p_body: String(f.get("body")).trim(),
     }),
   );
   $("sharing").close();
+  // Read the page now so its title and cover replace the placeholders within seconds.
+  const reading = requestAnalysis(client, [id]);
   history.pushState(null, "", "#" + id);
   await loadIndex();
+  if (await reading) await loadIndex();
 });
 async function report(commentId = null) {
   try {

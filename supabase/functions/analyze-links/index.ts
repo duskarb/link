@@ -3,6 +3,7 @@
 // it to fill gaps, and it only ever analyses links that are already in the index.
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { extractPage, fingerprint, documentFrequencies, neighbours } from "../_shared/similarity.js";
+import { cardFromOembed, cardFromPage, oembedUrl, placeholderTitles } from "../_shared/page-card.js";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -80,19 +81,57 @@ function scriptsWorthReading(scripts: string[], pageUrl: string) {
 
 type Link = { id: string; url: string; title: string };
 
+// Sharing asks only for a URL: the title and cover come from the page once it is read.
+// Only a title the database filled with the host name, and only an empty cover, are replaced.
+async function fillCard(link: Link, card: { title: string | null; cover: string | null }) {
+  if (card.title) {
+    const { error } = await db.from("links").update({ title: card.title })
+      .eq("id", link.id).in("title", placeholderTitles(link.url));
+    if (error) console.error(error);
+  }
+  if (card.cover) {
+    const { error } = await db.from("links").update({ cover_url: card.cover })
+      .eq("id", link.id).is("cover_url", null);
+    if (error) console.error(error);
+  }
+}
+
+async function oembedCard(link: Link) {
+  const endpoint = oembedUrl(link.url);
+  if (!endpoint) return null;
+  try {
+    const res = await fetchText(endpoint, 100_000, "application/json");
+    return cardFromOembed(JSON.parse(res.text), link.url);
+  } catch {
+    return null;
+  }
+}
+
 async function analyse(link: Link) {
   let page = null, bundles: string[] = [], status = "ok";
+  const oembed = oembedCard(link);
   try {
     const res = await fetchText(link.url, PAGE_BYTES, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1");
     if (!/html|xml/i.test(res.type) && !/^\s*</.test(res.text)) status = "not_html";
     else {
       page = extractPage(res.text, res.url);
+      const fromPage = cardFromPage(page, res.url);
+      // YouTube and Vimeo describe themselves best through oEmbed; other pages through their own tags.
+      const fromOembed = await oembed;
+      await fillCard(link, {
+        title: fromOembed?.title || fromPage.title,
+        cover: fromOembed?.cover || fromPage.cover,
+      });
       const reads = await Promise.allSettled(scriptsWorthReading(page.scripts, res.url)
         .map((src) => fetchText(src, SCRIPT_BYTES, "*/*")));
       bundles = reads.flatMap((r) => (r.status === "fulfilled" ? [r.value.text] : []));
     }
   } catch {
     status = "unreachable";
+  }
+  if (!page) {
+    const fromOembed = await oembed;
+    if (fromOembed) await fillCard(link, fromOembed);
   }
   const print = fingerprint(link, page, bundles);
   return {

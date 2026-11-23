@@ -65,6 +65,7 @@ export function extractPage(html, pageUrl) {
     description: clean(meta["og:description"] || meta.description || meta["twitter:description"] || "", 500),
     keywords: clean(meta.keywords || "", 300),
     socialTitle: clean(meta["og:title"] || meta["twitter:title"] || "", 200),
+    socialImage: (meta["og:image:secure_url"] || meta["og:image"] || meta["twitter:image"] || meta["twitter:image:src"] || "").trim(),
     generator: clean(meta.generator || "", 100),
     lang: (html.match(/<html\b[^>]*\blang\s*=\s*["']?([\w-]+)/i)?.[1] || "").toLowerCase().slice(0, 16),
     headings,

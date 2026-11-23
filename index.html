@@ -236,19 +236,9 @@
             maxlength="2048"
             placeholder="https://"
             inputmode="url"
+            aria-describedby="url-hint"
         /></label>
-        <label id="title-label"
-          >Title <small>Optional</small><input name="title" maxlength="120"
-        /></label>
-        <label id="cover-label"
-          >Cover image URL <small>Optional</small
-          ><input
-            name="cover"
-            type="url"
-            pattern="https://.+"
-            placeholder="https://"
-            maxlength="2048"
-        /></label>
+        <p class="form-hint" id="url-hint">The title and cover image come from the page.</p>
         <p id="duplicate" hidden></p>
         <label
           >First comment <small>Optional</small
