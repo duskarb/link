@@ -61,7 +61,7 @@
             <button id="stop" hidden>Close preview</button>
             <p id="credit"></p>
           </div>
-          <section aria-labelledby="conversation">
+          <section class="discussion" aria-labelledby="conversation">
             <h3 id="conversation">Conversation</h3>
             <div id="comments"></div>
             <form id="compose">
@@ -71,10 +71,16 @@
                 placeholder="Add a comment…"
                 maxlength="2000"
                 required
-              ></textarea
-              ><button class="primary" id="post">Post comment</button>
+                aria-describedby="comment-hint"
+              ></textarea>
+              <p class="form-hint" id="comment-hint">Links in your comment will be added to the index.</p>
+              <button class="primary" id="post">Post comment</button>
             </form>
             <button id="login-comment">Log in to comment</button>
+          </section>
+          <section id="next-links" hidden aria-labelledby="next-title">
+            <h3 id="next-title"></h3>
+            <ul id="next-list"></ul>
           </section>
         </div>
       </article>
@@ -133,9 +139,10 @@
         <p id="duplicate" hidden></p>
         <label
           >First comment <small>Optional</small
-          ><textarea name="body" maxlength="2000"></textarea>
+          ><textarea name="body" maxlength="2000" aria-describedby="first-hint"></textarea>
         </label>
         <p class="feedback" role="status"></p>
+        <p class="form-hint" id="first-hint">Links in your comment will be added to the index.</p>
         <button class="primary" id="share-submit">Share link</button>
       </form>
     </dialog>
@@ -146,9 +153,10 @@
           <button type="button" data-close aria-label="Close">×</button>
         </div>
         <label
-          >Comment<textarea name="body" maxlength="2000" required></textarea>
+          >Comment<textarea name="body" maxlength="2000" required aria-describedby="edit-hint"></textarea>
         </label>
         <p class="feedback" role="status"></p>
+        <p class="form-hint" id="edit-hint">Links in your comment will be added to the index.</p>
         <button class="primary">Save</button>
       </form>
     </dialog>

@@ -1,7 +1,7 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
-import { normalizeUrl, youtubeEmbedUrl } from "./links.js";
+import { commentUrls, normalizeUrl, youtubeEmbedUrl } from "./links.js";
 
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -121,24 +121,31 @@ async function syncSession() {
   updateAccount();
   await loadIndex();
 }
+async function readPages(query) {
+  const rows = [];
+  const size = 500;
+  for (let offset = 0; ; offset += size) {
+    const page = await checked(query().range(offset, offset + size - 1));
+    rows.push(...page);
+    if (page.length < size) return rows;
+  }
+}
+const linkColumns = "id,url,title,cover_url,created_at";
+function decorate(link) {
+  const source = archiveByUrl.get(link.url);
+  return {
+    ...link,
+    cover_url: link.cover_url || source?.cover,
+    icon: source ? source.icon : new URL("/favicon.ico", link.url).href,
+    credit: source?.name,
+  };
+}
 async function loadIndex() {
   const version = ++indexVersion;
-  const result = await checked(
-    client
-      .from("links")
-      .select("id,url,title,cover_url,created_at")
-      .order("created_at", { ascending: false }),
-  );
+  const result = await readPages(() => client.from("links").select(linkColumns)
+    .order("created_at", { ascending: false }).order("id", { ascending: false }));
   if (version !== indexVersion) return;
-  links = result.map((link) => {
-    const source = archiveByUrl.get(link.url);
-    return {
-      ...link,
-      cover_url: link.cover_url || source?.cover,
-      icon: source ? source.icon : new URL("/favicon.ico", link.url).href,
-      credit: source?.name,
-    };
-  });
+  links = result.map(decorate);
   drawGallery();
   await select();
 }
@@ -157,6 +164,28 @@ function showSource(element, link, external = false) {
   element.prepend(img);
   img.src = link.icon;
 }
+function linkCard(l, excerpt) {
+  const li = node("li", ""), a = node("a", "", "item");
+  a.href = "#" + l.id;
+  a.dataset.id = l.id;
+  const cover = node("span", l.title, "cover");
+  if (l.cover_url) {
+    const img = new Image();
+    img.loading = "lazy";
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => img.remove();
+    img.src = l.cover_url;
+    cover.append(img);
+  }
+  const caption = node("strong", l.title, "caption");
+  const source = node("span", "", "source");
+  showSource(source, l);
+  a.append(cover, caption, source);
+  if (excerpt) a.append(node("span", excerpt, "excerpt"));
+  li.append(a);
+  return li;
+}
 function drawGallery() {
   const term = $("search").value.trim().toLowerCase();
   const shown = links.filter((l) =>
@@ -167,28 +196,7 @@ function drawGallery() {
   $("link-count").textContent = String(shown.length);
   $("link-count").setAttribute("aria-label", shown.length + " links");
   $("links").replaceChildren(
-    ...shown.map((l) => {
-      const li = node("li", ""),
-        a = node("a", "", "item");
-      a.href = "#" + l.id;
-      a.dataset.id = l.id;
-      const cover = node("span", l.title, "cover");
-      if (l.cover_url) {
-        const img = new Image();
-        img.loading = "lazy";
-        img.alt = "";
-        img.referrerPolicy = "no-referrer";
-        img.onerror = () => img.remove();
-        img.src = l.cover_url;
-        cover.append(img);
-      }
-      const caption = node("strong", l.title, "caption");
-      const source = node("span", "", "source");
-      showSource(source, l);
-      a.append(cover, caption, source);
-      li.append(a);
-      return li;
-    }),
+    ...shown.map((l) => linkCard(l)),
   );
   $("index-status").textContent = shown.length ? "" : "No matching links.";
 }
@@ -224,6 +232,7 @@ async function select() {
     } else {
       player.removeAttribute("src");
     }
+    $("next-links").hidden = true;
     $("comments").replaceChildren();
     $("body").value = "";
     commentsVersion++;
@@ -258,9 +267,24 @@ $("play").onclick = () => {
   }
 };
 $("stop").onclick = stopPreview;
-window.addEventListener("hashchange", () => {
+// Save the reading position before following a link from a long conversation.
+history.scrollRestoration = "manual";
+document.addEventListener("click", (event) => {
+  const anchor = event.target.closest?.('a[href^="#"]');
+  if (!anchor || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  history.replaceState({ ...history.state, readingY: window.scrollY }, "");
+});
+window.addEventListener("hashchange", async () => {
+  const destination = location.hash;
+  const readingY = history.state?.readingY ?? 0;
   message("");
-  select().catch((e) => message(e.message));
+  try {
+    await select();
+    if (location.hash === destination) window.scrollTo(0, readingY);
+  } catch (err) {
+    message(err.message);
+  }
 });
 function shareDialog() {
   $("share-form").reset();
@@ -287,7 +311,8 @@ $("share-form").elements.url.oninput = duplicate;
 onSubmit("share-form", async (f) => {
   const url = normalizeUrl(f.get("url"));
   const id = await checked(
-    client.rpc("share_link", {
+    client.rpc("share_link_with_mentions", {
+      p_mentions: commentUrls(String(f.get("body"))),
       p_url: url,
       p_title:
         links.find((l) => l.url === url)?.title ||
@@ -329,19 +354,70 @@ function action(label, fn) {
   };
   return b;
 }
+function commentText(comment) {
+  // PostgreSQL positions count Unicode code points, including emoji, not UTF-16 units.
+  const chars = Array.from(comment.body);
+  const p = document.createElement("p");
+  let offset = 0;
+  for (const ref of comment.comment_links) {
+    const end = ref.start_at + Array.from(ref.literal).length;
+    p.append(chars.slice(offset, ref.start_at).join(""));
+    const a = node("a", ref.literal);
+    a.href = "#" + ref.target.id;
+    p.append(a);
+    offset = end;
+  }
+  p.append(chars.slice(offset).join(""));
+  return p;
+}
+function drawNext(rows) {
+  const picks = new Map();
+  for (const comment of [...rows].reverse()) {
+    for (const { target } of comment.comment_links) {
+      if (target.id !== selected.id && !picks.has(target.id)) {
+        picks.set(target.id, linkCard(decorate(target), comment.body));
+        if (picks.size === 3) break;
+      }
+    }
+    if (picks.size === 3) break;
+  }
+  const related = picks.size > 0;
+  const cards = related ? [...picks.values()] :
+    links.filter(l => l.id !== selected.id).slice(0, 3).map(l => linkCard(l));
+  $("next-title").textContent = related ? "Linked in conversation" : "Recent links";
+  $("next-list").replaceChildren(...cards);
+  $("next-links").hidden = cards.length === 0;
+}
 async function loadComments() {
   if (!selected) return;
   const version = ++commentsVersion;
   const columns = "id,name,body,created_at" + (user ? ",author_id" : "");
-  const rows = await checked(
-    client
-      .from("comments")
-      .select(columns)
-      .eq("link_id", selected.id)
-      .order("created_at")
-      .order("id"),
-  );
+  const sourceId = selected.id;
+  const rows = await readPages(() => client.from("comments")
+    .select(columns + ",comment_links(start_at,literal,target:links(" + linkColumns + "))")
+    .eq("link_id", sourceId).order("created_at").order("id"));
   if (version !== commentsVersion) return;
+  const knownIds = new Set(links.map(link => link.id));
+  let indexChanged = false;
+  for (const c of rows) {
+    // Only make the address the reader sees clickable when it matches the destination.
+    const verifiedUrls = commentUrls(c.body);
+    c.comment_links = c.comment_links.filter(ref =>
+      ref.target && verifiedUrls[ref.literal] === ref.target.url
+    ).sort((a, b) => a.start_at - b.start_at);
+    for (const { target } of c.comment_links) {
+      if (!knownIds.has(target.id)) {
+        links.push(decorate(target));
+        knownIds.add(target.id);
+        indexChanged = true;
+      }
+    }
+  }
+  if (indexChanged) {
+    links.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+    drawGallery();
+  }
+  drawNext(rows);
   $("comments").replaceChildren(
     ...rows.map((c) => {
       const el = node("div", "", "comment"),
@@ -351,7 +427,7 @@ async function loadComments() {
         node("strong", mine ? "You" : c.name),
         node("small", date(c.created_at)),
       );
-      el.append(header, node("p", c.body));
+      el.append(header, commentText(c));
       if (mine) {
         el.append(
           action("Edit", () => {
@@ -375,7 +451,7 @@ async function loadComments() {
 onSubmit("edit-form", async (f) => {
   const body = String(f.get("body")).trim();
   if (!body) throw Error("Write a comment first.");
-  await checked(client.from("comments").update({ body }).eq("id", editId));
+  await checked(client.from("comments").update({ body, url_hints: commentUrls(body) }).eq("id", editId));
   $("editing").close();
   await loadComments();
 });
@@ -384,7 +460,7 @@ onSubmit("compose", async () => {
   const body = $("body").value.trim();
   if (!body) throw Error("Write a comment first.");
   await checked(
-    client.rpc("add_comment", { p_link: selected.id, p_body: body }),
+    client.from("comments").insert({ link_id: selected.id, body, url_hints: commentUrls(body) }),
   );
   $("body").value = "";
   await loadComments();

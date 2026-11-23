@@ -171,7 +171,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 #play { position: absolute; bottom: 16px; right: 16px; }
 #credit { margin-top: 10px; }
 #credit:empty { display: none; }
-.reading section { border-top: 1px solid currentColor; padding-top: 12px; min-width: 0; }
+.discussion { border-top: 1px solid currentColor; padding-top: 12px; min-width: 0; }
 h3, dialog h2 { font-weight: 650; letter-spacing: -.01em; line-height: 1.4; }
 .empty { margin: 20px 0; }
 .comment { padding: 16px 0; border-bottom: 1px solid var(--rule); }
@@ -218,4 +218,33 @@ dialog small { float: right; color: var(--muted); }
   .caption { margin-top: 9px; }
   .back { margin: 20px 0; }
   #play { bottom: 10px; right: 10px; }
+}
+
+.form-hint { color: var(--muted); margin: 4px 0 12px; }
+.comment a { text-decoration: underline; text-underline-offset: .16em; }
+.work, #next-links { min-width: 0; }
+#next-links { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
+#next-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.excerpt {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (min-width: 801px) {
+  .reading { grid-template-rows: max-content 1fr; row-gap: 24px; }
+  .discussion { grid-column: 2; grid-row: 1 / span 2; }
+  #next-links { grid-column: 1; }
+}
+@media (max-width: 540px) {
+  #next-list { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }

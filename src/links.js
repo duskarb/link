@@ -47,3 +47,27 @@ export function youtubeEmbedUrl(value) {
   }
   return embed.href;
 }
+
+// Keep the author's spelling in the body; use the same destination as the share form.
+export function commentUrls(body) {
+  const urls = Object.create(null);
+  for (const match of body.matchAll(/https?:\/\/[^\s<>"'`“”‘’「」〈〉]+/giu)) {
+    let raw = match[0];
+    let previous;
+    do {
+      previous = raw;
+      raw = raw.replace(/[.,!?:;。，！？；：、…]+$/u, "");
+      for (const [open, close] of [["(", ")"], ["[", "]"], ["{", "}"]]) {
+        if (raw.endsWith(close) && raw.split(close).length > raw.split(open).length) {
+          raw = raw.slice(0, -1);
+        }
+      }
+    } while (raw !== previous);
+    try {
+      urls[raw] = normalizeUrl(raw);
+    } catch {
+      // Invalid or unsupported addresses remain ordinary comment text.
+    }
+  }
+  return urls;
+}
