@@ -29,6 +29,25 @@ if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISH
     'VITE_SUPABASE_PUBLISHABLE_KEY, then restart <code>npm run dev</code> (or build again).</p></section>';
   throw Error("Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY: see .env.example.");
 }
+/* Visit statistics: Google Analytics (G-V4EKDMHSPG), on the live site only, so local development
+   and preview deployments stay out of the numbers. Page views follow the address as it changes
+   (GA's enhanced measurement of browser history). The site still shows no counts to anyone;
+   these are for the operator. Google signals and ad personalisation are off, and events carry
+   no personal details: no email, name, handle or invitation code. */
+const GA_ID = "G-V4EKDMHSPG";
+window.dataLayer = window.dataLayer || [];
+function gtag() {
+  window.dataLayer.push(arguments);
+}
+if (import.meta.env.PROD && /(^|\.)lakuna\.app$/.test(location.hostname)) {
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+  document.head.append(script);
+  gtag("js", new Date());
+  gtag("config", GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+}
+const track = (event, details = {}) => gtag("event", event, details);
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
@@ -244,6 +263,11 @@ document.querySelectorAll(".reveal").forEach((button) => {
 $("welcome-login").onclick = () => openAuth();
 $("welcome-login-again").onclick = () => openAuth();
 $("welcome-ask").onclick = () => askForInvite();
+// The first screen ends in a pointer to what comes after it.
+const scrollToPart = (el) => el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+$("welcome-more").onclick = () => scrollToPart(document.querySelector("#welcome .welcome-section:not([hidden])"));
+document.querySelectorAll("[data-scroll-to]").forEach((b) => (b.onclick = () => scrollToPart($(b.dataset.scrollTo))));
+$("foot-ask").onclick = () => askForInvite();
 /* Lakuna opens by invitation link only. The link's code is kept for the visit, out of sight,
    and goes with the sign-up; without a link, a visitor leaves an address and waits. */
 function keepInvite(code) {
@@ -269,7 +293,10 @@ function requestForm(formId, feedbackId) {
     $(feedbackId).textContent = error
       ? "That did not go through. Try again in a little while."
       : "Thank you. We will write when there is room.";
-    if (!error) $(formId).reset();
+    if (!error) {
+      $(formId).reset();
+      track("invite_request", { place: formId === "wall-request" ? "wall" : "welcome" });
+    }
   });
 }
 requestForm("request-form", "invite-feedback");
@@ -328,13 +355,16 @@ onSubmit("auth-form", async (form) => {
       $("auth-form").elements.email.value = email;
       $("auth-form").querySelector(".feedback").textContent =
         "Check your email to confirm your address, then log in.";
+      track("sign_up", { confirm: "email" });
       return;
     }
+    track("sign_up");
   } else {
     await checked(client.auth.signInWithPassword({
       email: String(form.get("email")).trim(),
       password: String(form.get("password")),
     }));
+    track("login");
   }
   $("auth").close();
   $("auth-form").reset();
@@ -594,8 +624,8 @@ function towardsInvites() {
   if (standing?.state !== "locked" || !standing.need) return "";
   return " " + standing.need + " more and you can invite five people.";
 }
-/* From the moment the link opens until it is put to use (copied, sent, or a place taken),
-   a small card stays at the foot of the screen so it cannot be missed. */
+/* From the moment the link opens until it is put to use (copied, sent, or a place taken) or
+   closed, a small bar stays at the foot of the screen so it cannot be missed. */
 const usedKey = (standing) => "invite-used:" + standing.link.code;
 function drawNudge(standing) {
   const waiting = user && standing?.state === "open" && standing.left === standing.uses &&
@@ -603,7 +633,7 @@ function drawNudge(standing) {
   $("invite-nudge").hidden = !waiting;
   document.body.classList.toggle("nudged", Boolean(waiting));
   if (waiting) {
-    $("invite-nudge-text").textContent = "Your invitation link is ready. " +
+    $("invite-nudge-more").textContent = " " +
       (standing.uses === 1 ? "One person" : standing.uses + " people") + " can join with it.";
   }
 }
@@ -613,6 +643,11 @@ function markInviteUsed() {
   drawNudge(standing);
 }
 $("invite-nudge-open").onclick = () => $("invite-open").click();
+// Closed once, it stays closed; Invite in the top bar still shows the places left.
+$("invite-nudge-close").onclick = () => {
+  markInviteUsed();
+  track("invite_nudge_close");
+};
 // A row of marks: places left on the link, or websites shared towards it.
 function drawMeter(list, filled, total) {
   list.replaceChildren(...Array.from({ length: Math.min(total, 10) }, (_, i) => {
@@ -643,13 +678,17 @@ $("inviting-copy").onclick = async () => {
     await navigator.clipboard.writeText($("inviting-url").value);
     $("inviting-copy").textContent = "Copied";
     markInviteUsed();
+    track("invite_link_copy", { place: "dialog" });
   } catch {
     $("inviting-url").select();
   }
 };
 $("inviting-send").onclick = () =>
   navigator.share({ title: "You’re invited to Lakuna", url: $("inviting-url").value })
-    .then(markInviteUsed, () => {});
+    .then(() => {
+      markInviteUsed();
+      track("invite_link_send");
+    }, () => {});
 $("inviting-share").onclick = () => {
   $("inviting").close();
   startShare();
@@ -938,13 +977,21 @@ function drawPaged(list, items, make, size = 36) {
 // and real collections, so a visitor can tell what the site is by scrolling.
 let tourDrawn = false;
 // A still card for the welcome page: the cover, the title and where it lives. Nothing runs.
+// A comment's author as a visitor may see it: the handle when it is known, never the
+// placeholder the database gives a comment without a name.
+function commentAuthor(c) {
+  const person = profilesById.get(c.author_id);
+  if (person) return "@" + person.handle;
+  return !c.name || /^Reader [0-9a-f]{4}$/i.test(c.name) ? "A member" : c.name;
+}
 function tourCard(l) {
   const li = node("li", ""), a = node("a", "", "tour-card");
   a.href = linkHref(l.id);
   const cover = node("span", "", "cover");
   cover.append(node("span", l.title, "cover-title"));
   coverImage(cover, l);
-  a.append(cover, node("span", l.title), node("span", host(l.url), "tour-who"));
+  const who = handleOf(sharersOf(l).at(-1));
+  a.append(cover, node("span", l.title), node("span", [who ? "@" + who : host(l.url), ago(lastShare(l))].join(" · "), "tour-who"));
   li.append(a);
   return li;
 }
@@ -952,23 +999,12 @@ async function drawTour() {
   if (user || tourDrawn || !links.length) return;
   tourDrawn = true;
   const newest = recentOrder();
-  // A strip of still covers closes the first screen: the newest works that have a picture.
-  $("welcome-strip").replaceChildren(...newest.filter((l) => viewMode(l) !== "gone").slice(0, 5).map((l) => {
-    const li = node("li", ""), cover = node("span", "", "cover");
-    coverImage(cover, l);
-    li.append(cover);
-    return li;
-  }));
   if (newest[0]) $("tour-field-url").textContent = newest[0].url;
-  $("tour-links").replaceChildren(...newest.slice(0, 6).map(tourCard));
+  // What is here, first: the newest works, each with who brought it and when.
+  $("tour-links").replaceChildren(...newest.slice(0, 12).map(tourCard));
   $("tour-lately").hidden = !newest.length;
-  const gone = links.find((l) => viewMode(l) === "gone");
-  if (gone) {
-    $("tour-record").href = linkHref(gone.id);
-    $("tour-record-title").textContent = gone.title;
-    $("tour-record-url").textContent = gone.url;
-    $("tour-gone").hidden = false;
-  }
+  // No numbers, shown: a card is a picture, a title and who shared it, and nothing to count.
+  $("tour-plain").replaceChildren(...newest.slice(0, 1).map(tourCard));
   try {
     const recent = await checked(client.from("comments")
       .select("link_id,name,body,created_at").order("created_at", { ascending: false }).limit(80));
@@ -980,21 +1016,24 @@ async function drawTour() {
     const [linkId, talk] = [...byLink].filter(([id]) => links.some((l) => l.id === id))
       .sort((a, b) => b[1].length - a[1].length)[0] || [];
     if (linkId) {
-      $("tour-open-work").replaceChildren(tourCard(links.find((l) => l.id === linkId)));
-      $("tour-comments").replaceChildren(...talk.slice(0, 3).reverse().map((c) => {
+      const work = links.find((l) => l.id === linkId);
+      const head = node("li", "", "tour-on");
+      const a = node("a", "On " + work.title);
+      a.href = linkHref(work.id);
+      head.append(a);
+      $("tour-comments").replaceChildren(head, ...talk.slice(0, 2).reverse().map((c) => {
         const li = node("li", "");
-        const body = c.body.length > 180 ? c.body.slice(0, 180).trimEnd() + "…" : c.body;
-        li.append(node("span", c.name || "Someone", "tour-who"), node("span", body));
+        const body = c.body.length > 120 ? c.body.slice(0, 120).trimEnd() + "…" : c.body;
+        li.append(node("span", commentAuthor(c), "tour-who"), node("span", body));
         return li;
       }));
-      $("tour-open").hidden = false;
     }
   } catch {}
   try {
     const kept = await checked(client.from("collections")
       .select("id,owner_id,title,created_at,collection_items(link_id)")
       .order("created_at", { ascending: false }).limit(24));
-    const full = kept.filter((c) => c.collection_items?.length).slice(0, 3);
+    const full = kept.filter((c) => c.collection_items?.length).slice(0, 1);
     $("tour-collections").replaceChildren(...full.map((c) => {
       const li = node("li", ""), a = node("a", "", "tour-collection");
       a.href = "/c/" + c.id;
@@ -1007,11 +1046,10 @@ async function drawTour() {
         strip.append(cover);
       }
       const owner = profilesById.get(c.owner_id);
-      a.append(strip, node("span", c.title), node("span", owner ? "@" + owner.handle : "", "tour-who"));
+      a.append(strip, node("span", c.title), node("span", owner ? "Kept by @" + owner.handle : "", "tour-who"));
       li.append(a);
       return li;
     }));
-    $("tour-kept").hidden = !full.length;
   } catch {}
 }
 
@@ -1328,7 +1366,12 @@ function runHere(link) {
   if (stillScreen.matches) setImmersive(true);
   openLive(link);
 }
-$("still-run").onclick = () => selected && runHere(selected);
+$("still-run").onclick = () => {
+  if (!selected) return;
+  track("run_here");
+  runHere(selected);
+};
+$("still-open").addEventListener("click", () => track("open_site"));
 stillScreen.addEventListener("change", () => {
   if (!selected || viewMode(selected) !== "live" || document.body.classList.contains("immersive")) return;
   if (stillScreen.matches) {
@@ -1768,8 +1811,7 @@ async function loadComments() {
       const el = node("div", "", "comment"),
         header = node("div", "", "comment-head"),
         mine = user && c.author_id === user.id;
-      const person = profilesById.get(c.author_id);
-      header.append(node("span", mine ? "You" : person ? "@" + person.handle : c.name));
+      header.append(node("span", mine ? "You" : commentAuthor(c)));
       header.append(" · " + ago(c.created_at));
       if (sharedWith(c)) header.append(" · while sharing");
       el.append(header, commentText(c));
@@ -1950,6 +1992,7 @@ async function shareUrl(target, body = "") {
   history.pushState(null, "", linkHref(id));
   await loadIndex();
   window.scrollTo(0, 0);
+  track("share", { again: Boolean(target.existing) });
   await refreshInvites();
   message((target.existing ? "Shared. It is at the front of Just shared." : "Shared. It runs here now.") + towardsInvites());
   if (reading && await reading) await loadIndex();
@@ -2208,7 +2251,7 @@ async function drawInvites() {
       const copy = node("button", "Copy link", "link quiet");
       copy.type = "button";
       copy.onclick = async () => {
-        try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; markInviteUsed(); }
+        try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; markInviteUsed(); track("invite_link_copy", { place: "settings" }); }
         catch { copy.textContent = href; }
       };
       li.append(copy);
@@ -2239,6 +2282,7 @@ function walled(id) {
 }
 function drawWall(id) {
   const link = linksById.get(id);
+  track("wall_view");
   document.title = "Lakuna opens by invitation";
   const cover = $("wall-cover");
   cover.replaceChildren();
