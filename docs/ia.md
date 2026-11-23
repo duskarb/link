@@ -75,7 +75,7 @@ Path state lives in the URL, e.g. `/l/<id>?in=c/<id>`, `?in=@handle`, `?in=see/r
 - The row of next links under the frame is removed; next lives in one "Next <title> →" line under the panel icons, the ← → keys, and the Related tab. Going back is the browser's own back.
 - Record state (frame refused or gone): the frame area shows the title, address and last picture. Open-original is still only the URL in the bar.
 
-The link page fits one screen on desktop and phones: the page itself does not scroll. The work scrolls inside its frame, and the conversation and Related scroll inside the panel.
+On desktop the link page fits one screen: the page itself does not scroll. The work scrolls inside its frame, and the conversation and Related scroll inside the panel. On phones and tablets the page scrolls like any page, and a website shows as its picture first, as Are.na does: a site running in a small frame on a phone rarely works (no storage, desktop layouts, the scroll caught inside). Under the picture are Open site (the browser) and Run here (the frame, full screen; leaving full screen goes back to the picture). Players for video, Docs, Figma and the rest still play in place.
 
 ## Mobile
 
@@ -107,6 +107,8 @@ Start from `+`, by pasting a URL anywhere outside a text field, or from the phon
 ![visitors](ia/ia-visitors.png)
 
 A visitor opening `/` gets an are.na-style scroll: a real link running live with one line (웹에 올린 작품을 링크로 나누는 곳), then three principles, each shown with a real example from the database (paste a URL and it opens here, no numbers, gone links stay as records). Then sign up, and below that the same exploration rows members see. Never use invented data. If there is too little real content, hide that block.
+
+A visitor can open five works. The page they arrived on always opens, because a link someone sent must never be blocked; works already seen stay open. A sixth shows a wall instead of the work: its cover held back and greyed, "Lakuna opens by invitation", a field to ask for an invite, Log in and Go back. Lists, profiles and collections stay open. Members never meet the wall.
 
 A visitor arriving at `/l/<id>`, `/@handle` or `/c/<id>` sees that page directly. Anyone can view links and read comments. Sharing, commenting and collecting need an account.
 

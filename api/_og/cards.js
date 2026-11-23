@@ -1,12 +1,14 @@
+import { WORDMARK } from "./wordmark.js";
+
 // The pictures Lakuna gives a messenger when someone sends a link, a
 // collection or a profile on. One quiet, monochrome frame: the work's own picture large,
-// its title, who made it and who shared it, and the [lakuna] mark. No counts, no bold.
+// its title, who made it and who shared it, and the [lakuna] mark. No counts; the mark is the only heavy thing.
 //
 // Each card is a plain element tree for satori (@vercel/og): { type, props: { style, children } }.
 
 const INK = "#1c1d19";
-const GREY = "#76776f";
-const LINE = "#d9d9d4";
+const GREY = "#666863"; // --muted
+const LINE = "#dadbd6"; // --rule
 const PAPER = "#ffffff";
 
 const h = (type, style, ...children) => ({
@@ -28,8 +30,11 @@ export function names(list, max = 2) {
   return n.slice(0, max).join(", ") + " and others";
 }
 
-const mark = (size) =>
-  h("div", { fontFamily: "Grotesk", fontSize: size, letterSpacing: size * 0.22, color: INK }, "[lakuna]");
+// The mark is the logo's own drawing, at the cap height of text set at `size`.
+const markSrc = "data:image/svg+xml;base64," + Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -780 4261 870"><path d="${WORDMARK}" fill="${INK}"/></svg>`,
+).toString("base64");
+const mark = (size) => img(markSrc, { height: size * 0.87, width: size * 0.87 * 4261 / 870 });
 
 const row = (label, value, size) =>
   value
@@ -40,7 +45,7 @@ const row = (label, value, size) =>
 
 // A page with no picture of its own: its address set large, like the record on the stage.
 const blank = (host, w, hgt) =>
-  h("div", { width: w, height: hgt, background: "#f3f3f0", alignItems: "center", justifyContent: "center", color: GREY, fontSize: 30, fontFamily: "Grotesk" }, host);
+  h("div", { width: w, height: hgt, background: "#f1f2ee" /* --mat */, alignItems: "center", justifyContent: "center", color: GREY, fontSize: 30, fontFamily: "Grotesk" }, host);
 
 const picture = (src, host, w, hgt) =>
   h("div", { width: w, height: hgt, border: "1px solid " + LINE, overflow: "hidden", flexShrink: 0 },
