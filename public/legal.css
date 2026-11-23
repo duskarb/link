@@ -1,0 +1,27 @@
+/* Terms and Privacy: one size, one weight, like the rest of the site. */
+@font-face {
+  font-family: "Overused Grotesk";
+  src: url("/fonts/OverusedGrotesk-VF.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+:root {
+  font: 400 100%/1.6 "Overused Grotesk", system-ui, sans-serif;
+  color: #1c1d19;
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { max-width: 40em; margin: 0 auto; padding: 32px 18px 96px; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p, ul { font-size: inherit; font-weight: 400; margin: 0 0 0.9em; }
+h1 { margin-bottom: 0.2em; }
+h2 { margin-top: 2.2em; }
+ul { padding-left: 1.2em; }
+li { margin-bottom: 0.5em; }
+a { color: inherit; }
+nav { display: flex; justify-content: space-between; gap: 18px; margin-bottom: 56px; }
+nav span { display: flex; gap: 18px; }
+.meta { color: #666863; margin-bottom: 2em; }
+.fill { background: #f1f2ee; padding: 0 0.2em; }
+article + article { margin-top: 96px; padding-top: 32px; border-top: 1px solid #dadbd6; }
