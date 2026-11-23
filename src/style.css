@@ -90,7 +90,15 @@ body[data-view="welcome"] > :is(header, main) { display: none !important; }
 #welcome :is(h2, strong, small, .caption, .source) { font-size: inherit; font-weight: var(--weight-strong); }
 .welcome-mark { margin: 0; }
 .tour { padding-top: clamp(56px, 10vw, 120px); }
-.tour-first { padding-top: clamp(48px, 10vh, 96px); }
+.welcome-intro {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - clamp(32px, 6vh, 64px) - 2.5em);
+  max-width: 34rem;
+}
+.welcome-body { display: grid; gap: 1.15em; margin: auto 0; padding: 48px 0; text-wrap: pretty; }
+.welcome-body p { margin: 0; }
+.welcome-more { margin: 0 0 24px; color: var(--muted); }
 .tour-text { max-width: 34rem; margin: 0 0 24px; text-wrap: pretty; }
 .tour-label { color: var(--muted); }
 .tour-who { color: var(--muted); }
