@@ -103,3 +103,19 @@ test("pages without a preview image get a screenshot address", async () => {
     "https://s0.wp.com/mshots/v1/https%3A%2F%2Fexample.org%2Fa%3Fb%3D1?w=1280&h=720");
   assert.match(screenshotUrl("https://example.org/", 2), /&r=2$/);
 });
+
+test("the same page under small differences of address is one link", async () => {
+  const { linkKey, isShortLink } = await import("./links.js");
+  const key = linkKey("https://example.org/work");
+  for (const same of ["http://example.org/work", "https://www.example.org/work/", "HTTPS://EXAMPLE.org/work",
+    "https://example.org/work?utm_source=x&fbclid=1", "https://example.org/work?ref=home", "https://example.org/work#top"]) {
+    assert.equal(linkKey(same), key, same);
+  }
+  assert.notEqual(linkKey("https://example.org/work#/second"), key);
+  assert.notEqual(linkKey("https://example.org/work#!/second"), key);
+  assert.notEqual(linkKey("https://example.org/work?page=2"), key);
+  assert.equal(normalizeUrl("https://example.org/a#/route"), "https://example.org/a#/route");
+  assert.equal(normalizeUrl("https://example.org/a?ref=x#section"), "https://example.org/a");
+  assert.ok(isShortLink("bit.ly/abc"));
+  assert.ok(!isShortLink("https://example.org/"));
+});

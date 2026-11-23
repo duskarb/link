@@ -61,7 +61,7 @@ async function fetchText(start, limit, accept) {
 }
 
 export async function preview(address) {
-  const card = { title: null, cover: null };
+  const card = { title: null, cover: null, url: null };
   const endpoint = oembedUrl(address);
   if (endpoint) {
     try {
@@ -71,6 +71,8 @@ export async function preview(address) {
   if (!card.title || !card.cover) {
     try {
       const res = await fetchText(address, PAGE_BYTES, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1");
+      // Where the address landed after redirects, so a short link can be shared as its page.
+      if (res.url !== address) card.url = res.url;
       if (/html|xml/i.test(res.type) || /^\s*</.test(res.text)) {
         const fromPage = cardFromPage(extractPage(res.text, res.url), res.url);
         card.title ||= fromPage.title;
