@@ -16,6 +16,6 @@ On a new project, apply `supabase/schema.sql`, `supabase/invited-members.sql`, `
 
 A registered member can claim a public profile at `#@handle` with a name and a short bio. Links they share are recorded against them and gathered on the profile. Collections group any link, their own or someone else's, so saving another member's work and bundling a theme are the same action; each has a public page at `#c/<id>`. Profiles, collections and their membership are world-readable; only the owner can edit. In keeping with the site, no counts of views or likes are shown.
 
-Sign up with an email and password, confirm the email if prompted, and log in. Operators can review reports in the Supabase dashboard.
+Sign up with an email, first and last name, a handle, and a password entered twice, and accept the Terms and Privacy Policy (`public/terms.html`, `public/privacy.html`, still drafts). The newsletter opt-in is optional. The database creates the member's profile from these details when the account is created and keeps consent in a private table. Confirm the email if prompted, and log in. Operators can review reports in the Supabase dashboard.
 
 The initial 26 links, titles, and creator credits are from the [Soft Coding Club archive](https://softcodingclub.vercel.app/). The gallery caches screenshots and available site icons.

@@ -379,7 +379,6 @@ form input, textarea {
 }
 textarea { resize: vertical; min-height: 84px; }
 dialog small { float: right; color: var(--muted); }
-#switch { margin-left: 12px; }
 .feedback:not(:empty) { padding: 10px 0; }
 #notice { overflow-wrap: anywhere; }
 
@@ -451,3 +450,36 @@ dialog small { float: right; color: var(--muted); }
 #collect-list { margin-bottom: 24px; }
 #collection .gallery li { display: grid; }
 #collection .gallery li button { justify-self: start; text-decoration: underline; text-underline-offset: .2em; }
+
+/* Sign up: names side by side, a revealable password, and consent. */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.pair[hidden] { display: none; }
+.pair label { margin: 15px 0 0; min-width: 0; }
+#handle-hint { margin-top: -8px; }
+.prefixed, .secret { position: relative; display: block; margin-top: 5px; }
+.prefixed > span {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted);
+}
+.prefixed input { padding-left: 28px; margin-top: 0; }
+.secret input { padding-right: 46px; margin-top: 0; }
+.reveal {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 44px; padding: 0; color: var(--muted);
+}
+.reveal::before {
+  content: ""; display: block; width: 20px; height: 20px; margin: auto; background: currentColor;
+  -webkit-mask: var(--eye) center / contain no-repeat; mask: var(--eye) center / contain no-repeat;
+  --eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}
+.reveal[aria-pressed="true"]::before {
+  --eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M4 20 20 4'/%3E%3C/svg%3E");
+}
+.reveal:hover { color: inherit; }
+form label.check { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; }
+form label.check[hidden] { display: none; }
+.check input { width: 18px; height: 18px; flex: none; margin: .15em 0 0; accent-color: #20211e; }
+.check a { text-decoration: underline; text-underline-offset: .16em; }
+.check abbr { text-decoration: none; color: var(--muted); }
+.wide { width: 100%; margin-top: 8px; padding: 11px 18px; }
+.auth-switch { margin-top: 16px; text-align: center; color: var(--muted); }
+.auth-switch #switch { color: #1c1d19; font-weight: 600; }
+@media (max-width: 380px) { .pair { grid-template-columns: 1fr; } }
