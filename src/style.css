@@ -1,12 +1,12 @@
 @font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/GeistMono-Regular.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Overused Grotesk";
+  src: url("/fonts/OverusedGrotesk-VF.woff2") format("woff2");
+  font-weight: 300 900;
   font-display: swap;
 }
 
 :root {
-  font: 400 14px/1.55 "Geist Mono", ui-monospace, "Pretendard Variable", "Apple SD Gothic Neo", "Noto Sans KR", monospace;
+  font: 400 100%/1.45 "Overused Grotesk", sans-serif;
   color: #1c1d19;
   background: #fff;
   --muted: #666863;
@@ -56,10 +56,10 @@ header { min-height: 64px; border-bottom: 1px solid var(--rule); }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-size: 1rem;
+  gap: 8px;
+  font-size: 1.2rem;
   font-weight: 400;
-  letter-spacing: .28em;
+  letter-spacing: -.02em;
   line-height: 1.35;
 }
 .brand svg { flex: none; }
