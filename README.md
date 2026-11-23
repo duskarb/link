@@ -52,5 +52,5 @@ from link_private.invite_codes c left join link_private.invite_redemptions r usi
 order by c.created_at;
 ```
 
-Add a code with `insert into link_private.invite_codes(code, note, max_uses) values ('LKN-FRIENDS', 'for the studio', 5);`. People without a code can leave an email on the welcome page; read them with `select * from public.invite_requests order by created_at desc;`. Accounts invited from the Supabase dashboard need no code.
+Add a code with `insert into link_private.invite_codes(code, note, max_uses) values ('LKN-FRIENDS', 'for the studio', 5);`. People without a code can leave an email on the welcome page; read them with `select * from public.invite_requests order by created_at desc;`. Accounts invited from the Supabase dashboard need no code. A member who has shared three works receives five codes of their own, listed under Settings → Invitations as links like `/invite/LKN-7Q4M-X2PA`. That address opens an invitation card; messengers show `public/og-invite.png` as its preview.
 

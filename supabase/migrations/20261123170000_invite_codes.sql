@@ -1,10 +1,13 @@
--- Sign-up is by invitation: a new account needs an invite code the owner handed out.
--- Sized for a small circle (about 50 people): plain codes in a private table, no waitlist machinery.
+-- Sign-up is by invitation: a new account needs an invite code.
+-- Sized for a small circle (about 50 people to start): plain codes in a private table, no
+-- waitlist machinery. The owner hands out the first codes; a member who has shared three
+-- works receives five codes of their own.
 begin;
 
 create table link_private.invite_codes (
   code text primary key check (code ~ '^[A-Z0-9-]{4,32}$'),
   note text,                          -- who it was meant for, for the owner's own memory
+  owner_id uuid references auth.users on delete set null,  -- the member who can hand it out
   max_uses int not null default 1 check (max_uses > 0),
   used int not null default 0,
   created_at timestamptz not null default now()
@@ -77,14 +80,54 @@ revoke all on public.invite_requests from public, anon, authenticated;
 grant insert (email, note) on public.invite_requests to anon, authenticated;
 create policy invite_request_insert on public.invite_requests for insert to anon, authenticated with check (true);
 
--- Fifty single-use codes to start, like LKN-7Q4M-X2PA.
+-- A fresh code like LKN-7Q4M-X2PA: no 0/O or 1/I/L to misread.
+create function link_private.new_invite_code() returns text
+language sql volatile set search_path = '' as $$
+  select 'LKN-' || substr(c, 1, 4) || '-' || substr(c, 5, 4)
+  from (select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + floor(random() * 31)::int, 1), '') as c
+        from generate_series(1, 8)) x;
+$$;
+revoke all on function link_private.new_invite_code() from public, anon, authenticated;
+
+-- What an invitation page shows: whether the code still works and who sent it.
+create function public.invite_info(p_code text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('valid', c.used < c.max_uses, 'handle', p.handle, 'name', p.name)
+  from link_private.invite_codes c left join public.profiles p on p.user_id = c.owner_id
+  where c.code = upper(trim(p_code));
+$$;
+revoke all on function public.invite_info(text) from public;
+grant execute on function public.invite_info(text) to anon, authenticated;
+
+-- A member's own invitations. Sharing three works earns five codes, once.
+create function public.my_invites() returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  shared int;
+begin
+  if me is null then return null; end if;
+  select count(*) into shared from public.link_shares where user_id = me;
+  if shared >= 3 and not exists (select 1 from link_private.invite_codes where owner_id = me) then
+    insert into link_private.invite_codes(code, owner_id, note)
+    select link_private.new_invite_code(), me, 'earned by sharing three works'
+    from generate_series(1, 5)
+    on conflict do nothing;
+  end if;
+  return jsonb_build_object(
+    'shared', shared,
+    'needed', 3,
+    'codes', coalesce((
+      select jsonb_agg(jsonb_build_object('code', code, 'used', used >= max_uses) order by created_at, code)
+      from link_private.invite_codes where owner_id = me), '[]'::jsonb));
+end;
+$$;
+revoke all on function public.my_invites() from public;
+grant execute on function public.my_invites() to authenticated;
+
+-- Fifty single-use codes for the owner to hand out first.
 insert into link_private.invite_codes(code)
-select 'LKN-' || substr(c, 1, 4) || '-' || substr(c, 5, 4)
-from (
-  select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + floor(random() * 31)::int, 1), '') as c
-  from generate_series(1, 50) as g(n), generate_series(1, 8) as h(k)
-  group by n
-) codes
+select link_private.new_invite_code() from generate_series(1, 50)
 on conflict do nothing;
 
 commit;

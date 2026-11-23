@@ -134,6 +134,7 @@ function parseRoute() {
   if ((m = path.match(/^\/@(\w+)$/))) return { kind: "profile", handle: m[1].toLowerCase() };
   if ((m = path.match(/^\/c\/([0-9a-f-]{36})$/i))) return { kind: "collection", id: m[1].toLowerCase() };
   if (path === "/settings") return { kind: "settings" };
+  if ((m = path.match(/^\/invite\/([A-Za-z0-9-]{4,32})$/))) return { kind: "invite", code: m[1].toUpperCase() };
   if (path === "/login" || path === "/signup") return { kind: "auth", create: path === "/signup" };
   if (path === "/share") {
     const text = [params.get("url"), params.get("text"), params.get("title")].join(" ");
@@ -1131,6 +1132,11 @@ async function route() {
   // A visitor without an account who opens the home page meets the welcome page;
   // links, people and collections open as usual.
   document.body.dataset.view = where.kind === "home" && !user ? "welcome" : where.kind;
+  if (where.kind === "invite") {
+    stopFeed();
+    await showLink(null);
+    return showInvite(where.code);
+  }
   if (where.kind === "home") {
     showPages("feed");
     await showLink(null);
@@ -1955,6 +1961,73 @@ onSubmit("collect-form", async (f) => {
   drawRelated();
 });
 
+/* An invitation: the card someone opens from an invite link, and the way in from it. */
+let inviteCode = "";
+async function showInvite(code) {
+  inviteCode = code;
+  document.title = "You’re invited to Lakuna";
+  $("invite-code").textContent = code;
+  $("invite-from").textContent = "";
+  $("invite-accept").textContent = user ? "Go to Lakuna →" : "Accept invitation →";
+  $("invite-login").hidden = Boolean(user);
+  $("invite").dataset.state = "open";
+  const { data, error } = await client.rpc("invite_info", { p_code: code });
+  if (inviteCode !== code) return;
+  if (!error && data && data.handle) $("invite-from").textContent = "From " + (data.name || "@" + data.handle);
+  else if (!error && data) $("invite-from").textContent = "A place is kept for you.";
+  if (!error && (!data || !data.valid) && !user) {
+    $("invite").dataset.state = "spent";
+    $("invite-from").textContent = data ? "This invitation has already been used." : "This invitation could not be found.";
+    $("invite-accept").textContent = "Ask for an invite →";
+  }
+}
+$("invite-accept").onclick = () => {
+  if (user || $("invite").dataset.state === "spent") {
+    history.pushState(null, "", "/");
+    route().then(() => {
+      if (!user) { showInviteForm(false); $("request-form").elements.email.focus(); }
+    });
+    return;
+  }
+  openAuth(() => { history.pushState(null, "", "/"); route(); }, true);
+  $("auth-form").elements.invite.value = inviteCode;
+  $("auth-form").elements.email.focus();
+};
+$("invite-login").onclick = () => openAuth(() => { history.pushState(null, "", "/"); route(); });
+
+/* Invitations a member can hand out: five, once three works are shared. */
+async function drawInvites() {
+  const list = $("invites-list");
+  list.replaceChildren();
+  const { data, error } = await client.rpc("my_invites");
+  $("invites-block").hidden = Boolean(error) || !data;
+  if (error || !data) return;
+  const left = Math.max(0, data.needed - data.shared);
+  $("invites-note").textContent = data.codes.length
+    ? "Send a link to someone you would like here. Each one opens once."
+    : "Share " + left + " more " + (left === 1 ? "work" : "works") + " to receive five invitations.";
+  list.replaceChildren(...data.codes.map((c) => {
+    const li = node("li", "");
+    const href = location.origin + "/invite/" + c.code;
+    const link = node("a", c.code, "invite-chip");
+    link.href = "/invite/" + c.code;
+    li.append(link);
+    if (c.used) {
+      li.dataset.used = "";
+      li.append(node("span", "Used", "invite-state"));
+    } else {
+      const copy = node("button", "Copy link", "invite-copy");
+      copy.type = "button";
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; }
+        catch { copy.textContent = href; }
+      };
+      li.append(copy);
+    }
+    return li;
+  }));
+}
+
 /* Settings: profile, account, and logging out at the very bottom. */
 function showSettings() {
   document.title = "Settings · Lakuna";
@@ -1973,6 +2046,7 @@ function showSettings() {
   $("profile-form-title").textContent = profile ? "Profile" : "Set up your profile";
   form.querySelector(".feedback").textContent = "";
   $("account-email").textContent = user.email || "";
+  drawInvites();
 }
 onSubmit("profile-form", async (f) => {
   const row = {
