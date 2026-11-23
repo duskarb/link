@@ -106,10 +106,22 @@ body[data-view="welcome"] > :is(header, main) { display: none !important; }
 .welcome-quiet, .tour-who, .tour-copy p, .welcome-more { color: var(--muted); }
 .welcome-body .welcome-actions { margin-top: .6em; }
 .welcome-more { margin: 0 0 24px; }
-.welcome-actions { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
-.welcome-actions > * { padding: 0; color: var(--muted); }
-.welcome-actions > :hover { color: inherit; }
-:is(#welcome-signup, #welcome-signup-again) { color: #1c1d19 !important; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+/* The way in uses the site's own buttons: a dark pill to join, an outlined one to log in. */
+.welcome-actions > button {
+  min-height: 0;
+  padding: .55em 1.25em;
+  border-radius: 879px;
+  line-height: 1.2;
+}
+:is(#welcome-signup, #welcome-signup-again) { color: #fff; background: #20211e; }
+:is(#welcome-login, #welcome-login-again) { color: #1c1d19; box-shadow: inset 0 0 0 1px #c9cac4; }
+.welcome-actions > a { padding: 0 .4em; color: var(--muted); }
+@media (hover: hover) {
+  :is(#welcome-signup, #welcome-signup-again):hover { background: #42453d; }
+  :is(#welcome-login, #welcome-login-again):hover { box-shadow: inset 0 0 0 1px #1c1d19; }
+  .welcome-actions > a:hover { color: #1c1d19; }
+}
 
 .tour {
   display: grid;
@@ -123,25 +135,37 @@ body[data-view="welcome"] > :is(header, main) { display: none !important; }
 .tour-copy :is(h2, p) { margin: 0; }
 .tour-copy a:hover { color: var(--ink, #1c1d19); }
 .tour-show { min-width: 0; }
-.tour-join { display: block; padding: clamp(56px, 8vw, 96px) 0; }
+.tour-join {
+  display: grid;
+  grid-template-columns: none;
+  justify-items: start;
+  gap: 1.2em;
+  margin: clamp(24px, 4vw, 48px) 0 clamp(56px, 8vw, 96px);
+  padding: clamp(32px, 5vw, 64px);
+  border: 0;
+  border-radius: 16px;
+  background: var(--mat);
+}
 
 /* A share field, drawn still: the newest address on the site, waiting to be shared. */
 .tour-field {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 20px;
+  padding: 10px 10px 10px 22px;
   border: 1px solid var(--rule);
+  border-radius: 879px;
   background: #fff;
+  box-shadow: 0 1px 2px rgb(28 29 25 / .04), 0 8px 24px rgb(28 29 25 / .06);
 }
 .tour-field-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tour-field-go { color: var(--muted); }
+.tour-field-go { flex: none; padding: .45em 1.1em; border-radius: 879px; color: #fff; background: #20211e; }
 
 .tour-cards { margin: 0; padding: 0; list-style: none; }
 .tour-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(16px, 2vw, 28px); }
 .tour-card { display: grid; gap: 2px; }
 .tour-card:hover { text-decoration: none; }
-.tour-card .cover { margin-bottom: 8px; }
+.tour-card .cover { margin-bottom: 8px; border-radius: 8px; overflow: hidden; }
 .tour-card > span:not(.cover) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tour-card:hover > span:nth-child(2) { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 
@@ -153,9 +177,10 @@ body[data-view="welcome"] > :is(header, main) { display: none !important; }
 .tour-collection { display: grid; gap: 2px; }
 .tour-collection:hover { text-decoration: none; }
 .tour-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 8px; }
+.tour-strip { border-radius: 8px; overflow: hidden; }
 .tour-strip .cover { aspect-ratio: 1; padding: 0; background: var(--mat); }
 
-.tour-record { display: grid; gap: .3em; padding: 24px; background: var(--mat); overflow-wrap: anywhere; }
+.tour-record { display: grid; gap: .3em; padding: 24px; border-radius: 12px; background: var(--mat); overflow-wrap: anywhere; }
 .tour-record:hover { text-decoration: none; background: var(--rule); }
 
 .welcome-foot { display: flex; gap: 22px; padding: 18px 0 32px; border-top: 1px solid var(--rule); color: var(--muted); }
