@@ -961,3 +961,23 @@ body.immersive .fab { display: none !important; }
   .feed-frame.cover { aspect-ratio: auto; height: 62svh; max-height: none; border-left: 0; border-right: 0; }
   .feed-foot { padding: 0 var(--gutter); }
 }
+
+/* The link page fits one screen: the page itself does not scroll. The work scrolls inside its
+   frame, and the conversation and Related scroll inside the panel. */
+body[data-view="link"] { padding-bottom: 0; overflow: hidden; height: 100svh; }
+body[data-view="link"] main { margin-bottom: 0; padding-bottom: 0; }
+@media (min-width: 801px) {
+  body[data-view="link"] #viewer { height: calc(100svh - 49px - 12px - 37px - 14px); }
+  body[data-view="link"] .side { max-height: calc(100svh - 49px - 12px - 14px); }
+}
+@media (max-width: 800px) {
+  body[data-view="link"] #viewer { height: 56svh; min-height: 0; margin-bottom: 0; }
+  body[data-view="link"] #viewer[data-kind="video"] { height: auto; aspect-ratio: 16 / 9; }
+  body[data-view="link"] .side {
+    height: calc(100svh - 49px - 37px - 56svh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 80px;
+  }
+  body[data-view="link"] .work:has(#viewer[data-kind="video"]) + .side { height: calc(100svh - 49px - 37px - 56.25vw); }
+}

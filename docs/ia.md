@@ -76,6 +76,8 @@ Path state lives in the URL, e.g. `/l/<id>?in=c/<id>`, `?in=@handle`, `?in=see/r
 - The row of next links under the frame is removed; next lives in one "Next <title> →" line under the panel icons, the ← → keys, and the Related tab. Going back is the browser's own back.
 - Record state (frame refused or gone): the frame area shows the title, address and last picture. Open-original is still only the URL in the bar.
 
+The link page fits one screen on desktop and phones: the page itself does not scroll. The work scrolls inside its frame, and the conversation and Related scroll inside the panel.
+
 ## Mobile
 
 ![mobile](ia/ia-mobile.png)
