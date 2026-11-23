@@ -34,6 +34,17 @@
       "destination": "/api/l?kind=profile&id=:handle"
     },
     {
+      "source": "/invite/:code",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|crawler|spider|facebookexternalhit|kakaotalk|Slack|Twitter|Discord|Telegram|WhatsApp|LinkedIn|Embedly|Yeti|Daum|Applebot|Google|Pinterest|Iframely|SkypeUriPreview|Line/|Mastodon).*"
+        }
+      ],
+      "destination": "/api/l?kind=invite&id=:code"
+    },
+    {
       "source": "/((?!api/|assets/|fonts/|archive/).*)",
       "destination": "/index.html"
     }

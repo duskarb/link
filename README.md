@@ -41,3 +41,16 @@ Apply `supabase/migrations/20261123120000_similar_works.sql`, then deploy the fu
 Collections connect works too. `public.recommend_links(link_id, limit)` (migration `20261123130000_recommendations.sql`) returns one ranked list that blends two signals. The first is works that people saved in the same collections: each person counts once, and the count is normalised by how widely each work is collected, so widely collected works are not pushed everywhere. The second is the machine similarity above. The collection signal gains weight as more people collect the work (collectors ÷ (collectors + 3)), so machine similarity fills the gaps early on and saved connections take over as they accumulate. In the browser, `recommendations(client, linkId, columns, limit)` in `src/similar.js` calls it and returns the link rows with their reasons. The detail page shows the result as Related works.
 
 Run the tests with `node --test src/*.test.js`.
+
+## Invitations
+
+Sign-up is by invitation. Apply `supabase/migrations/20261123170000_invite_codes.sql`: it creates fifty single-use codes (like `LKN-7Q4M-X2PA`) in `link_private.invite_codes`, and from then on a new account needs one. Until it is applied, sign-up stays open. List the codes and who used them in the SQL editor:
+
+```sql
+select c.code, c.note, c.used, c.max_uses, r.user_id
+from link_private.invite_codes c left join link_private.invite_redemptions r using (code)
+order by c.created_at;
+```
+
+Add a code with `insert into link_private.invite_codes(code, note, max_uses) values ('LKN-FRIENDS', 'for the studio', 5);`. People without a code can leave an email on the welcome page; read them with `select * from public.invite_requests order by created_at desc;`. Accounts invited from the Supabase dashboard need no code. A member who has shared three works receives five codes of their own, listed under Settings → Invitations as links like `/invite/LKN-7Q4M-X2PA`. That address opens an invitation card; messengers show `public/og-invite.png` as its preview.
+

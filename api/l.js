@@ -86,10 +86,26 @@ export function profilePage(p, origin) {
   });
 }
 
+// An invitation (/invite/<code>) previews as the same card for everyone: no database read,
+// so a code never shows up anywhere but in the link itself.
+export function invitePage(code, origin) {
+  return previewPage({
+    page: origin + "/invite/" + code,
+    go: origin + "/invite/" + code,
+    title: "You’re invited to Lakuna",
+    description: "A place to share and keep things made for the web, gathered by their links.",
+    image: origin + "/og-invite.png",
+    alt: "You’re invited to Lakuna",
+    type: "website",
+  });
+}
+const INVITE = /^[a-z0-9-]{4,32}$/;
+
 const PAGES = {
   link: { read: readLink, page: linkPage, valid: (id) => UUID.test(id), hash: (id) => id },
   collection: { read: readCollection, page: collectionPage, valid: (id) => UUID.test(id), hash: (id) => "c/" + id },
   profile: { read: readProfile, page: profilePage, valid: (id) => HANDLE.test(id), hash: (id) => "@" + id },
+  invite: { read: async (id) => id.toUpperCase(), page: invitePage, valid: (id) => INVITE.test(id), hash: (id) => "invite/" + id.toUpperCase() },
 };
 
 export async function GET(request) {

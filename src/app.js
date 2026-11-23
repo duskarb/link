@@ -134,6 +134,7 @@ function parseRoute() {
   if ((m = path.match(/^\/@(\w+)$/))) return { kind: "profile", handle: m[1].toLowerCase() };
   if ((m = path.match(/^\/c\/([0-9a-f-]{36})$/i))) return { kind: "collection", id: m[1].toLowerCase() };
   if (path === "/settings") return { kind: "settings" };
+  if ((m = path.match(/^\/invite\/([A-Za-z0-9-]{4,32})$/))) return { kind: "invite", code: m[1].toUpperCase() };
   if (path === "/login" || path === "/signup") return { kind: "auth", create: path === "/signup" };
   if (path === "/share") {
     const text = [params.get("url"), params.get("text"), params.get("title")].join(" ");
@@ -211,10 +212,46 @@ document.querySelectorAll(".reveal").forEach((button) => {
     button.setAttribute("aria-label", show ? "Hide password" : "Show password");
   };
 });
-$("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
-$("welcome-signup-again").onclick = () => openAuth(null, true);
 $("welcome-login-again").onclick = () => openAuth();
+$("welcome-signup-again").onclick = () => {
+  showInviteForm(true);
+  scrollTo({ top: 0, behavior: "smooth" });
+  $("invite-form").elements.code.focus({ preventScroll: true });
+};
+// The way in: a code opens sign-up with the code filled in; without one, leave an address.
+function showInviteForm(withCode) {
+  $("invite-form").hidden = !withCode;
+  $("request-form").hidden = withCode;
+  $("invite-switch").textContent = withCode ? "No invite yet? Ask for one" : "Have a code? Enter it";
+  $("invite-feedback").textContent = "";
+}
+$("invite-switch").onclick = () => {
+  showInviteForm($("invite-form").hidden);
+  ($("invite-form").hidden ? $("request-form") : $("invite-form")).querySelector("input").focus();
+};
+$("invite-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = $("invite-form").elements.code.value.trim().toUpperCase();
+  const { data: ok, error } = await client.rpc("invite_valid", { p_code: code });
+  if (!error && !ok) {
+    $("invite-feedback").textContent = "That code is not valid or has already been used.";
+    return;
+  }
+  $("invite-feedback").textContent = "";
+  openAuth(null, true);
+  $("auth-form").elements.invite.value = code;
+  $("auth-form").elements.email.focus();
+});
+$("request-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("request-form").elements.email.value.trim();
+  const { error } = await client.from("invite_requests").insert({ email });
+  $("invite-feedback").textContent = error
+    ? "That did not go through. Try again in a little while."
+    : "Thank you. We will write when there is room.";
+  if (!error) $("request-form").reset();
+});
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
     password = String(form.get("password"));
@@ -224,25 +261,38 @@ async function signUp(form) {
   const handle = normalizeHandle(form.get("handle"));
   if (password !== String(form.get("confirm"))) throw Error("The passwords do not match.");
   if (!form.get("terms")) throw Error("Accept the Terms and Privacy Policy to continue.");
+  const invite = String(form.get("invite") || "").trim().toUpperCase();
+  if (!invite) throw Error("Lakuna is invite-only for now. Enter your invite code.");
+  // Before the invite migration is applied there is no check to call; the database still decides.
+  const { data: inviteOk, error: inviteError } = await client.rpc("invite_valid", { p_code: invite });
+  if (!inviteError && !inviteOk) throw Error("That invite code is not valid or has already been used.");
   const available = await checked(client.rpc("handle_available", { p_handle: handle }));
   if (!available) throw Error("@" + handle + " is taken. Try another handle.");
   // The database turns this into a profile when the account is created.
-  const result = await checked(
-    client.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: location.origin,
-        data: {
-          first_name: first,
-          last_name: last,
-          handle,
-          terms_accepted: true,
-          newsletter: Boolean(form.get("newsletter")),
+  let result;
+  try {
+    result = await checked(
+      client.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: location.origin,
+          data: {
+            first_name: first,
+            last_name: last,
+            handle,
+            invite,
+            terms_accepted: true,
+            newsletter: Boolean(form.get("newsletter")),
+          },
         },
-      },
-    }),
-  );
+      }),
+    );
+  } catch (e) {
+    // The database refuses an account without a working invite; Auth reports it generically.
+    if (/database error/i.test(e.message || "")) throw Error("That invite code is not valid or has already been used.");
+    throw e;
+  }
   return result.session;
 }
 onSubmit("auth-form", async (form) => {
@@ -704,6 +754,13 @@ async function drawTour() {
   if (user || tourDrawn || !links.length) return;
   tourDrawn = true;
   const newest = recentOrder();
+  // A strip of still covers closes the first screen: the newest works that have a picture.
+  $("welcome-strip").replaceChildren(...newest.filter((l) => viewMode(l) !== "gone").slice(0, 5).map((l) => {
+    const li = node("li", ""), cover = node("span", "", "cover");
+    coverImage(cover, l);
+    li.append(cover);
+    return li;
+  }));
   if (newest[0]) $("tour-field-url").textContent = newest[0].url;
   $("tour-links").replaceChildren(...newest.slice(0, 6).map(tourCard));
   $("tour-lately").hidden = !newest.length;
@@ -1075,6 +1132,11 @@ async function route() {
   // A visitor without an account who opens the home page meets the welcome page;
   // links, people and collections open as usual.
   document.body.dataset.view = where.kind === "home" && !user ? "welcome" : where.kind;
+  if (where.kind === "invite") {
+    stopFeed();
+    await showLink(null);
+    return showInvite(where.code);
+  }
   if (where.kind === "home") {
     showPages("feed");
     await showLink(null);
@@ -1899,6 +1961,73 @@ onSubmit("collect-form", async (f) => {
   drawRelated();
 });
 
+/* An invitation: the card someone opens from an invite link, and the way in from it. */
+let inviteCode = "";
+async function showInvite(code) {
+  inviteCode = code;
+  document.title = "You’re invited to Lakuna";
+  $("invite-code").textContent = code;
+  $("invite-from").textContent = "";
+  $("invite-accept").textContent = user ? "Go to Lakuna →" : "Accept invitation →";
+  $("invite-login").hidden = Boolean(user);
+  $("invite").dataset.state = "open";
+  const { data, error } = await client.rpc("invite_info", { p_code: code });
+  if (inviteCode !== code) return;
+  if (!error && data && data.handle) $("invite-from").textContent = "From " + (data.name || "@" + data.handle);
+  else if (!error && data) $("invite-from").textContent = "A place is kept for you.";
+  if (!error && (!data || !data.valid) && !user) {
+    $("invite").dataset.state = "spent";
+    $("invite-from").textContent = data ? "This invitation has already been used." : "This invitation could not be found.";
+    $("invite-accept").textContent = "Ask for an invite →";
+  }
+}
+$("invite-accept").onclick = () => {
+  if (user || $("invite").dataset.state === "spent") {
+    history.pushState(null, "", "/");
+    route().then(() => {
+      if (!user) { showInviteForm(false); $("request-form").elements.email.focus(); }
+    });
+    return;
+  }
+  openAuth(() => { history.pushState(null, "", "/"); route(); }, true);
+  $("auth-form").elements.invite.value = inviteCode;
+  $("auth-form").elements.email.focus();
+};
+$("invite-login").onclick = () => openAuth(() => { history.pushState(null, "", "/"); route(); });
+
+/* Invitations a member can hand out: five, once three works are shared. */
+async function drawInvites() {
+  const list = $("invites-list");
+  list.replaceChildren();
+  const { data, error } = await client.rpc("my_invites");
+  $("invites-block").hidden = Boolean(error) || !data;
+  if (error || !data) return;
+  const left = Math.max(0, data.needed - data.shared);
+  $("invites-note").textContent = data.codes.length
+    ? "Send a link to someone you would like here. Each one opens once."
+    : "Share " + left + " more " + (left === 1 ? "work" : "works") + " to receive five invitations.";
+  list.replaceChildren(...data.codes.map((c) => {
+    const li = node("li", "");
+    const href = location.origin + "/invite/" + c.code;
+    const link = node("a", c.code, "invite-chip");
+    link.href = "/invite/" + c.code;
+    li.append(link);
+    if (c.used) {
+      li.dataset.used = "";
+      li.append(node("span", "Used", "invite-state"));
+    } else {
+      const copy = node("button", "Copy link", "invite-copy");
+      copy.type = "button";
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; }
+        catch { copy.textContent = href; }
+      };
+      li.append(copy);
+    }
+    return li;
+  }));
+}
+
 /* Settings: profile, account, and logging out at the very bottom. */
 function showSettings() {
   document.title = "Settings · Lakuna";
@@ -1917,6 +2046,7 @@ function showSettings() {
   $("profile-form-title").textContent = profile ? "Profile" : "Set up your profile";
   form.querySelector(".feedback").textContent = "";
   $("account-email").textContent = user.email || "";
+  drawInvites();
 }
 onSubmit("profile-form", async (f) => {
   const row = {
