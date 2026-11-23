@@ -131,8 +131,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   object-fit: cover;
   object-position: top center;
 }
-/* The work fills the frame; a hairline outlines covers that have only a title or a page. */
-.cover:not(:has(img.shot)):not([data-kind="video"]) { box-shadow: inset 0 0 0 1px var(--rule); }
+/* The work fills the frame; a hairline drawn above it keeps white sites from melting into the page. */
+.cover:not([data-kind="video"])::after, #viewer:not([data-kind="video"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-shadow: inset 0 0 0 1px rgb(28 29 25 / .12);
+  pointer-events: none;
+}
 .cover > img.thumb, .cover > iframe {
   position: absolute;
   inset: 0;
