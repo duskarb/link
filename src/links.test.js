@@ -133,6 +133,10 @@ test("a page's framing comes from its headers", async () => {
   const h = (o) => new Headers(o);
   assert.equal(frameStatus(h({ "x-frame-options": "SAMEORIGIN" })), "blocked");
   assert.equal(frameStatus(h({ "x-frame-options": "DENY" })), "blocked");
+  const twice = new Headers();
+  twice.append("x-frame-options", "SAMEORIGIN");
+  twice.append("x-frame-options", "SAMEORIGIN");
+  assert.equal(frameStatus(twice), "blocked");
   assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors 'self'" })), "blocked");
   assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors *" })), "open");
   assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors https://lakuna.app" })), "open");

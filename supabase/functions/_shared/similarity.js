@@ -23,6 +23,8 @@ function attributes(tag) {
 
 const clean = (text, max) => decodeEntities(text).replace(/\s+/g, " ").trim().slice(0, max);
 
+const LAST_WINS = new Set(["og:title", "twitter:title", "og:description", "twitter:description", "description", "og:site_name"]);
+
 /** Read what a page says about itself and which scripts it runs. */
 export function extractPage(html, pageUrl) {
   html = html.slice(0, 2_000_000);
@@ -30,7 +32,10 @@ export function extractPage(html, pageUrl) {
   for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
     const a = attributes(m[0].slice(5));
     const key = (a.property || a.name || "").toLowerCase();
-    if (key && a.content && !(key in meta)) meta[key] = a.content;
+    if (!key || !a.content) continue;
+    // Words about the page take the last value: a site template often writes its own defaults
+    // first and the page's real title after them. Images keep the first, the page's main one.
+    if (!(key in meta) || LAST_WINS.has(key)) meta[key] = a.content;
   }
   const scripts = [];
   const inline = [];

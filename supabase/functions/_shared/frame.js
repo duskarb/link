@@ -7,8 +7,10 @@ const HOME = /^https?:\/\/(?:[\w-]+\.)*lakuna\.app$/i;
 /** 'blocked' when X-Frame-Options or CSP frame-ancestors refuses other sites, else 'open'. */
 export function frameStatus(headers) {
   const get = (name) => (typeof headers.get === "function" ? headers.get(name) : headers[name]) || "";
-  const xfo = get("x-frame-options").trim().toLowerCase();
-  if (xfo === "deny" || xfo === "sameorigin" || xfo.startsWith("allow-from")) return "blocked";
+  // A header sent twice arrives joined with commas ("SAMEORIGIN, SAMEORIGIN"); browsers refuse
+  // if any of the values does.
+  const xfo = get("x-frame-options").toLowerCase().split(",").map((v) => v.trim());
+  if (xfo.some((v) => v === "deny" || v === "sameorigin" || v.startsWith("allow-from"))) return "blocked";
   for (const policy of get("content-security-policy").split(",")) {
     const directive = policy.split(";").map((d) => d.trim())
       .find((d) => /^frame-ancestors(\s|$)/i.test(d));
