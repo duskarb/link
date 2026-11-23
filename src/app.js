@@ -896,8 +896,9 @@ function hoverLive(a, cover, link) {
   };
   a.addEventListener("pointerenter", (event) => {
     if (event.pointerType !== "mouse" || quietMotion.matches) return;
-    timer = setTimeout(() => {
-      if (viewMode(link) !== "live") return;
+    timer = setTimeout(async () => {
+      // A site that refuses frames would only show the browser's refusal inside the card.
+      if (viewMode(link) !== "live" || (await checkFrame(link)) === "blocked" || !a.matches(":hover")) return;
       if (liveCard && liveCard !== stop) liveCard();
       liveCard = stop;
       const frame = document.createElement("iframe");
@@ -1360,9 +1361,16 @@ function drawStill(link) {
   $("viewer").dataset.mode = "still";
   $("still-open").href = link.url;
   $("still").hidden = false;
+  // If the site turns out to refuse frames, Run here would only show the browser's refusal.
+  checkFrame(link).then((frame) => {
+    if (frame === "blocked" && selected?.id === link.id && !document.body.classList.contains("immersive")) showRefusal(link);
+  });
 }
-function runHere(link) {
+async function runHere(link) {
   $("still").hidden = true;
+  const frame = await checkFrame(link);
+  if (selected?.id !== link.id) return;
+  if (frame === "blocked") return showRefusal(link);
   if (stillScreen.matches) setImmersive(true);
   openLive(link);
 }
@@ -1379,7 +1387,7 @@ stillScreen.addEventListener("change", () => {
     drawStill(selected);
   } else {
     $("still").hidden = true;
-    openLive(selected);
+    openChecked(selected);
   }
 });
 function setImmersive(on) {
@@ -1466,6 +1474,38 @@ function drawRecord(link, mode) {
     $("record").append(b);
   }
 }
+/* Before running a site the analyser has not recorded, ask /api/frame whether it lets other
+   sites show it. A refusal (X-Frame-Options or CSP frame-ancestors) shows as a record; an
+   answer that does not come in time lets the site run, as before. One question per address. */
+const frameChecks = new Map();
+function checkFrame(link) {
+  const known = features.get(link.id)?.frame;
+  if (known) return Promise.resolve(known);
+  if (!frameChecks.has(link.url)) {
+    frameChecks.set(link.url, fetch("/api/frame?url=" + encodeURIComponent(link.url), { signal: AbortSignal.timeout(4000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.frame || null, () => null));
+  }
+  return frameChecks.get(link.url).then((frame) => {
+    if (frame) features.set(link.id, { ...(features.get(link.id) || {}), frame });
+    return frame;
+  });
+}
+function showRefusal(link) {
+  stopLive();
+  $("still").hidden = true;
+  $("viewer").dataset.mode = "blocked";
+  $("record").hidden = false;
+  drawRecord(link, "blocked");
+}
+// Desktop: run the site once it is known not to refuse.
+function openChecked(link) {
+  checkFrame(link).then((frame) => {
+    if (selected?.id !== link.id) return;
+    if (frame === "blocked") showRefusal(link);
+    else openLive(link);
+  });
+}
 function openLive(link) {
   const frame = $("frame");
   $("record").hidden = true;
@@ -1532,7 +1572,7 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
       player.src = embed.src;
     } else if (mode === "live") {
       if (stillScreen.matches) drawStill(link);
-      else openLive(link);
+      else openChecked(link);
     }
     else if (link) drawRecord(link, mode);
     relatedLinks = [];

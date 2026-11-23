@@ -75,9 +75,9 @@ test("a member without a written name is shown by their handle", () => {
 test("Instagram posts and reels open through the official embed", async () => {
   const { knownToRefuseFrames } = await import("./links.js");
   assert.equal(embedFor("https://www.instagram.com/p/C1a2b3c4d5/?igsh=x").src,
-    "https://www.instagram.com/p/C1a2b3c4d5/embed/");
+    "https://www.instagram.com/p/C1a2b3c4d5/embed/captioned/");
   assert.equal(embedFor("https://instagram.com/reel/C9z8y7x6w5/").src,
-    "https://www.instagram.com/reel/C9z8y7x6w5/embed/");
+    "https://www.instagram.com/reel/C9z8y7x6w5/embed/captioned/");
   assert.equal(embedFor("https://www.instagram.com/someone/"), null);
   assert.equal(knownToRefuseFrames("https://www.instagram.com/someone/"), true);
   assert.equal(knownToRefuseFrames("https://www.instagram.com/p/C1a2b3c4d5/"), false);
@@ -126,4 +126,15 @@ test("the first screenshot service renders the page with its scripts", async () 
   assert.equal(shot.origin, "https://api.microlink.io");
   assert.equal(shot.searchParams.get("url"), "https://fgma-sage.vercel.app/");
   assert.equal(shot.searchParams.get("embed"), "screenshot.url");
+});
+
+test("a page's framing comes from its headers", async () => {
+  const { frameStatus } = await import("../supabase/functions/_shared/frame.js");
+  const h = (o) => new Headers(o);
+  assert.equal(frameStatus(h({ "x-frame-options": "SAMEORIGIN" })), "blocked");
+  assert.equal(frameStatus(h({ "x-frame-options": "DENY" })), "blocked");
+  assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors 'self'" })), "blocked");
+  assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors *" })), "open");
+  assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors https://lakuna.app" })), "open");
+  assert.equal(frameStatus(h({})), "open");
 });

@@ -785,6 +785,10 @@ body.panel-closed .side { display: none; }
 /* The width is set outright: with only a minimum height, a wide ratio would push the frame past the page. */
 #viewer.embedded { min-height: 176px; }
 #viewer[data-kind="video"], #viewer[data-kind="video"] iframe { background: var(--night); }
+/* Instagram draws its embed for a narrow column, as in a feed; stretched across the stage it
+   comes apart. It gets that column, centred on the mat, and scrolls inside it. */
+#viewer[data-kind="post"] { background: var(--mat); }
+#viewer[data-kind="post"] #player { left: 50%; width: min(100%, 440px); transform: translateX(-50%); background: var(--paper); }
 #poster {
   position: absolute;
   inset: 0;
