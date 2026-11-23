@@ -59,13 +59,9 @@ header, nav, .line {
   gap: 16px;
 }
 header { min-height: 64px; border-bottom: 1px solid var(--rule); }
-/* The wordmark is spaced out letter by letter: [ l a k u n a ] */
-.wordmark {
-  font-weight: 400;
-  letter-spacing: .42em;
-  margin-right: -.42em;
-  white-space: nowrap;
-}
+/* The wordmark [ l a k u n a ] is a drawn logo, sized by the text around it. */
+.wordmark { display: flex; line-height: 1; }
+.wordmark .logo { display: block; height: 1.25em; width: auto; }
 .brand {
   display: inline-flex;
   align-items: center;

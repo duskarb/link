@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
   <style>
-    path { stroke: #1c1d19 }
-    rect { fill: #1c1d19 }
-    @media (prefers-color-scheme: dark) { path { stroke: #fafaf8 } rect { fill: #fafaf8 } }
+    path { fill: #1c1d19 }
+    @media (prefers-color-scheme: dark) { path { fill: #fafaf8 } }
   </style>
-  <path d="M11 5H5v20h6M21 8h6v20h-6" fill="none" stroke-width="2.6"/>
-  <rect x="14.7" y="12" width="2.6" height="10"/>
+  <path d="M60.0 60.0h140.0v880.0h-140.0zM60.0 60.0h240.0v140.0h-240.0zM60.0 800.0h240.0v140.0h-240.0zM800.0 60.0h140.0v880.0h-140.0zM700.0 60.0h240.0v140.0h-240.0zM700.0 800.0h240.0v140.0h-240.0z"/>
 </svg>
