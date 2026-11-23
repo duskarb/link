@@ -67,4 +67,8 @@ test("the reason line names shared techniques first, then words", () => {
     "three.js, WebGL · “swarm”");
   assert.equal(reasonText({ tech: [], terms: [], site: true }), "Same site");
   assert.equal(reasonText({}), "");
+  assert.equal(reasonText({ together: 1, collection: { id: "c", title: "Swarms" }, terms: ["swarm"] }),
+    "Saved together in “Swarms” · “swarm”");
+  assert.equal(reasonText({ together: 3, tech: ["p5.js"] }),
+    "Saved together in 3 people’s collections · p5.js");
 });

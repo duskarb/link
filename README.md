@@ -20,12 +20,14 @@ Sign up with an email, first and last name, a handle, and a password entered twi
 
 The initial 26 links, titles, and creator credits are from the [Soft Coding Club archive](https://softcodingclub.vercel.app/). The gallery caches screenshots and available site icons.
 
-## Similar works
+## Related works
 
 Each detail page lists up to six works that resemble it in content, with the reason shown under each card: shared techniques (three.js, p5.js, WebGL, shaders, sound, camera input and so on), shared words from the page, or the same site. Works are never ranked by views, likes or other activity.
 
 The `analyze-links` Supabase Edge Function reads each shared page once. It records the page's words and description, and it detects techniques in its markup, inline code, script URLs and up to four of its script bundles. It then stores each work's twelve closest works in `link_similar`. Pages that cannot be read still relate through their title and URL. No paid API or key is needed.
 
 Apply `supabase/migrations/20261123120000_similar_works.sql`, then deploy the function with `supabase functions deploy analyze-links --no-verify-jwt`. The detail page calls it the first time someone opens a work that has not been read yet. Each call also reads up to six other links that are waiting, so links added from comments are covered too. To read every existing link and recompute all relations at once, set the `ANALYZE_REBUILD_SECRET` function secret and send `POST` with `{"rebuild": true}` and the `x-rebuild-secret` header. Repeat until the response lists no analysed links.
+
+Collections connect works too. `public.recommend_links(link_id, limit)` (migration `20261123130000_recommendations.sql`) returns one ranked list that blends two signals. The first is works that people saved in the same collections: each person counts once, and the count is normalised by how widely each work is collected, so widely collected works are not pushed everywhere. The second is the machine similarity above. The collection signal gains weight as more people collect the work (collectors ÷ (collectors + 3)), so machine similarity fills the gaps early on and saved connections take over as they accumulate. In the browser, `recommendations(client, linkId, columns, limit)` in `src/similar.js` calls it and returns the link rows with their reasons. The detail page shows the result as Related works.
 
 Run the tests with `node --test src/*.test.js`.
