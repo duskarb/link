@@ -1,6 +1,6 @@
 # Lakuna
 
-An English-language index of URLs and their conversations. Visitors can browse links, open previews, and read comments. Registered users can share links, add comments, and edit or delete their own comments. Sharing an existing URL opens its conversation. A title and an opening comment are optional.
+An English-language index of URLs and their conversations. Visitors can browse links, open previews, and read comments. Registered users can share links, add comments, and edit or delete their own comments. Sharing an existing URL opens its conversation. Sharing asks only for the URL and an optional opening comment: the `analyze-links` function reads the page right away and fills the title and cover from its Open Graph or Twitter tags, its `<title>`, or oEmbed for YouTube and Vimeo. It replaces only the host-name placeholder title and an empty cover.
 
 ## Run
 

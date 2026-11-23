@@ -10,22 +10,20 @@ export function reasonText(reasons = {}) {
   return parts.slice(0, 2).join(" · ");
 }
 
-const requested = new Set();
+const requested = new Map();
 
 /**
- * Ask the analyser to read this work (and a few others still waiting) once per visit.
- * It is a no-op when the function is not deployed.
+ * Ask the analyser to read these works (and a few others still waiting) once per visit.
+ * A repeat request for the same work waits on the first one. It resolves false when the
+ * function is not deployed.
  */
-export async function requestAnalysis(client, ids) {
-  const fresh = ids.filter((id) => !requested.has(id));
-  if (!fresh.length) return false;
-  fresh.forEach((id) => requested.add(id));
-  try {
-    const { error } = await client.functions.invoke("analyze-links", { body: { ids: fresh } });
-    return !error;
-  } catch {
-    return false;
+export function requestAnalysis(client, ids) {
+  const key = [...ids].sort().join(",");
+  if (!requested.has(key)) {
+    requested.set(key, client.functions.invoke("analyze-links", { body: { ids } })
+      .then(({ error }) => !error, () => false));
   }
+  return requested.get(key);
 }
 
 export async function similarWorks(client, linkId, columns, limit = 6) {
