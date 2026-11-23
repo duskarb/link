@@ -118,7 +118,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   place-items: center;
   aspect-ratio: 1.8;
   padding: 7%;
-  background: var(--mat);
   overflow: hidden;
   letter-spacing: -.01em;
   line-height: 1.1;
@@ -126,11 +125,20 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 }
 .cover img.shot {
   position: absolute;
-  inset: 6%;
-  width: 88%;
-  height: 88%;
-  object-fit: contain;
-  background: var(--mat);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+/* The work fills the frame; a hairline drawn above it keeps white sites from melting into the page. */
+.cover:not([data-kind="video"])::after, #viewer:not([data-kind="video"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-shadow: inset 0 0 0 1px rgb(28 29 25 / .12);
+  pointer-events: none;
 }
 .cover > img.thumb, .cover > iframe {
   position: absolute;
@@ -154,9 +162,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .cover > img { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
 .item:hover .cover > img.thumb { transform: scale(1.02); }
 
-/* Files: a page on the mat, filled by the file's own thumbnail when one is public. */
+/* Files fill the card as a page, or with the file's own thumbnail when it is public. */
 .cover { --tint: #5f6368; }
-.cover[data-kind]:not([data-kind="video"]) { place-items: end center; padding: 9% 0 0; }
+.cover[data-kind]:not([data-kind="video"]) { place-items: stretch; padding: 0; }
 .cover[data-kind="document"] { --tint: #3b78e7; }
 .cover[data-kind="sheet"] { --tint: #188038; }
 .cover[data-kind="slides"] { --tint: #e8a400; }
@@ -168,21 +176,13 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   position: relative;
   display: grid;
   align-content: start;
-  width: 58%;
-  height: 100%;
-  padding: 11% 9% 0;
+  padding: calc(1.6em + 20px) 7% 0;
   overflow: hidden;
   background: #fff;
   border-top: 3px solid var(--tint);
-  box-shadow: 0 1px 2px rgb(28 29 25 / .08), 0 10px 30px -12px rgb(28 29 25 / .25);
   text-align: left;
   font-weight: 600;
-  transition: transform .4s cubic-bezier(.2, .7, .2, 1);
 }
-.cover[data-kind="sheet"] .paper, .cover[data-kind="design"] .paper,
-.cover[data-kind="code"] .paper, .cover[data-kind="file"] .paper { width: 78%; }
-.cover[data-kind="slides"] { place-items: center; padding: 0; }
-.cover[data-kind="slides"] .paper { width: 72%; height: auto; aspect-ratio: 16 / 9; border-top: 0; border-bottom: 3px solid var(--tint); }
 .paper-title {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -197,8 +197,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   object-fit: cover;
   object-position: top;
   background: #fff;
+  transition: transform .5s cubic-bezier(.2, .7, .2, 1);
 }
-.item:hover .paper { transform: translateY(-4px); }
+.item:hover .paper img { transform: scale(1.02); }
 .kind {
   position: absolute;
   z-index: 2;
@@ -289,15 +290,14 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   display: grid;
   aspect-ratio: var(--ratio, 1.55);
   overflow: hidden;
-  background: var(--mat);
 }
 #poster {
   width: 100%;
   height: 100%;
   position: absolute;
   inset: 0;
-  padding: 4%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: top center;
   transition: transform .6s cubic-bezier(.2, .7, .2, 1), filter .4s ease;
 }
 #viewer.embedded { min-height: 200px; max-height: 86vh; }
@@ -335,7 +335,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .run { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .run, #poster, .cover > img, .paper { transition: none; }
+  .run, #poster, .cover > img, .paper img { transition: none; }
 }
 .live-bar {
   display: flex;
