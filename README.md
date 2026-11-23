@@ -19,3 +19,13 @@ A registered member can claim a public profile at `#@handle` with a name and a s
 Sign up with an email, first and last name, a handle, and a password entered twice, and accept the Terms and Privacy Policy (`public/terms.html`, `public/privacy.html`, still drafts). The newsletter opt-in is optional. The database creates the member's profile from these details when the account is created and keeps consent in a private table. Confirm the email if prompted, and log in. Operators can review reports in the Supabase dashboard.
 
 The initial 26 links, titles, and creator credits are from the [Soft Coding Club archive](https://softcodingclub.vercel.app/). The gallery caches screenshots and available site icons.
+
+## Similar works
+
+Each detail page lists up to six works that resemble it in content, with the reason shown under each card: shared techniques (three.js, p5.js, WebGL, shaders, sound, camera input and so on), shared words from the page, or the same site. Works are never ranked by views, likes or other activity.
+
+The `analyze-links` Supabase Edge Function reads each shared page once. It records the page's words and description, and it detects techniques in its markup, inline code, script URLs and up to four of its script bundles. It then stores each work's twelve closest works in `link_similar`. Pages that cannot be read still relate through their title and URL. No paid API or key is needed.
+
+Apply `supabase/migrations/20261123120000_similar_works.sql`, then deploy the function with `supabase functions deploy analyze-links --no-verify-jwt`. The detail page calls it the first time someone opens a work that has not been read yet. Each call also reads up to six other links that are waiting, so links added from comments are covered too. To read every existing link and recompute all relations at once, set the `ANALYZE_REBUILD_SECRET` function secret and send `POST` with `{"rebuild": true}` and the `x-rebuild-secret` header. Repeat until the response lists no analysed links.
+
+Run the tests with `node --test src/*.test.js`.
