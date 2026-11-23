@@ -13,6 +13,12 @@ const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 );
+// `npm run dev` shows sample links (src/dev) next to the database's own, so the site is never
+// empty while building it. They stay in the browser; VITE_SAMPLES=off turns them off.
+const sampleRows = import.meta.env.DEV && import.meta.env.VITE_SAMPLES !== "off"
+  ? import("./dev/samples.js").then((m) => m.sampleLinks(), () => [])
+  : Promise.resolve([]);
+const SAMPLE_ONLY = "This is a local sample, not in the database. Share it to talk about it or save it.";
 const $ = (id) => document.getElementById(id);
 const node = (tag, text, cls) => {
   const el = document.createElement(tag);
@@ -21,6 +27,8 @@ const node = (tag, text, cls) => {
   return el;
 };
 let noticeTimer;
+// An invitation link opened during this visit; sign-up uses it.
+let pendingInvite = sessionStorage.getItem("invite") || "";
 const message = (text) => {
   $("notice").textContent = text;
   clearTimeout(noticeTimer);
@@ -186,7 +194,7 @@ function authMode(create) {
   $("auth-title").textContent = create ? "Sign up" : "Log in";
   $("auth-submit").textContent = create ? "Sign up" : "Log in";
   $("switch-lead").textContent = create ? "Already a member?" : "New here?";
-  $("switch").textContent = create ? "Log in" : "Create an account";
+  $("switch").textContent = create ? "Log in" : pendingInvite ? "Create an account" : "Ask for an invite";
   // Hidden sign-up fields are disabled so their requirements never block a log in.
   form.querySelectorAll("[data-signup]").forEach((el) => {
     el.hidden = !create;
@@ -198,11 +206,16 @@ function authMode(create) {
   form.querySelector(".feedback").textContent = "";
 }
 function openAuth(next = null, create = false) {
+  // Accounts are made only from an invitation link; without one, the way in is to ask.
+  if (create && !pendingInvite) return askForInvite();
   afterLogin = next;
   authMode(create);
   if (!$("auth").open) $("auth").showModal();
 }
-$("switch").onclick = () => authMode(!signup);
+$("switch").onclick = () => {
+  if (signup || pendingInvite) authMode(!signup);
+  else askForInvite();
+};
 document.querySelectorAll(".reveal").forEach((button) => {
   button.onclick = () => {
     const input = button.previousElementSibling;
@@ -214,35 +227,23 @@ document.querySelectorAll(".reveal").forEach((button) => {
 });
 $("welcome-login").onclick = () => openAuth();
 $("welcome-login-again").onclick = () => openAuth();
-$("welcome-signup-again").onclick = () => {
-  showInviteForm(true);
-  scrollTo({ top: 0, behavior: "smooth" });
-  $("invite-form").elements.code.focus({ preventScroll: true });
-};
-// The way in: a code opens sign-up with the code filled in; without one, leave an address.
-function showInviteForm(withCode) {
-  $("invite-form").hidden = !withCode;
-  $("request-form").hidden = withCode;
-  $("invite-switch").textContent = withCode ? "No invite yet? Ask for one" : "Have a code? Enter it";
-  $("invite-feedback").textContent = "";
+$("welcome-ask").onclick = () => askForInvite();
+/* Lakuna opens by invitation link only. The link's code is kept for the visit, out of sight,
+   and goes with the sign-up; without a link, a visitor leaves an address and waits. */
+function keepInvite(code) {
+  pendingInvite = code || "";
+  if (code) sessionStorage.setItem("invite", code);
+  else sessionStorage.removeItem("invite");
 }
-$("invite-switch").onclick = () => {
-  showInviteForm($("invite-form").hidden);
-  ($("invite-form").hidden ? $("request-form") : $("invite-form")).querySelector("input").focus();
-};
-$("invite-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const code = $("invite-form").elements.code.value.trim().toUpperCase();
-  const { data: ok, error } = await client.rpc("invite_valid", { p_code: code });
-  if (!error && !ok) {
-    $("invite-feedback").textContent = "That code is not valid or has already been used.";
-    return;
+async function askForInvite() {
+  if ($("auth").open) $("auth").close();
+  if (location.pathname !== "/") {
+    history.pushState(null, "", "/");
+    await route();
   }
-  $("invite-feedback").textContent = "";
-  openAuth(null, true);
-  $("auth-form").elements.invite.value = code;
-  $("auth-form").elements.email.focus();
-});
+  scrollTo({ top: 0, behavior: "smooth" });
+  $("request-form").elements.email.focus({ preventScroll: true });
+}
 $("request-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("request-form").elements.email.value.trim();
@@ -261,11 +262,12 @@ async function signUp(form) {
   const handle = normalizeHandle(form.get("handle"));
   if (password !== String(form.get("confirm"))) throw Error("The passwords do not match.");
   if (!form.get("terms")) throw Error("Accept the Terms and Privacy Policy to continue.");
-  const invite = String(form.get("invite") || "").trim().toUpperCase();
-  if (!invite) throw Error("Lakuna is invite-only for now. Enter your invite code.");
+  const invite = pendingInvite;
+  const spent = "This invitation link has no places left. Ask the person who sent it for another.";
+  if (!invite) throw Error("Lakuna opens by invitation. Open the invitation link you were sent.");
   // Before the invite migration is applied there is no check to call; the database still decides.
   const { data: inviteOk, error: inviteError } = await client.rpc("invite_valid", { p_code: invite });
-  if (!inviteError && !inviteOk) throw Error("That invite code is not valid or has already been used.");
+  if (!inviteError && !inviteOk) throw Error(spent);
   const available = await checked(client.rpc("handle_available", { p_handle: handle }));
   if (!available) throw Error("@" + handle + " is taken. Try another handle.");
   // The database turns this into a profile when the account is created.
@@ -290,9 +292,10 @@ async function signUp(form) {
     );
   } catch (e) {
     // The database refuses an account without a working invite; Auth reports it generically.
-    if (/database error/i.test(e.message || "")) throw Error("That invite code is not valid or has already been used.");
+    if (/database error/i.test(e.message || "")) throw Error(spent);
     throw e;
   }
+  keepInvite("");
   return result.session;
 }
 onSubmit("auth-form", async (form) => {
@@ -436,7 +439,7 @@ async function loadCollections() {
 }
 async function loadIndex() {
   const version = ++indexVersion;
-  const [result, , seen, shared, talk, kept] = await Promise.all([
+  const [result, , seen, shared, talk, kept, samples] = await Promise.all([
     readPages(() => client.from("links").select(linkColumns)
       .order("created_at", { ascending: false }).order("id", { ascending: false })),
     loadProfiles(),
@@ -444,9 +447,10 @@ async function loadIndex() {
     loadShares(),
     loadTalkTimes(),
     loadCollections(),
+    sampleRows,
   ]);
   if (version !== indexVersion) return;
-  links = result.map(decorate);
+  links = withSamples(result.map(decorate), samples.map(decorate));
   linksById = new Map(links.map((l) => [l.id, l]));
   features = seen;
   sharesByLink = shared;
@@ -458,6 +462,13 @@ async function loadIndex() {
   drawTour();
   fillMissingCards().catch(() => {});
   await route();
+}
+// A sample gives way to a real link to the same page.
+function withSamples(real, samples) {
+  if (!samples.length) return real;
+  const taken = new Set(real.map((l) => l.key));
+  return [...real, ...samples.filter((l) => !taken.has(l.key))]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
 }
 /* A new member's first step: share one website before anything else opens. */
 function hasShared() {
@@ -485,7 +496,7 @@ $("first-form").addEventListener("submit", async (e) => {
   button.disabled = true;
   feedback.textContent = "Reading the page…";
   try {
-    const existing = links.find((l) => l.key === keyOf(url));
+    const existing = links.find((l) => l.key === keyOf(url) && !l.sample);
     await shareUrl({ url: existing ? existing.url : url, existing, mine: false });
     feedback.textContent = "";
     $("first-form").reset();
@@ -500,39 +511,87 @@ $("first-logout").onclick = async () => {
   location.assign("/");
 };
 
-/* The invitation link, one tap from the top bar. */
+/* Invitations. A member gets one link once three websites are shared; five people can join
+   with it. The top bar always says where a member stands: how many places are left, or how
+   many shares until the link opens. */
 let invites = null;
+const placesLeft = (c) => c.left ?? (c.used ? 0 : 1);
+// The state of a member's invitations, from my_invites, in the words the interface uses.
+function inviteStanding(data) {
+  if (!data) return null;
+  const link = data.codes.find((c) => placesLeft(c) > 0) || data.codes[0] || null;
+  if (!link) {
+    const need = Math.max(0, data.needed - data.shared);
+    return {
+      state: "locked", shared: Math.min(data.shared, data.needed), needed: data.needed, need,
+      status: "Invitations open after " + data.needed + " shared websites",
+      note: "You have shared " + Math.min(data.shared, data.needed) + ". Share " + need + " more and you get one link that five people can join with.",
+      badge: Math.min(data.shared, data.needed) + "/" + data.needed,
+      title: "Share " + need + " more " + (need === 1 ? "website" : "websites") + " to invite people",
+    };
+  }
+  const left = placesLeft(link), uses = link.uses ?? 1;
+  const url = location.origin + "/invite/" + link.code;
+  return left
+    ? { state: "open", link, url, left, uses,
+        status: left + " of " + uses + (uses === 1 ? " place" : " places") + " left",
+        note: "Send this link to the people you would like here. Anyone who opens it can join until the places are gone.",
+        badge: String(left), title: left + (left === 1 ? " invitation" : " invitations") + " left" }
+    : { state: "used", link, url, left, uses,
+        status: "All " + uses + (uses === 1 ? " place is" : " places are") + " taken",
+        note: "Everyone your link had room for has joined.",
+        badge: "", title: "Invite people" };
+}
+// Until the database can answer (my_invites needs the link_shares table), count shares here so a
+// member still sees how far they are from a link. With three shared, only the database can hand one out.
+function invitesFromHere() {
+  const shared = links.filter((l) => sharersOf(l).includes(user.id)).length;
+  return shared < 3 ? { shared, needed: 3, codes: [] } : null;
+}
 async function refreshInvites() {
   if (!user) return;
+  const before = inviteStanding(invites)?.state;
   const { data, error } = await client.rpc("my_invites");
-  invites = error ? null : data;
+  invites = error ? invitesFromHere() : data;
   const button = $("invite-open");
   button.hidden = !invites;
-  if (!invites) return;
-  const code = invites.codes.find((c) => (c.left ?? (c.used ? 0 : 1)) > 0) || invites.codes[0];
-  const left = code ? code.left ?? (code.used ? 0 : 1) : null;
-  $("invite-left").textContent = code ? String(left) : "";
-  button.title = code ? left + " invitations left" : "Invite people";
+  const standing = inviteStanding(invites);
+  if (!standing) return;
+  const badge = $("invite-left");
+  badge.textContent = standing.badge;
+  badge.hidden = !standing.badge;
+  badge.classList.toggle("badge-quiet", standing.state === "locked");
+  button.title = standing.title;
+  button.setAttribute("aria-label", "Invite people: " + standing.title);
+  // The moment the link opens, say so: it follows the "Shared" notice rather than replacing it.
+  if (before === "locked" && standing.state === "open") {
+    setTimeout(() => message("Your invitation link is ready. Five people can join with it: Invite, in the top bar."), 2500);
+  }
+}
+// A row of marks: places left on the link, or websites shared towards it.
+function drawMeter(list, filled, total) {
+  list.replaceChildren(...Array.from({ length: Math.min(total, 10) }, (_, i) => {
+    const mark = node("li", "");
+    if (i < filled) mark.dataset.on = "";
+    return mark;
+  }));
 }
 $("invite-open").onclick = async () => {
   await refreshInvites();
-  const data = invites;
-  const code = data?.codes.find((c) => (c.left ?? (c.used ? 0 : 1)) > 0) || data?.codes[0];
-  $("inviting-link").hidden = !code;
+  const standing = inviteStanding(invites);
+  if (!standing) return;
+  $("inviting-status").textContent = standing.status;
+  $("inviting-note").textContent = standing.note;
+  if (standing.state === "locked") drawMeter($("inviting-meter"), standing.shared, standing.needed);
+  else drawMeter($("inviting-meter"), standing.left, standing.uses);
+  $("inviting-link").hidden = standing.state !== "open";
   $("inviting-copy").textContent = "Copy";
-  if (code) {
-    const left = code.left ?? (code.used ? 0 : 1);
-    $("inviting-url").value = location.origin + "/invite/" + code.code;
-    $("inviting-note").textContent = left
-      ? "Send this link to the people you would like here. " + left + " of " + (code.uses ?? 1) + " places left."
-      : "Every place on your link has been taken.";
-  } else if (data) {
-    const need = Math.max(0, data.needed - data.shared);
-    $("inviting-note").textContent = "Share " + need + " more " + (need === 1 ? "website" : "websites") +
-      " and you get a link to invite five people.";
-  }
+  if (standing.url) $("inviting-url").value = standing.url;
+  $("inviting-send").hidden = standing.state !== "open" || !navigator.share;
+  $("inviting-share").hidden = standing.state !== "locked";
   $("inviting").showModal();
-  if (code) $("inviting-url").select();
+  // With a pointer the link is ready to copy; on phones a selection only gets in the way.
+  if (standing.state === "open" && matchMedia("(pointer: fine)").matches) $("inviting-url").select();
 };
 $("inviting-copy").onclick = async () => {
   try {
@@ -542,12 +601,19 @@ $("inviting-copy").onclick = async () => {
     $("inviting-url").select();
   }
 };
+$("inviting-send").onclick = () =>
+  navigator.share({ title: "You’re invited to Lakuna", url: $("inviting-url").value }).catch(() => {});
+$("inviting-share").onclick = () => {
+  $("inviting").close();
+  startShare();
+};
 // Links shared before titles and covers were read from the page still carry the host name
 // and no image. Read them through /api/preview while someone browses, a few at a time, and
 // ask the analyser to store the result.
 const cardRequests = new Set();
 async function fillMissingCards() {
-  const todo = links.filter((l) => !cardRequests.has(l.id) && (!l.cover_url || hasPlaceholderTitle(l))).slice(0, 4);
+  const todo = links.filter((l) => !l.sample && !cardRequests.has(l.id) && (!l.cover_url || hasPlaceholderTitle(l)))
+    .slice(0, 4);
   if (!todo.length) return;
   todo.forEach((l) => cardRequests.add(l.id));
   requestAnalysis(client, todo.slice(0, 3).map((l) => l.id));
@@ -1009,7 +1075,7 @@ function contextLinks(ctx) {
   }
   return [];
 }
-function collectionCard(c) {
+function collectionCard(c, line = "") {
   const li = node("li", ""), a = node("a", "", "item");
   a.href = "/c/" + c.id;
   const cover = node("span", "", "cover stack");
@@ -1020,81 +1086,13 @@ function collectionCard(c) {
   const owner = profilesById.get(c.owner_id);
   const caption = node("span", "", "caption-row");
   caption.append(node("strong", c.title, "caption"));
-  a.append(cover, caption, node("small", owner ? "@" + owner.handle : "", "source"));
+  a.append(cover, caption, node("small", line || (owner ? "@" + owner.handle : ""), "source"));
   li.append(a);
   return li;
 }
 
 /* Home: a feed in the order things were last shared. Only the item in the middle of the
    screen runs; the others show their picture, and a frame is taken away once it leaves. */
-const svgNS = "http://www.w3.org/2000/svg";
-function icon(name) {
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("class", "i");
-  svg.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS(svgNS, "use");
-  use.setAttribute("href", "#i-" + name);
-  svg.append(use);
-  return svg;
-}
-function iconButton(name, label, onclick) {
-  const b = node("button", "", "ib");
-  b.type = "button";
-  b.title = label;
-  b.setAttribute("aria-label", label);
-  b.append(icon(name));
-  b.onclick = onclick;
-  return b;
-}
-let feedActive = null, feedTimer;
-function stopFeedItem(li) {
-  li.querySelector(".feed-frame > iframe")?.remove();
-  li.querySelector(".feed-frame")?.classList.remove("playing");
-  if (feedActive === li) feedActive = null;
-}
-function runFeedItem(li) {
-  if (feedActive === li) return;
-  if (feedActive) stopFeedItem(feedActive);
-  feedActive = li;
-  clearTimeout(feedTimer);
-  const link = linksById.get(li.dataset.id);
-  const mode = link && viewMode(link);
-  // Records never try to run: they keep their last picture.
-  if (!link || mode === "blocked" || mode === "gone" || quietMotion.matches) return;
-  feedTimer = setTimeout(() => {
-    if (feedActive !== li) return;
-    const box = li.querySelector(".feed-frame");
-    const frame = document.createElement("iframe");
-    frame.title = link.title;
-    frame.referrerPolicy = "no-referrer";
-    if (mode === "embed") {
-      frame.allow = "autoplay; encrypted-media; fullscreen";
-      if (link.embed.kind !== "video" && !link.embed.native) {
-        frame.sandbox = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
-      }
-      frame.src = link.embed.kind === "video" ? link.embed.hover : link.embed.src;
-    } else {
-      frame.sandbox = "allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox";
-      frame.src = link.url;
-    }
-    frame.onload = () => feedActive === li && setTimeout(() => box.classList.add("playing"), 250);
-    box.append(frame);
-  }, 350);
-}
-// Phones: the item in the middle of the screen runs. Desktop shows a grid of still covers;
-// a work runs only on its own page, in full.
-const feedGrid = matchMedia("(min-width: 801px)");
-const feedWatch = new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    if (feedGrid.matches) continue;
-    if (e.isIntersecting) runFeedItem(e.target);
-    else if (e.target === feedActive) stopFeedItem(e.target);
-  }
-}, { rootMargin: "-45% 0px -45% 0px" });
-function stopFeed() {
-  clearTimeout(feedTimer);
-  if (feedActive) stopFeedItem(feedActive);
-}
 function feedItem(link) {
   const li = node("li", "", "feed-item");
   li.dataset.id = link.id;
@@ -1118,21 +1116,12 @@ function feedItem(link) {
   const meta = [link.credit, reshareNote(link) || (who ? "@" + who : ""), ago(lastShare(link))].filter(Boolean).join(" · ");
   const text = node("div", "", "feed-text");
   text.append(title, node("p", meta, "quiet"));
-  const tools = node("div", "", "iconbar");
-  const talk = node("a", "", "ib");
-  talk.href = href;
-  talk.title = "Conversation";
-  talk.setAttribute("aria-label", "Conversation");
-  talk.append(icon("talk"));
-  tools.append(talk, iconButton("send", "Send", () =>
-    sendOn("/l/" + link.id, link.title, link.title + (link.credit ? " · " + link.credit : ""))));
-  foot.append(text, tools);
+  // The feed is for looking: conversation and sending live on the link's own page.
+  foot.append(text);
   li.append(open, foot);
-  feedWatch.observe(li);
   return li;
 }
 function drawFeed(target = $("feed-list")) {
-  stopFeed();
   let list = target;
   if (target.tagName !== "UL") {
     list = node("ul", "", "feed");
@@ -1218,7 +1207,6 @@ async function route() {
   // links, people and collections open as usual.
   document.body.dataset.view = where.kind === "home" && !user ? "welcome" : where.kind;
   if (where.kind === "invite") {
-    stopFeed();
     await showLink(null);
     return showInvite(where.code);
   }
@@ -1228,7 +1216,6 @@ async function route() {
     document.title = "Lakuna";
     return drawFeed();
   }
-  stopFeed();
   if (where.kind === "link") {
     showPages("detail");
     return showLink(where.id, { ctx: where.ctx });
@@ -1342,7 +1329,7 @@ function drawRecord(link, mode) {
     : "This site does not let other pages show it. Open it in a new tab from the address above.";
   $("record-retry")?.remove();
   if (mode === "gone") {
-    const b = node("button", "Try it here", "retry");
+    const b = node("button", "Try it here", "link quiet retry");
     b.id = "record-retry";
     b.type = "button";
     b.onclick = () => openLive(link);
@@ -1372,7 +1359,7 @@ function drawSharers(link) {
     if (i === 0 && people.length > 1) line.append(" (first)");
   });
   if (shown.length < people.length) {
-    const more = node("button", "show all", "fold");
+    const more = node("button", "show all", "link quiet");
     more.type = "button";
     more.onclick = () => {
       line.dataset.open = link.id;
@@ -1533,6 +1520,7 @@ async function loadRelated(link) {
   drawRelated();
   const known = (row) => linksById.get(row.id) || decorate(row);
   try {
+    if (link.sample) return;
     let rows = await recommendations(client, link.id, linkColumns, 8);
     if (!isCurrent()) return;
     alike = rows.map((r) => ({ link: known(r.similar), reasons: r.reasons }));
@@ -1595,6 +1583,7 @@ $("profile-send").onclick = () => {
   sendOn("/@" + route.handle, name, name);
 };
 async function report(commentId = null) {
+  if (selected?.sample) return message(SAMPLE_ONLY);
   try {
     await checked(client.from("reports").insert({ link_id: selected.id, comment_id: commentId }));
     message("Report received.");
@@ -1717,6 +1706,7 @@ onSubmit("compose", async () => {
   if (!user) return openAuth();
   const body = $("body").value.trim();
   if (!body) throw Error("Write a comment first.");
+  if (selected.sample) throw Error(SAMPLE_ONLY);
   await checked(
     client.from("comments").insert({ link_id: selected.id, body, url_hints: commentUrls(body) }),
   );
@@ -1777,7 +1767,7 @@ async function inspectShare() {
     } catch {}
   }
   const key = keyOf(url);
-  const existing = links.find((l) => l.key === key);
+  const existing = links.find((l) => l.key === key && !l.sample);
   const mine = !!(existing && user && sharersOf(existing).includes(user.id));
   shareTarget = { url: existing ? existing.url : url, existing, mine };
   card.hidden = false;
@@ -1794,7 +1784,7 @@ async function inspectShare() {
     $("share-card-meta").textContent = "First shared " + (who ? "by @" + who + ", " : "") + day(first?.shared_at || existing.created_at);
     $("share-open-existing").href = linkHref(existing.id);
     $("share-open-existing").textContent = mine ? "Open" : "Just open it";
-    $("share-open-existing").className = mine ? "primary" : "quiet";
+    $("share-open-existing").className = mine ? "btn btn-primary" : "link quiet";
     $("share-body").placeholder = "A note (optional). It joins this link’s conversation, marked “while sharing”.";
     if (existing.cover_url) showShareCover(existing.cover_url);
     return;
@@ -1901,16 +1891,20 @@ async function showProfile(handle, version) {
   }
   document.title = displayName(member) + " · Lakuna";
   $("profile-name").textContent = displayName(member);
-  $("profile-handle").textContent = "@" + member.handle;
+  // The handle sits under a written name; without one, the name already is the handle.
+  $("profile-handle").textContent = member.name?.trim() ? "@" + member.handle : "";
   $("profile-bio").textContent = member.bio || "";
   // Each link by this person's own share date, not by when anyone first shared it.
   const shared = sharedByMember(member.user_id);
   const dates = new Map(shared.map((l) => [l.id, sharesOf(l).find((s) => s.user_id === member.user_id)?.shared_at]));
-  drawPaged($("profile-links"), shared, (l) => linkCard(l, day(dates.get(l.id) || l.created_at), "@" + member.handle));
+  // Where each link lives and when this person shared it.
+  drawPaged($("profile-links"), shared, (l) =>
+    linkCard(l, host(l.url) + " · " + day(dates.get(l.id) || l.created_at).replace(/ /g, "\u00a0"), "@" + member.handle));
   $("profile-status").textContent = shared.length ? "" : "No links shared yet.";
   const theirs = collections.filter((c) => c.owner_id === member.user_id)
     .sort((a, b) => collectionTime(b).localeCompare(collectionTime(a)));
-  $("collection-list").replaceChildren(...theirs.map(collectionCard));
+  // On its keeper's page a collection says when it last grew, not whose it is.
+  $("collection-list").replaceChildren(...theirs.map((c) => collectionCard(c, "Updated " + day(collectionTime(c)))));
   $("profile-collections").hidden = theirs.length === 0;
 }
 async function showCollection(id, version) {
@@ -2027,6 +2021,7 @@ async function drawCollectChoices() {
 }
 $("collect-open").onclick = async () => {
   if (!user || !selected) return;
+  if (selected.sample) return message(SAMPLE_ONLY);
   $("collect-form").reset();
   $("collect-form").querySelector(".feedback").textContent = "";
   $("collecting").showModal();
@@ -2051,7 +2046,6 @@ let inviteCode = "";
 async function showInvite(code) {
   inviteCode = code;
   document.title = "You’re invited to Lakuna";
-  $("invite-code").textContent = code;
   $("invite-from").textContent = "";
   $("invite-accept").textContent = user ? "Go to Lakuna →" : "Accept invitation →";
   $("invite-login").hidden = Boolean(user);
@@ -2060,6 +2054,7 @@ async function showInvite(code) {
   if (inviteCode !== code) return;
   if (!error && data && data.handle) $("invite-from").textContent = "From " + (data.name || "@" + data.handle);
   else if (!error && data) $("invite-from").textContent = "A place is kept for you.";
+  if (!user && (error || data?.valid)) keepInvite(code);
   if (!error && (!data || !data.valid) && !user) {
     $("invite").dataset.state = "spent";
     $("invite-from").textContent = data ? "This invitation has already been used." : "This invitation could not be found.";
@@ -2070,40 +2065,38 @@ $("invite-accept").onclick = () => {
   if (user || $("invite").dataset.state === "spent") {
     history.pushState(null, "", "/");
     route().then(() => {
-      if (!user) { showInviteForm(false); $("request-form").elements.email.focus(); }
+      if (!user) askForInvite();
     });
     return;
   }
   openAuth(() => { history.pushState(null, "", "/"); route(); }, true);
-  $("auth-form").elements.invite.value = inviteCode;
   $("auth-form").elements.email.focus();
 };
 $("invite-login").onclick = () => openAuth(() => { history.pushState(null, "", "/"); route(); });
 
-/* Invitations a member can hand out: five, once three works are shared. */
+/* Settings → Invitations: the same standing as the top bar, with every link listed. */
 async function drawInvites() {
   const list = $("invites-list");
   list.replaceChildren();
-  const { data, error } = await client.rpc("my_invites");
-  $("invites-block").hidden = Boolean(error) || !data;
-  if (error || !data) return;
-  const left = Math.max(0, data.needed - data.shared);
-  $("invites-note").textContent = data.codes.length
-    ? "Send your link to the people you would like here. Each sign-up uses one place."
-    : "Share " + left + " more " + (left === 1 ? "work" : "works") + " to receive an invitation link for five people.";
+  const { data: answer, error } = await client.rpc("my_invites");
+  const data = error ? invitesFromHere() : answer;
+  $("invites-block").hidden = !data;
+  if (!data) return;
+  const standing = inviteStanding(data);
+  $("invites-note").textContent = standing.note;
   list.replaceChildren(...data.codes.map((c) => {
     const li = node("li", "");
     const href = location.origin + "/invite/" + c.code;
-    const link = node("a", c.code, "invite-chip");
+    const link = node("a", href.replace(/^https?:\/\//, ""), "invite-url");
     link.href = "/invite/" + c.code;
     li.append(link);
     // Older single-use codes report used; newer links report the places left.
-    const left = c.left ?? (c.used ? 0 : 1);
-    li.append(node("span", left ? left + " of " + (c.uses ?? 1) + " left" : "All used", "invite-state"));
+    const left = placesLeft(c);
+    li.append(node("span", left ? left + " of " + (c.uses ?? 1) + " left" : "All taken", "invite-state"));
     if (!left) {
       li.dataset.used = "";
     } else {
-      const copy = node("button", "Copy link", "invite-copy");
+      const copy = node("button", "Copy link", "link quiet");
       copy.type = "button";
       copy.onclick = async () => {
         try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; }

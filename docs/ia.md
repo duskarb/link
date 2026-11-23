@@ -42,12 +42,11 @@ Move from `#…` routes to real paths. Keep old `#<id>`, `#@handle`, `#c/<id>` a
 
 ![home and exploration](ia/ia-explore.png)
 
-Home is one vertical feed of links, newest share first, the same for everyone. Each item is a large frame with one line under it: favicon and title, then credit · who shared it · when, and two icons (Conversation, Send). Rules:
+Home is one vertical feed of links, newest share first, the same for everyone. Each item is a still cover with one line under it: favicon and title, then credit · who shared it · when. The feed is for looking, so it has no buttons; conversation and Send are on the link page. Rules:
 
 - A link appears once, at its latest share. A re-share moves it to the top with "@name shared it again" in the meta line, never a count.
-- Desktop shows the feed as a grid of still covers with free scrolling; nothing runs there, because a work deserves its own page in full. Phones keep one column where the item centred in the viewport runs.
+- Desktop shows the feed as a grid, phones as one column. Nothing runs in the feed, because a work deserves its own page in full, and a page starting up while you scroll past it is noise.
 - Techniques are not shown on the feed or the link page.
-- Only the item centred in the viewport runs (phones). Its frame is created when it settles in the middle and unloaded when it leaves, so at most one live frame exists.
 - Records (refused or gone) show their last picture and never run.
 - Opening an item goes to its link page with the path `see/recent`. The feed loads more as you scroll.
 
