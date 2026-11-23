@@ -1,54 +1,65 @@
-// A link's own address, /l/<id>: the same page as the site, with the link's title and
-// picture in its preview tags so messengers (KakaoTalk, Slack, X…) show the work itself.
-// The browser then opens the link on the stage as usual.
+// A link's own address, /l/<id>: a page carrying the link's title and picture in its
+// preview tags, so messengers (KakaoTalk, Slack, X…) show the work itself. A browser is
+// sent straight on to the link on the stage, at /#<id>.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** Put one link's details into the site's page. Exported for the tests. */
-export function withLink(html, link, origin) {
-  const host = new URL(link.url).hostname.replace(/^www\./, "");
+/** A small page with the link's preview tags that sends a browser on to the link. */
+export function linkPage(link, origin) {
   const page = origin + "/l/" + link.id;
+  const go = origin + "/#" + link.id;
+  const host = new URL(link.url).hostname.replace(/^www\./, "");
   const image = link.cover_url ||
     "https://s0.wp.com/mshots/v1/" + encodeURIComponent(link.url) + "?w=1200&h=630";
   const description = host + " · Open it on Lakuna, with the conversation beside it.";
-  const set = (attr, name, value) => {
-    const tag = new RegExp(`(<meta ${attr}="${name}" content=")[^"]*(")`);
-    html = html.replace(tag, (_, a, b) => a + escape(value) + b);
-  };
-  html = html.replace(/<title>[^<]*<\/title>/, "<title>" + escape(link.title) + " · Lakuna</title>");
-  html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, (_, a, b) => a + escape(page) + b);
-  set("name", "description", description);
-  set("property", "og:type", "article");
-  set("property", "og:title", link.title);
-  set("property", "og:description", description);
-  set("property", "og:url", page);
-  set("property", "og:image", image);
-  set("property", "og:image:alt", link.title);
-  set("name", "twitter:title", link.title);
-  set("name", "twitter:description", description);
-  set("name", "twitter:image", image);
-  // The picture may be any size, so its stated size goes.
-  return html.replace(/\s*<meta property="og:image:(?:width|height)" content="[^"]*" \/>/g, "");
+  const e = escape;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${e(link.title)} · Lakuna</title>
+<meta name="description" content="${e(description)}" />
+<link rel="canonical" href="${e(page)}" />
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Lakuna" />
+<meta property="og:title" content="${e(link.title)}" />
+<meta property="og:description" content="${e(description)}" />
+<meta property="og:url" content="${e(page)}" />
+<meta property="og:image" content="${e(image)}" />
+<meta property="og:image:alt" content="${e(link.title)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${e(link.title)}" />
+<meta name="twitter:description" content="${e(description)}" />
+<meta name="twitter:image" content="${e(image)}" />
+<meta http-equiv="refresh" content="0; url=${e(go)}" />
+<script>location.replace(${JSON.stringify(go).replace(/</g, "\\u003c")});</script>
+</head>
+<body><a href="${e(go)}">${e(link.title)}</a></body>
+</html>
+`;
 }
 
 export async function GET(request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id") || url.pathname.split("/").pop();
-  const page = await fetch(new URL("/index.html", url.origin));
-  let html = await page.text();
+  // An unknown address falls back to the site's home page.
+  let html = `<!doctype html><meta http-equiv="refresh" content="0; url=/"><a href="/">Lakuna</a>`;
   if (UUID.test(id || "")) {
+    html = `<!doctype html><meta http-equiv="refresh" content="0; url=/#${id}"><a href="/#${id}">Lakuna</a>`;
     try {
       const res = await fetch(process.env.VITE_SUPABASE_URL + "/rest/v1/links?select=id,url,title,cover_url&id=eq." + id, {
         headers: { apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY },
         signal: AbortSignal.timeout(3000),
       });
       const [link] = res.ok ? await res.json() : [];
-      if (link) html = withLink(html, link, url.origin);
+      if (link) html = linkPage(link, url.origin);
     } catch {
-      // Without the database the plain site page still opens the link.
+      // Without the database the browser is still sent on to the link.
     }
   }
   return new Response(html, {
