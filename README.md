@@ -28,7 +28,7 @@ A registered member can claim a public profile at `/@handle` with a name and a s
 
 Sign up with an email, first and last name, a handle, and a password entered twice, and accept the Terms and Privacy Policy (`public/terms.html`, `public/privacy.html`, still drafts). The newsletter opt-in is optional. The database creates the member's profile from these details when the account is created and keeps consent in a private table. Confirm the email if prompted, and log in. Operators can review reports in the Supabase dashboard.
 
-The initial 26 links, titles, and creator credits are from the [Soft Coding Club archive](https://softcodingclub.vercel.app/). The gallery caches screenshots and available site icons.
+The site starts empty: every link comes from a member. A new member shares one website before anything else opens (`supabase/reset-links.sql` clears all links when starting over).
 
 ## Related works
 
