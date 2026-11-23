@@ -287,7 +287,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .item:focus-visible .caption { text-decoration: underline; text-underline-offset: .16em; }
 @media (hover: hover) { .item:hover .caption { text-decoration: underline; text-underline-offset: .16em; } }
 .source { display: block; }
-#original { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; }
 .source, .quiet, .empty, .feedback, #credit, #index-status, .comment small {
   color: var(--muted);
 }
@@ -463,7 +462,7 @@ form label.check[hidden] { display: none; }
 dialog { overscroll-behavior: contain; }
 /* Fingers need a bigger mark than a pointer: text controls get a 44px row to land on. */
 @media (pointer: coarse) {
-  nav > :not(#account, #me, .plus), .back, .detail-actions > *, .under-work a, .tabs button, .comment button,
+  nav > :not(#account, #me, .plus), .back, .detail-actions > *, .actions > button, .more summary, .tabs button, .comment button,
   #login-comment, #switch, .form-foot button, .welcome-actions > *, .welcome-foot a, #collection .gallery li button {
     display: inline-flex;
     align-items: center;
@@ -505,7 +504,7 @@ dialog { overscroll-behavior: contain; }
 }
 #next { grid-area: next; min-width: 0; padding-top: 18px; }
 #viewer {
-  height: clamp(380px, calc(100svh - 64px - 330px), 1100px);
+  height: clamp(360px, calc(100svh - 64px - 370px), 1060px);
   aspect-ratio: auto;
   background: var(--mat);
 }
@@ -525,27 +524,12 @@ dialog { overscroll-behavior: contain; }
   background: rgb(255 255 255 / .86);
 }
 #record-title { max-width: 30em; overflow-wrap: anywhere; }
-#record-url { max-width: 36em; color: var(--muted); overflow-wrap: anywhere; }
 #record-note { max-width: 28em; margin: 10px 0 14px; color: var(--muted); }
 #record .primary:hover { text-decoration: none; }
 .retry { color: var(--muted); text-decoration: underline; text-underline-offset: .2em; }
-.under-work {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 18px;
-  padding-top: 8px;
-  color: var(--muted);
-}
-.under-work a { color: inherit; }
-#frame-out { text-decoration: underline; text-underline-offset: .2em; }
-.meta { padding-bottom: 14px; border-bottom: 1px solid currentColor; }
 #title { margin-top: -2px; }
-.meta .detail-actions { flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
-#send-link, #collect-open { text-decoration: underline; text-underline-offset: .2em; }
 #comments .comment:first-child { padding-top: 12px; }
 #compose { margin-top: 14px; }
-.tabs { display: none; }
 #next .line { margin-bottom: 12px; }
 #next-list {
   display: flex;
@@ -591,19 +575,13 @@ dialog { overscroll-behavior: contain; }
   .stage { display: block; padding-top: 0; margin: 0 calc(-1 * var(--gutter)); }
   .work, .side, #next { padding-left: var(--gutter); padding-right: var(--gutter); }
   .work { padding: 0; }
-  .under-work { padding: 8px var(--gutter) 0; }
   #viewer { height: 58svh; min-height: 300px; }
-  /* The address under the work already opens the original; one line is enough here. */
-  #frame-hint { display: none; }
   .side { padding-top: 10px !important; }
   #viewer[data-kind="video"] { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
   .side { position: static; max-height: none; overflow: visible; padding-top: 16px; }
-  .meta { border-bottom: 0; padding-bottom: 6px; }
-  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--rule); }
-  .tabs button { padding: 10px 0; color: var(--muted); border-bottom: 1px solid transparent; margin-bottom: -1px; }
-  .tabs button[aria-selected="true"] { color: inherit; border-color: currentColor; }
-  .tabs button:hover { text-decoration: none; }
-  #detail[data-tab="next"] #talk, #detail:not([data-tab="next"]) #next { display: none; }
+  #tab-next { display: block; }
+  #detail[data-tab="next"] #next { display: block; }
+  #detail:not([data-tab="next"]) #next { display: none; }
   #next { padding-top: 16px; }
   #next .line { display: none; }
   #next-list { flex-direction: column; overflow: visible; gap: 26px; }
@@ -624,4 +602,188 @@ dialog { overscroll-behavior: contain; }
 }
 @media (max-width: 540px) {
   #all-link { display: none; }
+}
+
+/* The link page reads like a card: an address bar over the open web, then a panel of
+   facts, actions and tabs. One size and one weight; order, rules and grey make the levels. */
+.urlbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+  background: #fff;
+}
+.url-icon { display: inline-grid; flex: none; width: 16px; }
+.url-icon .favicon { margin-top: 0; }
+.url-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--muted);
+  border-radius: 4px;
+}
+@media (hover: hover) { .icon:hover { color: inherit; background: var(--mat); text-decoration: none; } }
+#viewer { border: 1px solid var(--rule); }
+#viewer:not([data-kind="video"])::after { display: none; }
+.side { padding-top: 6px; }
+#title { margin: 0 0 18px; }
+.facts { margin: 0; }
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.facts > div:first-child { border-top: 1px solid var(--rule); }
+.facts > div[hidden] { display: none; }
+.facts dt { flex: none; color: var(--muted); }
+.facts dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.facts dd a { text-decoration: underline; text-underline-offset: .16em; }
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 22px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+}
+.actions > button, .more summary {
+  padding: 7px 14px;
+  background: var(--mat);
+  border-radius: 3px;
+}
+@media (hover: hover) { .actions > button:hover, .more summary:hover { background: #e4e5e0; text-decoration: none; } }
+.more { position: relative; margin-left: auto; }
+.more summary { list-style: none; cursor: pointer; letter-spacing: .08em; }
+.more summary::-webkit-details-marker { display: none; }
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  box-shadow: 0 10px 30px -12px rgb(28 29 25 / .35);
+}
+.menu button { padding: 8px 10px; text-align: left; border-radius: 3px; }
+.menu button[hidden] { display: none; }
+@media (hover: hover) { .menu button:hover { background: var(--mat); text-decoration: none; } }
+.tabs { display: flex; border-bottom: 1px solid var(--rule); }
+.tabs button {
+  flex: 1;
+  padding: 10px 0;
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs button[aria-selected="true"] { color: inherit; border-color: currentColor; }
+.tabs button:hover { text-decoration: none; color: inherit; }
+#tab-next { display: none; }
+#detail:not([data-tab="kept"]) #kept, #detail[data-tab="kept"] #talk { display: none; }
+#kept-list { margin-top: 4px; }
+#kept-empty { padding: 16px 0; }
+
+/* Full screen: only the open web and its address bar. */
+body.immersive { overflow: hidden; }
+body.immersive .work {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+body.immersive .urlbar { border-width: 0 0 1px; flex: none; }
+body.immersive #viewer { flex: 1; height: auto; border: 0; }
+body.immersive #share-fab { display: none !important; }
+.work:fullscreen { background: #fff; }
+
+@media (max-width: 800px) {
+  #tab-next { display: block; }
+  #detail[data-tab="next"] #talk, #detail[data-tab="next"] #kept { display: none; }
+}
+
+/* A card running its site: drawn at 1280px wide and scaled to the card. */
+.cover > iframe.live-frame {
+  inset: 0 auto auto 0;
+  width: 1280px;
+  height: calc(100% / var(--scale));
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+  background: #fff;
+}
+.sentinel { grid-column: 1 / -1 !important; height: 1px; list-style: none; }
+
+/* All links: an even grid that reads the same with twenty links or five hundred. */
+.gallery {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: clamp(28px, 3vw, 44px) clamp(16px, 1.6vw, 26px);
+}
+.gallery li, .gallery li:nth-child(5n + 1), .gallery li:nth-child(5n + 2) { grid-column: auto; }
+.gallery .caption { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cover { contain: layout paint; }
+@media (max-width: 800px) {
+  /* The address bar already names the site; phones keep the facts short. */
+  .facts > div:last-child { display: none; }
+  .facts > div { padding: 5px 0; }
+  .actions { margin: 14px 0 16px; }
+  .urlbar { border-left: 0; border-right: 0; }
+  #viewer { border-left: 0; border-right: 0; }
+}
+
+/* Sharing, in words: a field in the header that says what it does. */
+header { gap: 24px; }
+.quick-share {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  max-width: 520px;
+  height: 40px;
+  padding: 0 4px 0 14px;
+  border: 1px solid #b4b6ae;
+  border-radius: 999px;
+  background: #fff;
+}
+.quick-share:focus-within { border-color: currentColor; }
+.quick-plus { flex: none; margin-right: 8px; font-size: 1.2rem; line-height: 1; }
+.quick-share input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; outline: none; }
+.quick-go {
+  flex: none;
+  padding: 5px 14px;
+  border-radius: 999px;
+  color: #fff;
+  background: #20211e;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.quick-share:has(input:not(:placeholder-shown)) .quick-go { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .quick-go:hover { background: #42453d; text-decoration: none; } }
+@media (max-width: 800px) {
+  .quick-share { display: none; }
+  body:not([data-view="welcome"]) #share-fab {
+    width: auto;
+    height: 50px;
+    padding: 0 20px 0 16px;
+    border-radius: 999px;
+    gap: 6px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 1rem;
+    color: #fff;
+    background: #20211e;
+  }
+  #share-fab span { font-size: 1.4rem; line-height: 1; }
 }

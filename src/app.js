@@ -307,10 +307,6 @@ function favicon(link, fallback) {
   slot.append(img);
   return slot;
 }
-function showSource(element, link) {
-  element.replaceChildren(node("span", host(link.url) + " ↗"));
-  if (link.icon) element.prepend(favicon(link, "/lakuna.svg"));
-}
 const vimeoThumbs = new Map();
 function vimeoThumb(embed) {
   if (!vimeoThumbs.has(embed.oembed)) {
@@ -437,6 +433,39 @@ const kindLabels = {
   video: null, document: "Docs", sheet: "Sheets", slides: "Slides", form: "Forms",
   file: "Drive", design: "Figma", code: "CodePen", pdf: "PDF",
 };
+// A site card runs the site itself while the pointer rests on it: one card at a time,
+// drawn at desktop size and scaled down, and taken away again when the pointer leaves.
+let liveCard = null;
+function hoverLive(a, cover, link) {
+  let timer;
+  const stop = () => {
+    clearTimeout(timer);
+    cover.classList.remove("playing");
+    cover.querySelector(".live-frame")?.remove();
+    if (liveCard === stop) liveCard = null;
+  };
+  a.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse" || quietMotion.matches) return;
+    timer = setTimeout(() => {
+      if (viewMode(link) !== "live") return;
+      if (liveCard && liveCard !== stop) liveCard();
+      liveCard = stop;
+      const frame = document.createElement("iframe");
+      frame.className = "live-frame";
+      frame.title = "";
+      frame.tabIndex = -1;
+      frame.setAttribute("aria-hidden", "true");
+      frame.sandbox = "allow-scripts";
+      frame.referrerPolicy = "no-referrer";
+      frame.loading = "eager";
+      frame.style.setProperty("--scale", String(cover.clientWidth / 1280));
+      frame.onload = () => liveCard === stop && setTimeout(() => liveCard === stop && cover.classList.add("playing"), 250);
+      frame.src = link.url;
+      cover.append(frame);
+    }, 450);
+  });
+  a.addEventListener("pointerleave", stop);
+}
 function linkCard(l, excerpt) {
   const li = node("li", ""), a = node("a", "", "item");
   a.href = "#" + l.id;
@@ -458,6 +487,7 @@ function linkCard(l, excerpt) {
     cover.append(chip);
   } else {
     cover.append(node("span", l.title, "cover-title"));
+    hoverLive(a, cover, l);
   }
   coverImage(cover, l);
   const caption = node("span", "", "caption-row");
@@ -469,19 +499,35 @@ function linkCard(l, excerpt) {
   li.append(a);
   return li;
 }
-function drawGallery() {
-  const term = $("search").value.trim().toLowerCase();
-  const shown = links.filter((l) =>
-    (l.title + " " + l.url + " " + (l.credit || ""))
-      .toLowerCase()
-      .includes(term),
-  );
-  $("links").replaceChildren(
-    ...shown.map((l) => linkCard(l)),
-  );
-  $("index-status").textContent = shown.length ? "" : "No matching links.";
+// Long lists draw a screenful at a time and add more as the reader nears the end, so
+// hundreds of links cost no more to open than a few dozen.
+function drawPaged(list, items, make, size = 36) {
+  list._pager?.disconnect();
+  list.replaceChildren();
+  let shown = 0;
+  const sentinel = node("li", "", "sentinel");
+  sentinel.setAttribute("aria-hidden", "true");
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) more();
+  }, { rootMargin: "1200px 0px" });
+  const more = () => {
+    const batch = items.slice(shown, shown + size).map(make);
+    shown += batch.length;
+    sentinel.before(...batch);
+    if (shown >= items.length) {
+      io.disconnect();
+      sentinel.remove();
+    }
+  };
+  list.append(sentinel);
+  list._pager = io;
+  more();
+  if (shown < items.length) io.observe(sentinel);
 }
-$("search").oninput = drawGallery;
+function drawGallery() {
+  drawPaged($("links"), links, (l) => linkCard(l));
+  $("index-status").textContent = links.length ? "" : "Nothing shared yet.";
+}
 // How a link is shown on the stage: opened live, through its host's player, or as a record.
 function viewMode(link) {
   if (link.embed) return "embed";
@@ -548,14 +594,61 @@ async function route() {
 }
 function showTab(name) {
   $("detail").dataset.tab = name;
-  $("tab-talk").setAttribute("aria-selected", String(name === "talk"));
-  $("tab-next").setAttribute("aria-selected", String(name === "next"));
+  for (const tab of ["talk", "kept", "next"]) {
+    $("tab-" + tab).setAttribute("aria-selected", String(name === tab));
+  }
+  if (name === "kept") loadKept(selected).catch((e) => message(e.message));
 }
 $("tab-talk").onclick = () => showTab("talk");
+$("tab-kept").onclick = () => showTab("kept");
 $("tab-next").onclick = () => showTab("next");
+// The collections this link is kept in, like a channel list: each one leads to more.
+async function loadKept(link) {
+  if (!link) return;
+  $("kept-list").replaceChildren();
+  $("kept-empty").hidden = true;
+  const rows = await checked(client.from("collection_items")
+    .select("added_at,collection:collections(id,title,owner_id)")
+    .eq("link_id", link.id).order("added_at", { ascending: false }).limit(50));
+  if (selected?.id !== link.id) return;
+  const kept = rows.filter((r) => r.collection);
+  $("kept-list").replaceChildren(...kept.map(({ collection }) => {
+    const li = node("li", ""), a = node("a", collection.title, "row-title");
+    a.href = "#c/" + collection.id;
+    const owner = profilesById.get(collection.owner_id);
+    li.append(a, node("small", owner ? displayName(owner) : "", "row-note"));
+    return li;
+  }));
+  $("kept-empty").hidden = kept.length > 0;
+}
+// Full screen: the open web fills the screen, with the address bar kept as the way back.
+function setImmersive(on) {
+  const work = document.querySelector(".work");
+  document.body.classList.toggle("immersive", on);
+  $("fullscreen").setAttribute("aria-label", on ? "Leave full screen" : "Full screen");
+  $("fullscreen").title = on ? "Leave full screen (Esc)" : "Full screen (F)";
+  if (on && work.requestFullscreen && !document.fullscreenElement) work.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$("fullscreen").onclick = () => setImmersive(!document.body.classList.contains("immersive"));
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && document.body.classList.contains("immersive")) setImmersive(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.target.closest?.("input, textarea, [contenteditable]") || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === "Escape" && document.body.classList.contains("immersive")) setImmersive(false);
+  else if ((event.key === "f" || event.key === "F") && document.body.dataset.view === "link" && selected) {
+    setImmersive(!document.body.classList.contains("immersive"));
+  }
+});
+$("more").addEventListener("click", (event) => {
+  if (event.target.closest(".menu button")) $("more").open = false;
+});
+document.addEventListener("click", (event) => {
+  if ($("more").open && !event.target.closest("#more")) $("more").open = false;
+});
 function drawRecord(link, mode) {
   $("record-title").textContent = link.title;
-  $("record-url").textContent = link.url;
   $("record-open").href = link.url;
   $("record-note").textContent = mode === "gone"
     ? "This page could not be reached when we last looked. What was shared stays here."
@@ -578,14 +671,13 @@ function openLive(link) {
   frame.onload = () => selected?.id === link.id && $("viewer").classList.add("loaded");
   frame.src = link.url;
   frame.hidden = false;
-  $("frame-hint").hidden = false;
 }
 function drawSharers(link) {
   const line = $("shared-by");
   line.replaceChildren();
   const people = sharersOf(link).map((id) => profilesById.get(id)).filter(Boolean);
+  $("fact-shared-row").hidden = !people.length;
   if (!people.length) return;
-  line.append("Shared by ");
   people.forEach((person, i) => {
     if (i) line.append(i === people.length - 1 ? " and " : ", ");
     const a = node("a", user?.id === person.user_id ? "you" : displayName(person));
@@ -609,6 +701,7 @@ async function showLink(id, home = false) {
     selected = link;
     stopLive();
     showTab("talk");
+    if (document.body.classList.contains("immersive")) setImmersive(false);
     const player = $("player"), viewer = $("viewer");
     const mode = link ? viewMode(link) : "";
     const embed = mode === "embed" ? link.embed : null;
@@ -619,7 +712,6 @@ async function showLink(id, home = false) {
     viewer.style.setProperty("--ratio", embed?.ratio || "");
     player.removeAttribute("src");
     $("record").hidden = !["gone", "blocked"].includes(mode);
-    $("frame-hint").hidden = mode !== "live";
     if (embed) {
       // Third-party file viewers get a sandbox; video players and the browser's PDF viewer refuse one.
       if (embed.kind === "video" || embed.native) player.removeAttribute("sandbox");
@@ -642,6 +734,7 @@ async function showLink(id, home = false) {
   }
   $("report-link").hidden = !user;
   $("collect-open").hidden = !user;
+  $("more").hidden = !user;
   $("unshare").hidden = !user || !shares || !sharersOf(link).includes(user.id);
   drawSharers(link);
   const poster = $("poster");
@@ -659,12 +752,15 @@ async function showLink(id, home = false) {
   if (link.cover_url) showPoster(link.cover_url);
   else if (!link.embed) screenshot(link.url, showPoster);
   $("title").textContent = link.title;
-  showSource($("original"), link);
-  $("credit").textContent = link.credit
-    ? "Made by " + link.credit + " · Soft Coding Club"
-    : "";
+  $("url-text").textContent = link.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  $("url-icon").replaceChildren(link.icon ? favicon(link, "/lakuna.svg") : "");
   $("original").href = link.url;
-  $("frame-out").href = link.url;
+  $("credit").textContent = link.credit ? link.credit + " · Soft Coding Club" : "";
+  $("fact-made-row").hidden = !link.credit;
+  $("fact-added").textContent = new Date(link.created_at)
+    .toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  $("fact-source").textContent = host(link.url);
+  $("more").open = false;
   document.title = home ? "Lakuna" : link.title + " · Lakuna";
   renderNext();
   await Promise.all([loadComments(), loadRelated(link)]);
@@ -759,12 +855,25 @@ function shareDialog(prefill = "") {
   $("share-form").elements.url.focus();
 }
 const startShare = (prefill = "") => (user ? shareDialog(prefill) : openAuth(() => shareDialog(prefill)));
-$("share-open").onclick = () => startShare();
 $("share-fab").onclick = () => startShare();
 // Paste a web address anywhere outside a text field and it is ready to share.
 document.addEventListener("paste", (event) => {
   const target = event.target;
   if (target.closest?.("input, textarea, [contenteditable], dialog[open]")) return;
+  // On a wide screen the paste lands in the header field, ready to share with Enter.
+  if (getComputedStyle($("quick-share")).display !== "none") {
+    const text = (event.clipboardData?.getData("text") || "").trim();
+    if (!text) return;
+    try {
+      normalizeUrl(text);
+    } catch {
+      return;
+    }
+    event.preventDefault();
+    $("quick-url").value = text;
+    $("quick-url").focus();
+    return;
+  }
   const text = (event.clipboardData?.getData("text") || "").trim();
   if (!/^(https?:\/\/)?[^\s/]+\.[^\s]{2,}$/i.test(text) || text.length > 2048) return;
   try {
@@ -790,24 +899,54 @@ function duplicate() {
   $("share-submit").textContent = mine ? "Open" : "Share";
 }
 $("share-form").elements.url.oninput = duplicate;
-onSubmit("share-form", async (f) => {
-  const url = normalizeUrl(f.get("url"));
+// Sharing a URL takes you straight to its page, where it is already open.
+async function shareUrl(raw, body = "") {
+  const url = normalizeUrl(raw);
   const id = await checked(
     client.rpc("share_link_with_mentions", {
-      p_mentions: commentUrls(String(f.get("body"))),
+      p_mentions: commentUrls(body),
       p_url: url,
       // The database names a new link after its host until the page has been read.
       p_title: "",
       p_cover: null,
-      p_body: String(f.get("body")).trim(),
+      p_body: body.trim(),
     }),
   );
-  $("sharing").close();
   // Read the page now so its title and cover replace the placeholders within seconds.
   const reading = requestAnalysis(client, [id]);
   history.pushState(null, "", "#" + id);
   await loadIndex();
+  window.scrollTo(0, 0);
+  message("Shared. It is open here now.");
   if (await reading) await loadIndex();
+}
+onSubmit("share-form", async (f) => {
+  await shareUrl(String(f.get("url")), String(f.get("body")));
+  $("sharing").close();
+});
+// The field in the header: paste, press Enter, and the link opens on its own page.
+$("quick-share").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = $("quick-url"), raw = input.value;
+  try {
+    normalizeUrl(raw);
+  } catch (e) {
+    message(e.message);
+    return input.focus();
+  }
+  const go = async () => {
+    input.disabled = true;
+    try {
+      await shareUrl(raw);
+      input.value = "";
+    } catch (e) {
+      message(e.message);
+    } finally {
+      input.disabled = false;
+    }
+  };
+  if (user) await go();
+  else openAuth(go);
 });
 async function report(commentId = null) {
   try {
@@ -1019,7 +1158,7 @@ async function showProfile(handle, version) {
   $("profile-edit-open").hidden = !user || user.id !== member.user_id;
   $("profile-log-out").hidden = $("profile-edit-open").hidden;
   const shared = links.filter((l) => sharersOf(l).includes(member.user_id));
-  $("profile-links").replaceChildren(...shared.map((l) => linkCard(l)));
+  drawPaged($("profile-links"), shared, (l) => linkCard(l));
   $("profile-status").textContent = shared.length ? "" : "No links shared yet.";
   $("profile-collections").hidden = true;
   const collections = await readCollections(member.user_id);
@@ -1066,7 +1205,7 @@ async function showCollection(id, version) {
   const held = links
     .filter((l) => order.has(l.id))
     .sort((a, b) => order.get(b.id).localeCompare(order.get(a.id)));
-  $("collection-links").replaceChildren(...held.map((l) => {
+  drawPaged($("collection-links"), held, (l) => {
     const li = linkCard(l);
     if (mine) {
       li.append(action("Remove", async () => {
@@ -1076,7 +1215,7 @@ async function showCollection(id, version) {
       }));
     }
     return li;
-  }));
+  });
   $("collection-status").textContent = held.length ? "" : "This collection is empty.";
 }
 $("collection-edit-open").onclick = () => {
