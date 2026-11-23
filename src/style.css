@@ -95,17 +95,79 @@ body[data-view="welcome"] > :is(header, main) { display: none !important; }
   line-height: 1.45;
 }
 #welcome :is(h2, strong, small) { font-size: inherit; font-weight: var(--weight-strong); }
+.welcome-quiet, .tour-who, .tour-copy p { color: var(--muted); }
+
+/* First screen: the mark and Log in on one line, the statement, the way in, and a strip of
+   still covers along the bottom. Its text runs a size larger than the rest, all one size. */
+.welcome-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .welcome-mark { margin: 0; }
-.welcome-intro {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100svh - clamp(32px, 6vh, 64px) - 2.5em);
+.welcome-top #welcome-login {
+  font-size: clamp(1rem, .95rem + .2vw, 1.125rem);
+  padding: .5em 1.2em;
+  border-radius: 879px;
+  line-height: 1.2;
+  box-shadow: inset 0 0 0 1px #c9cac4;
 }
-.welcome-body { display: grid; gap: 1.2em; max-width: 30em; margin: auto 0; padding: 48px 0; text-wrap: pretty; }
-.welcome-body p { margin: 0; }
-.welcome-quiet, .tour-who, .tour-copy p, .welcome-more { color: var(--muted); }
-.welcome-body .welcome-actions { margin-top: .6em; }
-.welcome-more { margin: 0 0 24px; }
+.welcome-intro {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: clamp(28px, 4.5vh, 48px);
+  min-height: calc(100svh - clamp(32px, 6vh, 64px) - 3em);
+  padding-bottom: clamp(24px, 4vh, 40px);
+  font-size: clamp(1.25rem, .85rem + 1.25vw, 1.9rem);
+  line-height: 1.3;
+  letter-spacing: -.012em;
+}
+.welcome-hero { display: grid; gap: .7em; align-content: end; max-width: 27em; padding-top: clamp(48px, 10vh, 120px); text-wrap: pretty; }
+.welcome-hero p, .welcome-invite p { margin: 0; }
+.welcome-invite { display: grid; gap: 14px; justify-items: start; }
+.invite-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 30rem);
+  padding: 6px 6px 6px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 879px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(28 29 25 / .04), 0 10px 30px rgb(28 29 25 / .07);
+  font-size: clamp(1rem, .95rem + .2vw, 1.125rem);
+  letter-spacing: 0;
+}
+.invite-field:focus-within { border-color: #9c9d97; }
+.invite-field input { flex: 1; min-width: 0; padding: 8px 0; border: 0; outline: 0; background: transparent; }
+.invite-field input[name="code"] { text-transform: uppercase; letter-spacing: .06em; }
+.invite-field input::placeholder { color: #9c9d97; text-transform: none; letter-spacing: 0; }
+.invite-field button { flex: none; padding: .6em 1.25em; border-radius: 879px; color: #fff; background: #20211e; line-height: 1.2; }
+.invite-note { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-left: 22px; color: var(--muted); font-size: clamp(1rem, .95rem + .2vw, 1.125rem); letter-spacing: 0; }
+.invite-note button { padding: 0; color: inherit; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; text-decoration-color: #c9cac4; }
+#invite-feedback { color: #1c1d19; }
+@media (hover: hover) {
+  .invite-field button:hover { background: #42453d; }
+  .invite-note button:hover { color: #1c1d19; text-decoration-color: currentColor; }
+  .welcome-top #welcome-login:hover { box-shadow: inset 0 0 0 1px #1c1d19; }
+}
+.welcome-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(10px, 1.4vw, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.welcome-strip .cover {
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--mat);
+  box-shadow: 0 0 0 1px rgb(28 29 25 / .06), 0 12px 32px rgb(28 29 25 / .08);
+}
+@media (max-width: 800px) {
+  .welcome-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .welcome-strip li:nth-child(n + 4) { display: none; }
+}
+
 .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
 /* The way in uses the site's own buttons: a dark pill to join, an outlined one to log in. */
 .welcome-actions > button {
@@ -114,12 +176,12 @@ body[data-view="welcome"] > :is(header, main) { display: none !important; }
   border-radius: 879px;
   line-height: 1.2;
 }
-:is(#welcome-signup, #welcome-signup-again) { color: #fff; background: #20211e; }
-:is(#welcome-login, #welcome-login-again) { color: #1c1d19; box-shadow: inset 0 0 0 1px #c9cac4; }
+#welcome-signup-again { color: #fff; background: #20211e; }
+#welcome-login-again { color: #1c1d19; box-shadow: inset 0 0 0 1px #c9cac4; }
 .welcome-actions > a { padding: 0 .4em; color: var(--muted); }
 @media (hover: hover) {
-  :is(#welcome-signup, #welcome-signup-again):hover { background: #42453d; }
-  :is(#welcome-login, #welcome-login-again):hover { box-shadow: inset 0 0 0 1px #1c1d19; }
+  #welcome-signup-again:hover { background: #42453d; }
+  #welcome-login-again:hover { box-shadow: inset 0 0 0 1px #1c1d19; }
   .welcome-actions > a:hover { color: #1c1d19; }
 }
 

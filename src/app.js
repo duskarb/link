@@ -211,10 +211,46 @@ document.querySelectorAll(".reveal").forEach((button) => {
     button.setAttribute("aria-label", show ? "Hide password" : "Show password");
   };
 });
-$("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
-$("welcome-signup-again").onclick = () => openAuth(null, true);
 $("welcome-login-again").onclick = () => openAuth();
+$("welcome-signup-again").onclick = () => {
+  showInviteForm(true);
+  scrollTo({ top: 0, behavior: "smooth" });
+  $("invite-form").elements.code.focus({ preventScroll: true });
+};
+// The way in: a code opens sign-up with the code filled in; without one, leave an address.
+function showInviteForm(withCode) {
+  $("invite-form").hidden = !withCode;
+  $("request-form").hidden = withCode;
+  $("invite-switch").textContent = withCode ? "No invite yet? Ask for one" : "Have a code? Enter it";
+  $("invite-feedback").textContent = "";
+}
+$("invite-switch").onclick = () => {
+  showInviteForm($("invite-form").hidden);
+  ($("invite-form").hidden ? $("request-form") : $("invite-form")).querySelector("input").focus();
+};
+$("invite-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = $("invite-form").elements.code.value.trim().toUpperCase();
+  const { data: ok, error } = await client.rpc("invite_valid", { p_code: code });
+  if (!error && !ok) {
+    $("invite-feedback").textContent = "That code is not valid or has already been used.";
+    return;
+  }
+  $("invite-feedback").textContent = "";
+  openAuth(null, true);
+  $("auth-form").elements.invite.value = code;
+  $("auth-form").elements.email.focus();
+});
+$("request-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("request-form").elements.email.value.trim();
+  const { error } = await client.from("invite_requests").insert({ email });
+  $("invite-feedback").textContent = error
+    ? "That did not go through. Try again in a little while."
+    : "Thank you. We will write when there is room.";
+  if (!error) $("request-form").reset();
+});
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
     password = String(form.get("password"));
@@ -224,25 +260,38 @@ async function signUp(form) {
   const handle = normalizeHandle(form.get("handle"));
   if (password !== String(form.get("confirm"))) throw Error("The passwords do not match.");
   if (!form.get("terms")) throw Error("Accept the Terms and Privacy Policy to continue.");
+  const invite = String(form.get("invite") || "").trim().toUpperCase();
+  if (!invite) throw Error("Lakuna is invite-only for now. Enter your invite code.");
+  // Before the invite migration is applied there is no check to call; the database still decides.
+  const { data: inviteOk, error: inviteError } = await client.rpc("invite_valid", { p_code: invite });
+  if (!inviteError && !inviteOk) throw Error("That invite code is not valid or has already been used.");
   const available = await checked(client.rpc("handle_available", { p_handle: handle }));
   if (!available) throw Error("@" + handle + " is taken. Try another handle.");
   // The database turns this into a profile when the account is created.
-  const result = await checked(
-    client.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: location.origin,
-        data: {
-          first_name: first,
-          last_name: last,
-          handle,
-          terms_accepted: true,
-          newsletter: Boolean(form.get("newsletter")),
+  let result;
+  try {
+    result = await checked(
+      client.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: location.origin,
+          data: {
+            first_name: first,
+            last_name: last,
+            handle,
+            invite,
+            terms_accepted: true,
+            newsletter: Boolean(form.get("newsletter")),
+          },
         },
-      },
-    }),
-  );
+      }),
+    );
+  } catch (e) {
+    // The database refuses an account without a working invite; Auth reports it generically.
+    if (/database error/i.test(e.message || "")) throw Error("That invite code is not valid or has already been used.");
+    throw e;
+  }
   return result.session;
 }
 onSubmit("auth-form", async (form) => {
@@ -704,6 +753,13 @@ async function drawTour() {
   if (user || tourDrawn || !links.length) return;
   tourDrawn = true;
   const newest = recentOrder();
+  // A strip of still covers closes the first screen: the newest works that have a picture.
+  $("welcome-strip").replaceChildren(...newest.filter((l) => viewMode(l) !== "gone").slice(0, 5).map((l) => {
+    const li = node("li", ""), cover = node("span", "", "cover");
+    coverImage(cover, l);
+    li.append(cover);
+    return li;
+  }));
   if (newest[0]) $("tour-field-url").textContent = newest[0].url;
   $("tour-links").replaceChildren(...newest.slice(0, 6).map(tourCard));
   $("tour-lately").hidden = !newest.length;
