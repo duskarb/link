@@ -14,7 +14,6 @@
   --mat: #f1f2ee;
   /* The site sets no bold: emphasis comes from size, spacing and colour. */
   --weight-strong: 400;
-  --live: #ff4d1f;
   --gutter: clamp(18px, 3.5vw, 60px);
 }
 * { box-sizing: border-box; }
@@ -53,16 +52,19 @@ header, nav, .line {
   gap: 16px;
 }
 header { min-height: 64px; border-bottom: 1px solid var(--rule); }
+/* The wordmark is spaced out letter by letter: [ l a k u n a ] */
+.wordmark {
+  font-weight: 400;
+  letter-spacing: .42em;
+  margin-right: -.42em;
+  white-space: nowrap;
+}
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.2rem;
-  font-weight: 400;
-  letter-spacing: -.02em;
+  font-size: 1.05rem;
   line-height: 1.35;
 }
-.brand svg { flex: none; }
 .brand:hover { text-decoration: none; }
 nav { gap: clamp(16px, 2vw, 30px); }
 #account, .primary, .run {
