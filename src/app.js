@@ -1,7 +1,7 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
-import { commentUrls, embedFor, isScreenshotPlaceholder, knownToRefuseFrames, normalizeUrl, screenshotUrl } from "./links.js";
+import { commentUrls, embedFor, isScreenshotPlaceholder, knownToRefuseFrames, normalizeUrl, renderedScreenshotUrl, screenshotUrl } from "./links.js";
 import { hasPlaceholderTitle, linkPreview } from "./preview.js";
 import { reasonText, recommendations, requestAnalysis } from "./similar.js";
 import { displayName, normalizeHandle } from "./profiles.js";
@@ -326,15 +326,31 @@ function vimeoThumb(embed) {
   }
   return vimeoThumbs.get(embed.oembed);
 }
-// Load a page screenshot off-screen, waiting out the "generating" placeholder, then hand it over.
-function screenshot(url, onReady, attempt = 0) {
-  const probe = new Image();
-  probe.referrerPolicy = "no-referrer";
-  probe.onload = () => {
-    if (!isScreenshotPlaceholder(probe)) onReady(probe.src);
-    else if (attempt < 5) setTimeout(() => screenshot(url, onReady, attempt + 1), 3000 + attempt * 2000);
-  };
-  probe.src = screenshotUrl(url, attempt);
+// Load a page screenshot off-screen, then hand it over. Microlink renders the page with its
+// scripts; if it fails, mShots is tried, waiting out its "generating" placeholder.
+const shots = new Map();
+function screenshot(url, onReady) {
+  if (!shots.has(url)) {
+    shots.set(url, new Promise((resolve) => {
+      const fallback = (attempt = 0) => {
+        const probe = new Image();
+        probe.referrerPolicy = "no-referrer";
+        probe.onload = () => {
+          if (!isScreenshotPlaceholder(probe)) resolve(probe.src);
+          else if (attempt < 5) setTimeout(() => fallback(attempt + 1), 3000 + attempt * 2000);
+          else resolve(null);
+        };
+        probe.onerror = () => resolve(null);
+        probe.src = screenshotUrl(url, attempt);
+      };
+      const probe = new Image();
+      probe.referrerPolicy = "no-referrer";
+      probe.onload = () => (probe.naturalWidth > 1 ? resolve(probe.src) : fallback());
+      probe.onerror = () => fallback();
+      probe.src = renderedScreenshotUrl(url);
+    }));
+  }
+  shots.get(url).then((src) => src && onReady(src));
 }
 function coverImage(cover, l) {
   const embed = l.embed;
@@ -731,7 +747,7 @@ async function showLink(id, home = false) {
   };
   poster.onerror = () => {
     poster.hidden = true;
-    if (!link.embed && !poster.src.startsWith("https://s0.wp.com/")) screenshot(link.url, showPoster);
+    if (!link.embed && !/^https:\/\/(api\.microlink\.io|s0\.wp\.com)\//.test(poster.src)) screenshot(link.url, showPoster);
   };
   if (link.cover_url) showPoster(link.cover_url);
   else if (!link.embed) screenshot(link.url, showPoster);
