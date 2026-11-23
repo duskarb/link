@@ -732,7 +732,7 @@ async function drawTour() {
       $("tour-comments").replaceChildren(...talk.slice(0, 4).reverse().map((c) => {
         const li = node("li", "");
         const body = c.body.length > 220 ? c.body.slice(0, 220).trimEnd() + "…" : c.body;
-        li.append(node("span", c.name || "누군가", "tour-who"), node("span", body));
+        li.append(node("span", c.name || "Someone", "tour-who"), node("span", body));
         return li;
       }));
       $("tour-open").hidden = false;
