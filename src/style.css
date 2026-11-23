@@ -12,10 +12,13 @@
   --muted: #666863;
   --rule: #dadbd6;
   --mat: #f1f2ee;
+  /* The site sets no bold: emphasis comes from size, spacing and colour. */
+  --weight-strong: 400;
   --gutter: clamp(18px, 3.5vw, 60px);
 }
 * { box-sizing: border-box; }
-[hidden], body:not([data-view="index"]) #index { display: none !important; }
+b, strong, th { font-weight: var(--weight-strong); }
+[hidden], body:not([data-view="index"]) :is(#index, #intro) { display: none !important; }
 body {
   max-width: 1640px;
   margin: 0 auto;
@@ -61,9 +64,54 @@ nav { gap: clamp(16px, 2vw, 30px); }
   padding: 8px 18px;
   color: #fff;
   background: #20211e;
-  font-weight: 530;
+  font-weight: var(--weight-strong);
 }
 #account:hover, .primary:hover { background: #42453d; text-decoration: none; }
+
+/* The introduction: one statement, a way in, and the index waiting below. */
+#intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: min(calc(100svh - 64px), 820px);
+  padding: clamp(56px, 11vh, 140px) 0 28px;
+  border-bottom: 1px solid var(--rule);
+}
+#intro-title {
+  max-width: 13em;
+  font-size: clamp(2.3rem, 5.6vw, 5.4rem);
+  font-weight: var(--weight-strong);
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+.intro-lede {
+  max-width: 34em;
+  margin-top: clamp(22px, 3vw, 36px);
+  color: var(--muted);
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  text-wrap: pretty;
+}
+.intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: clamp(28px, 3.6vw, 44px);
+}
+.intro-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px clamp(16px, 2vw, 32px);
+  width: 100%;
+  margin: auto 0 0;
+  padding: clamp(56px, 9vh, 110px) 0 0;
+  list-style: none;
+  color: var(--muted);
+}
+.intro-steps li { padding-top: 12px; border-top: 1px solid var(--rule); }
+.intro-steps b { display: block; color: #1c1d19; }
+.intro-browse { margin-top: 26px; color: var(--muted); }
+.intro-browse:hover { color: inherit; }
 
 .index-heading {
   display: flex;
@@ -76,7 +124,7 @@ h1 {
   display: flex;
   align-items: baseline;
   gap: .65em;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 #link-count {
   font-weight: 400;
@@ -181,7 +229,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   background: #fff;
   border-top: 3px solid var(--tint);
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .paper-title {
   display: -webkit-box;
@@ -210,7 +258,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   background: rgb(255 255 255 / .92);
   color: #1c1d19;
   font-size: .75em;
-  font-weight: 560;
+  font-weight: var(--weight-strong);
   line-height: 1.6;
   letter-spacing: .01em;
 }
@@ -241,7 +289,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .caption {
   display: block;
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.45;
   letter-spacing: -.01em;
 }
@@ -273,7 +321,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .back { display: inline-block; margin: 26px 0 24px; color: var(--muted); }
 #title {
   min-width: 0;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   line-height: 1.4;
   letter-spacing: -.01em;
   overflow-wrap: anywhere;
@@ -349,7 +397,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 #credit { margin-top: 10px; }
 #credit:empty { display: none; }
 .discussion { border-top: 1px solid currentColor; padding-top: 12px; min-width: 0; }
-h3, dialog h2 { font-weight: 650; letter-spacing: -.01em; line-height: 1.4; }
+h3, dialog h2 { font-weight: var(--weight-strong); letter-spacing: -.01em; line-height: 1.4; }
 .empty { margin: 20px 0; }
 .comment { padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .comment p { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -383,6 +431,8 @@ dialog small { float: right; color: var(--muted); }
 #notice { overflow-wrap: anywhere; }
 
 @media (max-width: 800px) {
+  #intro { min-height: 0; padding-top: 48px; }
+  .intro-steps { grid-template-columns: 1fr; padding-top: 52px; }
   .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gallery li:nth-child(n) { grid-column: auto; }
   .reading { grid-template-columns: 1fr; }

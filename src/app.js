@@ -81,9 +81,9 @@ function authMode(create) {
   password.minLength = create ? 8 : 1;
   form.querySelector(".feedback").textContent = "";
 }
-function openAuth(next = null) {
+function openAuth(next = null, create = false) {
   afterLogin = next;
-  authMode(false);
+  authMode(create);
   $("auth").showModal();
 }
 $("switch").onclick = () => authMode(!signup);
@@ -105,6 +105,10 @@ $("account").onclick = async () => {
     message(e.message);
   }
 };
+$("intro-signup").onclick = () => openAuth(null, true);
+$("intro-login").onclick = () => openAuth();
+$("intro-browse").onclick = () =>
+  $("index").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
@@ -162,6 +166,8 @@ onSubmit("auth-form", async (form) => {
 });
 function updateAccount() {
   $("account").textContent = user ? "Log out" : "Log in";
+  // Visitors without an account meet a short introduction above the index.
+  $("intro").hidden = !!user;
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
   $("report-link").hidden = !user;
