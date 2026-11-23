@@ -1636,15 +1636,32 @@ $("unshare").onclick = async () => {
 // Send this link on: the phone's share sheet where there is one, otherwise a copied address.
 // Send something on: the phone's share sheet where there is one, otherwise the address
 // with a line saying what it is, copied. Messengers draw the picture from /api/og.
-async function sendOn(path, title, line) {
+/* Passing a page on. Phones open their share sheet; elsewhere the address is copied. Each button
+   says which it will do and what it carries, so nobody has to guess what "Send" sends. */
+const usesSheet = () => Boolean(navigator.share) && matchMedia("(pointer: coarse)").matches;
+function labelSends() {
+  const verb = usesSheet() ? "Send" : "Copy";
+  $("profile-send").textContent = verb + " profile link";
+  $("collection-send").textContent = verb + " collection link";
+  $("send-link").title = verb + " link to this page";
+  $("send-link").setAttribute("aria-label", $("send-link").title);
+}
+labelSends();
+matchMedia("(pointer: coarse)").addEventListener("change", labelSends);
+async function sendOn(path, title, line, button) {
   const url = location.origin + path;
   try {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    if (usesSheet()) {
       await navigator.share({ title, url });
       return;
     }
     await navigator.clipboard.writeText((line ? line + "\n" : "") + url);
-    message("Link copied. Messengers show its preview.");
+    message("Link copied. Paste it anywhere; messengers show its preview.");
+    // Text buttons say it too, for a moment, where the eye already is.
+    if (button && !button.classList.contains("ib")) {
+      button.textContent = "Copied";
+      setTimeout(labelSends, 2000);
+    }
   } catch (e) {
     if (e?.name !== "AbortError") message("Copy this address: " + url);
   }
@@ -1657,13 +1674,13 @@ $("collection-send").onclick = () => {
   const c = editingCollection;
   if (!c) return;
   const owner = $("collection-owner").textContent.trim();
-  sendOn("/c/" + c.id, c.title, c.title + (owner ? " · " + owner : ""));
+  sendOn("/c/" + c.id, c.title, c.title + (owner ? " · " + owner : ""), $("collection-send"));
 };
 $("profile-send").onclick = () => {
   const route = parseRoute();
   if (route.kind !== "profile") return;
   const name = $("profile-name").textContent.trim();
-  sendOn("/@" + route.handle, name, name);
+  sendOn("/@" + route.handle, name, name, $("profile-send"));
 };
 async function report(commentId = null) {
   if (selected?.sample) return message(SAMPLE_ONLY);
