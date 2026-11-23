@@ -2,6 +2,7 @@ import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import { commentUrls, embedFor, isScreenshotPlaceholder, knownToRefuseFrames, normalizeUrl, screenshotUrl } from "./links.js";
+import { hasPlaceholderTitle, linkPreview } from "./preview.js";
 import { reasonText, recommendations, requestAnalysis } from "./similar.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
@@ -261,30 +262,31 @@ async function loadIndex() {
   fillMissingCards().catch(() => {});
   await route();
 }
-// Links shared before the analyser filled titles and covers still carry the host name and
-// no image. Ask for a few at a time while someone is browsing, then patch them in place.
+// Links shared before titles and covers were read from the page still carry the host name
+// and no image. Read them through /api/preview while someone browses, a few at a time, and
+// ask the analyser to store the result.
 const cardRequests = new Set();
-let cardBatches = 0;
 async function fillMissingCards() {
-  if (cardBatches >= 4) return;
-  const ids = links.filter((l) => !cardRequests.has(l.id) &&
-      (!l.cover_url || [host(l.url), new URL(l.url).host].includes(l.title)))
-    .slice(0, 3).map((l) => l.id);
-  if (!ids.length) return;
-  cardBatches++;
-  ids.forEach((id) => cardRequests.add(id));
-  if (!(await requestAnalysis(client, ids))) return;
-  const { data } = await client.from("links").select(linkColumns).in("id", ids);
+  const todo = links.filter((l) => !cardRequests.has(l.id) && (!l.cover_url || hasPlaceholderTitle(l))).slice(0, 4);
+  if (!todo.length) return;
+  todo.forEach((l) => cardRequests.add(l.id));
+  requestAnalysis(client, todo.slice(0, 3).map((l) => l.id));
+  const cards = await Promise.all(todo.map((l) => linkPreview(l.url)));
   let changed = false;
-  for (const row of data || []) {
-    const i = links.findIndex((l) => l.id === row.id);
-    if (i < 0 || (links[i].title === row.title && links[i].cover_url === (row.cover_url || links[i].cover_url))) continue;
-    links[i] = decorate(row);
+  todo.forEach((l, n) => {
+    const i = links.findIndex((x) => x.id === l.id);
+    if (i < 0) return;
+    const { title, cover } = cards[n];
+    const patch = {};
+    if (title && hasPlaceholderTitle(links[i])) patch.title = title;
+    if (cover && !links[i].cover_url) patch.cover_url = cover;
+    if (!Object.keys(patch).length) return;
+    links[i] = { ...links[i], ...patch };
     changed = true;
-  }
+  });
   if (changed) {
     drawGallery();
-    if (selected && ids.includes(selected.id) && $("viewer").dataset.mode !== "live") {
+    if (selected && todo.some((l) => l.id === selected.id) && $("viewer").dataset.mode !== "live") {
       selected = null;
       await route();
     }
@@ -792,13 +794,15 @@ function duplicate() {
 $("share-form").elements.url.oninput = duplicate;
 onSubmit("share-form", async (f) => {
   const url = normalizeUrl(f.get("url"));
+  // Read the page's own title and preview image so the link arrives complete.
+  const card = links.some((l) => l.url === url) ? {} : await linkPreview(url);
   const id = await checked(
     client.rpc("share_link_with_mentions", {
       p_mentions: commentUrls(String(f.get("body"))),
       p_url: url,
-      // The database names a new link after its host until the page has been read.
-      p_title: "",
-      p_cover: null,
+      // Without a readable title the database names the link after its host.
+      p_title: card.title || "",
+      p_cover: card.cover || null,
       p_body: String(f.get("body")).trim(),
     }),
   );
