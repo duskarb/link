@@ -333,7 +333,10 @@ onSubmit("auth-form", async (form) => {
 // The bar: the logo, your own page, and +. Logging out lives at the bottom of settings.
 function updateAccount() {
   $("login").hidden = !!user;
-  if (!user) $("invite-open").hidden = true;
+  if (!user) {
+    $("invite-open").hidden = true;
+    drawNudge(null);
+  }
   $("signup-link").hidden = !!user;
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
@@ -558,7 +561,6 @@ function invitesFromHere() {
 }
 async function refreshInvites() {
   if (!user) return;
-  const before = inviteStanding(invites)?.state;
   const { data, error } = await client.rpc("my_invites");
   invites = error ? invitesFromHere() : data;
   const button = $("invite-open");
@@ -571,11 +573,27 @@ async function refreshInvites() {
   badge.classList.toggle("badge-quiet", standing.state === "locked");
   button.title = standing.title;
   button.setAttribute("aria-label", "Invite people: " + standing.title);
-  // The moment the link opens, say so: it follows the "Shared" notice rather than replacing it.
-  if (before === "locked" && standing.state === "open") {
-    setTimeout(() => message("Your invitation link is ready. Five people can join with it: Invite, in the top bar."), 2500);
+  drawNudge(standing);
+}
+/* From the moment the link opens until it is put to use (copied, sent, or a place taken),
+   a small card stays at the foot of the screen so it cannot be missed. */
+const usedKey = (standing) => "invite-used:" + standing.link.code;
+function drawNudge(standing) {
+  const waiting = user && standing?.state === "open" && standing.left === standing.uses &&
+    !localStorage.getItem(usedKey(standing));
+  $("invite-nudge").hidden = !waiting;
+  document.body.classList.toggle("nudged", Boolean(waiting));
+  if (waiting) {
+    $("invite-nudge-text").textContent = "Your invitation link is ready. " +
+      (standing.uses === 1 ? "One person" : standing.uses + " people") + " can join with it.";
   }
 }
+function markInviteUsed() {
+  const standing = inviteStanding(invites);
+  if (standing?.link) localStorage.setItem(usedKey(standing), "1");
+  drawNudge(standing);
+}
+$("invite-nudge-open").onclick = () => $("invite-open").click();
 // A row of marks: places left on the link, or websites shared towards it.
 function drawMeter(list, filled, total) {
   list.replaceChildren(...Array.from({ length: Math.min(total, 10) }, (_, i) => {
@@ -605,12 +623,14 @@ $("inviting-copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("inviting-url").value);
     $("inviting-copy").textContent = "Copied";
+    markInviteUsed();
   } catch {
     $("inviting-url").select();
   }
 };
 $("inviting-send").onclick = () =>
-  navigator.share({ title: "You’re invited to Lakuna", url: $("inviting-url").value }).catch(() => {});
+  navigator.share({ title: "You’re invited to Lakuna", url: $("inviting-url").value })
+    .then(markInviteUsed, () => {});
 $("inviting-share").onclick = () => {
   $("inviting").close();
   startShare();
@@ -2107,7 +2127,7 @@ async function drawInvites() {
       const copy = node("button", "Copy link", "link quiet");
       copy.type = "button";
       copy.onclick = async () => {
-        try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; }
+        try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; markInviteUsed(); }
         catch { copy.textContent = href; }
       };
       li.append(copy);

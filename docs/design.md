@@ -47,6 +47,7 @@ To give every control square corners instead, set `--radius-control: 4px`. Butto
 | form `input`, `textarea` | Box fields with a label above. |
 | `.control-field` | One line plus its button: invite code, first website. Add `.control-field-flat` in bars and dialogs (top bar, invitation link). |
 | `.badge`, `.badge-quiet`, `.kind` | A count on a button; progress towards something (`1/3`); a file kind on a cover. |
+| `.nudge` | A small floating panel for something waiting on the member, with its one action. It stays until that thing is done (today: an invitation link nobody has copied, sent or used yet). |
 | `.meter` | A row of marks for a small number: places left on an invitation link, websites shared towards one. |
 | `.tabs`, `.menu` (in `details.more`), `dialog`, `#notice` | Tabs, the More menu, dialogs, the passing notice. |
 | `.cover` (+ `.stack`, `.mini`, `[data-kind]`, `[data-record]`) and `.item` | A work's picture or running page, and the card around it. |

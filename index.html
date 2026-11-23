@@ -307,6 +307,11 @@
       </article>
     </main>
     <p id="notice" role="status" aria-live="polite"></p>
+    <!-- Once a member's invitation link opens, this stays until the link is copied, sent or used. -->
+    <aside id="invite-nudge" class="nudge" aria-label="Invitation" hidden>
+      <p id="invite-nudge-text"></p>
+      <button id="invite-nudge-open" class="btn btn-primary" type="button">Invite</button>
+    </aside>
     <dialog id="auth" aria-labelledby="auth-title">
       <form id="auth-form">
         <div class="line">
