@@ -1,16 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { linkPage } from "../api/l.js";
+import { collectionPage, linkLine, linkPage, profilePage } from "../api/l.js";
+import { clip, glyphs, linkCard, names } from "../api/_og/cards.js";
 
-test("a link's own address carries its title and picture in the preview tags", () => {
+const id = "00000000-0000-4000-8000-000000000001";
+
+test("a link's own address carries its title and drawn card in the preview tags", () => {
   const html = linkPage({
-    id: "00000000-0000-4000-8000-000000000001", url: "https://www.example.org/work",
-    title: "Tide & \"Glass\" </script>", cover_url: "https://example.org/c.png",
+    id, url: "https://www.example.org/work", host: "example.org",
+    title: "Tide & \"Glass\" </script>", madeBy: null, sharedBy: ["kdm"],
   }, "https://lakuna.app");
   assert.match(html, /<title>Tide &amp; &quot;Glass&quot; &lt;\/script&gt; · Lakuna<\/title>/);
   assert.match(html, /<meta property="og:url" content="https:\/\/lakuna.app\/l\/00000000-0000-4000-8000-000000000001" \/>/);
-  assert.match(html, /<meta property="og:image" content="https:\/\/example.org\/c.png" \/>/);
-  assert.match(html, /example.org · Open it on Lakuna/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/lakuna.app\/api\/og\?kind=link&amp;id=00000000-0000-4000-8000-000000000001&amp;v=\d+" \/>/);
+  assert.match(html, /content="Shared by kdm · example.org"/);
   assert.match(html, /location.replace\("https:\/\/lakuna.app\/#00000000-0000-4000-8000-000000000001"\)/);
   assert.equal((html.match(/<\/script>/g) || []).length, 1);
+});
+
+test("the description names the maker apart from the sharers, and counts nothing", () => {
+  assert.equal(linkLine({ madeBy: "박태우 · Soft Coding Club", sharedBy: ["박태우", "Jiyoon", "kdm"], host: "a.com" }),
+    "Made by 박태우 · Soft Coding Club · Shared by 박태우, Jiyoon and kdm · a.com");
+  assert.equal(names(["a", "b", "c", "d", "e"]), "a, b and others");
+  assert.equal(names(["a"]), "a");
+});
+
+test("collections and profiles have their own addresses and cards", () => {
+  const c = collectionPage({ id, title: "SCC 2026", owner: "kdm", description: "" }, "https://lakuna.app");
+  assert.match(c, /og:url" content="https:\/\/lakuna.app\/c\/0000/);
+  assert.match(c, /kind=collection/);
+  assert.match(c, /Kept by kdm/);
+  const p = profilePage({ handle: "kdm", name: "", bio: "" }, "https://lakuna.app");
+  assert.match(p, /og:url" content="https:\/\/lakuna.app\/@kdm"/);
+  assert.match(p, /kind=profile&amp;id=kdm/);
+  assert.match(p, /location.replace\("https:\/\/lakuna.app\/#@kdm"\)/);
+});
+
+test("cards clip long titles and list the characters they draw", () => {
+  assert.equal(clip("가나다라마바", 4), "가나다…");
+  const card = linkCard({ title: "수능", host: "a.com", image: null, madeBy: null, sharedBy: [] });
+  const chars = glyphs(card);
+  for (const c of "수능a.com[lakuna]") assert.ok(chars.includes(c), c);
 });

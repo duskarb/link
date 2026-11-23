@@ -148,6 +148,7 @@
               </dl>
               <div class="actions">
                 <button id="send-link" type="button">보내기</button
+                ><button id="story-link" type="button" class="quiet">스토리 이미지</button
                 ><button id="collect-open" type="button" hidden>모음에 담기</button
                 ><button id="report-link" type="button" class="quiet" hidden>신고</button
                 ><button id="unshare" type="button" class="quiet" hidden>공유 취소</button>
@@ -188,7 +189,9 @@
           <h1 id="profile-name"></h1>
           <p id="profile-handle" class="quiet"></p>
           <p id="profile-bio"></p>
-          <a id="profile-settings" href="/settings" class="quiet" hidden>설정</a>
+          <p class="head-actions"
+            ><button id="profile-send" type="button">보내기</button
+            ><a id="profile-settings" href="/settings" class="quiet" hidden>설정</a></p>
         </div>
         <section id="profile-collections" hidden aria-labelledby="profile-collections-title">
           <h2 id="profile-collections-title" class="section-title">모음</h2>
@@ -206,6 +209,7 @@
           <p id="collection-note"></p>
           <p id="collection-owner" class="quiet"></p>
           <p class="head-actions"
+            ><button id="collection-send" type="button">보내기</button
             ><a id="collection-play" hidden>처음부터 보기 →</a
             ><button id="collection-edit-open" type="button" class="quiet" hidden>고치기</button
             ><button id="collection-delete" type="button" class="quiet" hidden>지우기</button></p>

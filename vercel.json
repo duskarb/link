@@ -1,14 +1,50 @@
 {
   "rewrites": [
     {
+      "source": "/l/:id/story.png",
+      "destination": "/api/og?kind=story&id=:id"
+    },
+    {
       "source": "/l/:id",
-      "has": [{
-        "type": "header",
-        "key": "user-agent",
-        "value": ".*(bot|Bot|crawler|spider|facebookexternalhit|kakaotalk|Slack|Twitter|Discord|Telegram|WhatsApp|LinkedIn|Embedly|Yeti|Daum|Applebot|Google|Pinterest|Iframely|SkypeUriPreview|Line/|Mastodon).*"
-      }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|crawler|spider|facebookexternalhit|kakaotalk|Slack|Twitter|Discord|Telegram|WhatsApp|LinkedIn|Embedly|Yeti|Daum|Applebot|Google|Pinterest|Iframely|SkypeUriPreview|Line/|Mastodon).*"
+        }
+      ],
       "destination": "/api/l?id=:id"
     },
-    { "source": "/((?!api/|assets/|fonts/|archive/).*)", "destination": "/index.html" }
-  ]
+    {
+      "source": "/c/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|crawler|spider|facebookexternalhit|kakaotalk|Slack|Twitter|Discord|Telegram|WhatsApp|LinkedIn|Embedly|Yeti|Daum|Applebot|Google|Pinterest|Iframely|SkypeUriPreview|Line/|Mastodon).*"
+        }
+      ],
+      "destination": "/api/l?kind=collection&id=:id"
+    },
+    {
+      "source": "/@:handle",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|crawler|spider|facebookexternalhit|kakaotalk|Slack|Twitter|Discord|Telegram|WhatsApp|LinkedIn|Embedly|Yeti|Daum|Applebot|Google|Pinterest|Iframely|SkypeUriPreview|Line/|Mastodon).*"
+        }
+      ],
+      "destination": "/api/l?kind=profile&id=:handle"
+    },
+    {
+      "source": "/((?!api/|assets/|fonts/|archive/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/og.js": {
+      "includeFiles": "api/_og/**"
+    }
+  }
 }

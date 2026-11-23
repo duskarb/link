@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
+    "@vercel/og": "^0.8.5",
     "vite": "8.3.8"
   }
 }

@@ -1,65 +1,111 @@
-// A link's own address, /l/<id>: a page carrying the link's title and picture in its
-// preview tags, so messengers (KakaoTalk, Slack, X…) show the work itself. A browser is
-// sent straight on to the link on the stage, at /#<id>.
+// The addresses people send on — a link (/l/<id>), a collection (/c/<id>) and a profile
+// (/@handle) — answered for messengers and crawlers with a small page whose preview tags
+// carry a picture drawn for it by /api/og: the work large, its title, who made it and who
+// shared it, and the [lakuna] mark. A browser that lands here is sent on into the site.
+import { names } from "./_og/cards.js";
+import { HANDLE, UUID, readCollection, readLink, readProfile } from "./_og/data.js";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CARD_VERSION = "1";
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** A small page with the link's preview tags that sends a browser on to the link. */
-export function linkPage(link, origin) {
-  const page = origin + "/l/" + link.id;
-  const go = origin + "/#" + link.id;
-  const host = new URL(link.url).hostname.replace(/^www\./, "");
-  const image = link.cover_url ||
-    "https://api.microlink.io/?url=" + encodeURIComponent(link.url) + "&screenshot=true&meta=false&embed=screenshot.url";
-  const description = host + " · Open it on Lakuna, with the conversation beside it.";
+/** A small page with preview tags that sends a browser on to `go`. */
+export function previewPage({ page, go, title, description, image, alt, type = "article" }) {
   const e = escape;
   return `<!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${e(link.title)} · Lakuna</title>
+<title>${e(title)} · Lakuna</title>
 <meta name="description" content="${e(description)}" />
 <link rel="canonical" href="${e(page)}" />
 <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
-<meta property="og:type" content="article" />
+<meta property="og:type" content="${e(type)}" />
 <meta property="og:site_name" content="Lakuna" />
-<meta property="og:title" content="${e(link.title)}" />
+<meta property="og:title" content="${e(title)}" />
 <meta property="og:description" content="${e(description)}" />
 <meta property="og:url" content="${e(page)}" />
 <meta property="og:image" content="${e(image)}" />
-<meta property="og:image:alt" content="${e(link.title)}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="${e(alt || title)}" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="${e(link.title)}" />
+<meta name="twitter:title" content="${e(title)}" />
 <meta name="twitter:description" content="${e(description)}" />
 <meta name="twitter:image" content="${e(image)}" />
 <meta http-equiv="refresh" content="0; url=${e(go)}" />
 <script>location.replace(${JSON.stringify(go).replace(/</g, "\\u003c")});</script>
 </head>
-<body><a href="${e(go)}">${e(link.title)}</a></body>
+<body><a href="${e(go)}">${e(title)}</a></body>
 </html>
 `;
 }
 
+const card = (origin, kind, id) => origin + "/api/og?kind=" + kind + "&id=" + encodeURIComponent(id) + "&v=" + CARD_VERSION;
+
+/** "Made by 박태우 · Shared by kdm · example.org": who, then where. Never a count. */
+export function linkLine(link) {
+  return [
+    link.madeBy && "Made by " + link.madeBy,
+    link.sharedBy?.length && "Shared by " + names(link.sharedBy),
+    link.host,
+  ].filter(Boolean).join(" · ");
+}
+
+export function linkPage(link, origin) {
+  return previewPage({
+    page: origin + "/l/" + link.id,
+    go: origin + "/#" + link.id,
+    title: link.title,
+    description: linkLine(link),
+    image: card(origin, "link", link.id),
+  });
+}
+
+export function collectionPage(c, origin) {
+  return previewPage({
+    page: origin + "/c/" + c.id,
+    go: origin + "/#c/" + c.id,
+    title: c.title,
+    description: [c.owner && "Kept by " + c.owner, c.description || "A collection of things made on the web"]
+      .filter(Boolean).join(" · "),
+    image: card(origin, "collection", c.id),
+  });
+}
+
+export function profilePage(p, origin) {
+  return previewPage({
+    page: origin + "/@" + p.handle,
+    go: origin + "/#@" + p.handle,
+    title: (p.name || "@" + p.handle),
+    description: p.bio || "What @" + p.handle + " keeps on Lakuna",
+    image: card(origin, "profile", p.handle),
+    type: "profile",
+  });
+}
+
+const PAGES = {
+  link: { read: readLink, page: linkPage, valid: (id) => UUID.test(id), hash: (id) => id },
+  collection: { read: readCollection, page: collectionPage, valid: (id) => UUID.test(id), hash: (id) => "c/" + id },
+  profile: { read: readProfile, page: profilePage, valid: (id) => HANDLE.test(id), hash: (id) => "@" + id },
+};
+
 export async function GET(request) {
   const url = new URL(request.url);
-  const id = url.searchParams.get("id") || url.pathname.split("/").pop();
+  const kind = PAGES[url.searchParams.get("kind")] ? url.searchParams.get("kind") : "link";
+  const id = (url.searchParams.get("id") || "").toLowerCase();
+  const { read, page, valid, hash } = PAGES[kind];
   // An unknown address falls back to the site's home page.
   let html = `<!doctype html><meta http-equiv="refresh" content="0; url=/"><a href="/">Lakuna</a>`;
-  if (UUID.test(id || "")) {
-    html = `<!doctype html><meta http-equiv="refresh" content="0; url=/#${id}"><a href="/#${id}">Lakuna</a>`;
+  if (valid(id)) {
+    html = `<!doctype html><meta http-equiv="refresh" content="0; url=/#${hash(id)}"><a href="/#${hash(id)}">Lakuna</a>`;
     try {
-      const res = await fetch(process.env.VITE_SUPABASE_URL + "/rest/v1/links?select=id,url,title,cover_url&id=eq." + id, {
-        headers: { apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-        signal: AbortSignal.timeout(3000),
-      });
-      const [link] = res.ok ? await res.json() : [];
-      if (link) html = linkPage(link, url.origin);
+      const found = await read(id, url.origin);
+      if (found) html = page(found, url.origin);
     } catch {
-      // Without the database the browser is still sent on to the link.
+      // Without the database the browser is still sent on.
     }
   }
   return new Response(html, {

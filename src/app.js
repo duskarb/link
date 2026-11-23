@@ -1351,19 +1351,59 @@ $("unshare").onclick = async () => {
   }
 };
 // Send this link on: the phone's share sheet where there is one, otherwise a copied address.
-$("send-link").onclick = async () => {
-  if (!selected) return;
-  const url = location.origin + "/l/" + selected.id;
+// Send something on: the phone's share sheet where there is one, otherwise the address
+// with a line saying what it is, copied. Messengers draw the picture from /api/og.
+async function sendOn(path, title, line) {
+  const url = location.origin + path;
   try {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      await navigator.share({ title: selected.title, url });
+      await navigator.share({ title, url });
       return;
     }
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText((line ? line + "\n" : "") + url);
     message("주소를 복사했어요. 메신저에 붙이면 미리보기가 떠요.");
   } catch (e) {
     if (e?.name !== "AbortError") message("이 주소를 복사하세요: " + url);
   }
+}
+$("send-link").onclick = () => {
+  if (!selected) return;
+  sendOn("/l/" + selected.id, selected.title, selected.title + (selected.credit ? " · " + selected.credit : ""));
+};
+// A 1080 × 1920 picture of this link for an Instagram story, with room left for the link sticker.
+$("story-link").onclick = async () => {
+  if (!selected) return;
+  const link = selected;
+  message("스토리 이미지를 만드는 중이에요…");
+  try {
+    const res = await fetch("/l/" + link.id + "/story.png");
+    if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) throw Error();
+    const file = new File([await res.blob()], "lakuna-" + link.id.slice(0, 8) + ".png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
+      await navigator.share({ files: [file] });
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    message("스토리에 올리고 링크 스티커로 " + location.host + "/l/" + link.id + " 를 붙여 주세요.");
+  } catch (e) {
+    if (e?.name !== "AbortError") message("스토리 이미지를 만들지 못했어요.");
+  }
+};
+$("collection-send").onclick = () => {
+  const c = editingCollection;
+  if (!c) return;
+  const owner = $("collection-owner").textContent.trim();
+  sendOn("/c/" + c.id, c.title, c.title + (owner ? " · " + owner : ""));
+};
+$("profile-send").onclick = () => {
+  const route = parseRoute();
+  if (route.kind !== "profile") return;
+  const name = $("profile-name").textContent.trim();
+  sendOn("/@" + route.handle, name, name);
 };
 async function report(commentId = null) {
   try {
