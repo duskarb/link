@@ -1,3 +1,14 @@
 {
-  "rewrites": [{ "source": "/l/:id", "destination": "/api/l?id=:id" }]
+  "rewrites": [
+    {
+      "source": "/l/:id",
+      "has": [{
+        "type": "header",
+        "key": "user-agent",
+        "value": ".*(bot|Bot|crawler|spider|facebookexternalhit|kakaotalk|Slack|Twitter|Discord|Telegram|WhatsApp|LinkedIn|Embedly|Yeti|Daum|Applebot|Google|Pinterest|Iframely|SkypeUriPreview|Line/|Mastodon).*"
+      }],
+      "destination": "/api/l?id=:id"
+    },
+    { "source": "/((?!api/|assets/|fonts/|archive/).*)", "destination": "/index.html" }
+  ]
 }
