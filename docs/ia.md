@@ -45,13 +45,13 @@ Move from `#…` routes to real paths. Keep old `#<id>`, `#@handle`, `#c/<id>` a
 Home is one vertical feed of links, newest share first, the same for everyone. Each item is a large frame with one line under it: favicon and title, then credit · who shared it · when, and two icons (Conversation, Send). Rules:
 
 - A link appears once, at its latest share. A re-share moves it to the top with "@name shared it again" in the meta line, never a count.
-- Desktop shows the feed as a grid with free scrolling; the item under the pointer runs. Phones keep one column where the item centred in the viewport runs.
-- Techniques are never on the feed. On a link page they sit last in Related as a quiet "Made with" line.
+- Desktop shows the feed as a grid of still covers with free scrolling; nothing runs there, because a work deserves its own page in full. Phones keep one column where the item centred in the viewport runs.
+- Techniques are not shown on the feed or the link page.
 - Only the item centred in the viewport runs (phones). Its frame is created when it settles in the middle and unloaded when it leaves, so at most one live frame exists.
 - Records (refused or gone) show their last picture and never run.
 - Opening an item goes to its link page with the path `see/recent`. The feed loads more as you scroll.
 
-The rows are no longer on home. They stay reachable as `/see/<row>` from the Related tab ("Keep exploring": Conversations going on, Again, Collections lately, Gone, but kept) and from technique words (`/see/tech-<name>`), which replace search. Visitors see the same feed under the welcome tour.
+The rows are no longer on home and are not linked from the link page; `/see/<row>` addresses still work. Related is at most two quiet lists: the collections holding the link, and "More like this" (the same sharers, alike works, addresses from the conversation, then recent shares when there are few).
 
 The UI uses one line-icon set (24 grid, one stroke weight, drawn at one size). Every icon button carries its text label as tooltip and aria-label. The header keeps a "Paste a link to share" field; on phones it becomes a square + button. All UI copy is English.
 

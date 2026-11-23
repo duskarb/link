@@ -84,63 +84,86 @@ nav { gap: clamp(14px, 2vw, 26px); }
 /* The welcome page: what a visitor without an account sees at the home page. */
 body:not([data-view="welcome"]) #welcome,
 body[data-view="welcome"] > :is(header, main) { display: none !important; }
-/* The welcome page reads down like a short letter, one size and one weight throughout;
-   each part shows something real from the site. */
-#welcome { max-width: 1180px; margin: 0 auto; padding-top: clamp(32px, 6vh, 64px); font-size: 1.125rem; }
-#welcome :is(h2, strong, small, .caption, .source) { font-size: inherit; font-weight: var(--weight-strong); }
+/* The welcome page: one calm statement, then what the site does, each part a row of
+   words on the left and something real from the site, held still, on the right.
+   One size and one weight throughout; the only contrast is ink and grey. */
+#welcome {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-top: clamp(32px, 6vh, 64px);
+  font-size: clamp(1.125rem, .9rem + .5vw, 1.3rem);
+  line-height: 1.45;
+}
+#welcome :is(h2, strong, small) { font-size: inherit; font-weight: var(--weight-strong); }
 .welcome-mark { margin: 0; }
-.tour { padding-top: clamp(56px, 10vw, 120px); }
 .welcome-intro {
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - clamp(32px, 6vh, 64px) - 2.5em);
-  max-width: 34rem;
 }
-.welcome-body { display: grid; gap: 1.15em; margin: auto 0; padding: 48px 0; text-wrap: pretty; }
+.welcome-body { display: grid; gap: 1.2em; max-width: 30em; margin: auto 0; padding: 48px 0; text-wrap: pretty; }
 .welcome-body p { margin: 0; }
-.welcome-more { margin: 0 0 24px; color: var(--muted); }
-.tour-text { max-width: 34rem; margin: 0 0 24px; text-wrap: pretty; }
-.tour-label { color: var(--muted); }
-.tour-who { color: var(--muted); }
-.tour-live { margin: 0 0 20px; }
-.tour-frame { position: relative; aspect-ratio: 16 / 9; background: var(--mat); box-shadow: inset 0 0 0 1px rgb(28 29 25 / .12); }
-.tour-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.tour-live figcaption { margin-top: 10px; }
-.welcome-actions { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
+.welcome-quiet, .tour-who, .tour-copy p, .welcome-more { color: var(--muted); }
+.welcome-body .welcome-actions { margin-top: .6em; }
+.welcome-more { margin: 0 0 24px; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
 .welcome-actions > * { padding: 0; color: var(--muted); }
 .welcome-actions > :hover { color: inherit; }
 :is(#welcome-signup, #welcome-signup-again) { color: #1c1d19 !important; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
-.tour-open {
+
+.tour {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: clamp(20px, 3vw, 48px);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 24px clamp(32px, 5vw, 80px);
   align-items: start;
+  padding: clamp(40px, 6vw, 72px) 0;
+  border-top: 1px solid var(--rule);
 }
-#welcome .tour-open .gallery { grid-template-columns: 1fr; }
-.tour-open .gallery li { grid-column: auto; }
+.tour-copy { display: grid; gap: .4em; max-width: 22em; text-wrap: pretty; }
+.tour-copy :is(h2, p) { margin: 0; }
+.tour-copy a:hover { color: var(--ink, #1c1d19); }
+.tour-show { min-width: 0; }
+.tour-join { display: block; padding: clamp(56px, 8vw, 96px) 0; }
+
+/* A share field, drawn still: the newest address on the site, waiting to be shared. */
+.tour-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  background: #fff;
+}
+.tour-field-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-field-go { color: var(--muted); }
+
+.tour-cards { margin: 0; padding: 0; list-style: none; }
+.tour-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(16px, 2vw, 28px); }
+.tour-card { display: grid; gap: 2px; }
+.tour-card:hover { text-decoration: none; }
+.tour-card .cover { margin-bottom: 8px; }
+.tour-card > span:not(.cover) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-card:hover > span:nth-child(2) { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+
+.tour-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
 .tour-comments { display: grid; gap: 1.1em; margin: 0; padding: 0; list-style: none; }
-.tour-comments li { display: grid; gap: .2em; overflow-wrap: anywhere; }
-.tour-record { display: grid; gap: .3em; max-width: 34rem; padding: 24px; background: var(--mat); overflow-wrap: anywhere; }
-.tour-record:hover { text-decoration: none; background: var(--rule); }
-#welcome .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#welcome .gallery li { grid-column: auto; }
-.tour-collections {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px clamp(16px, 2vw, 32px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tour-collection { display: grid; gap: 6px; }
+.tour-comments li { display: grid; gap: .15em; overflow-wrap: anywhere; }
+
+.tour-collections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(16px, 2vw, 28px); margin: 0; padding: 0; list-style: none; }
+.tour-collection { display: grid; gap: 2px; }
 .tour-collection:hover { text-decoration: none; }
-.tour-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+.tour-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 8px; }
 .tour-strip .cover { aspect-ratio: 1; padding: 0; background: var(--mat); }
-.welcome-rows { padding-top: clamp(56px, 10vw, 120px); }
-.welcome-foot { display: flex; gap: 22px; margin-top: 96px; padding: 18px 0 32px; border-top: 1px solid var(--rule); color: var(--muted); }
+
+.tour-record { display: grid; gap: .3em; padding: 24px; background: var(--mat); overflow-wrap: anywhere; }
+.tour-record:hover { text-decoration: none; background: var(--rule); }
+
+.welcome-foot { display: flex; gap: 22px; padding: 18px 0 32px; border-top: 1px solid var(--rule); color: var(--muted); }
 .welcome-foot a:hover { color: inherit; }
 @media (max-width: 800px) {
-  .tour-open, .tour-collections, #welcome .gallery { grid-template-columns: 1fr; }
+  .tour { grid-template-columns: 1fr; }
+  .tour-grid, .tour-collections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tour-open { grid-template-columns: 1fr; }
 }
 body[data-view="welcome"] { padding-bottom: 0; }
 
@@ -497,8 +520,10 @@ header.top {
   border-bottom: 1px solid var(--rule);
 }
 header.top nav { gap: clamp(12px, 1.6vw, 21px); }
-#login, #signup-link, #me { color: var(--muted); }
-#me:hover, #login:hover, #signup-link:hover { color: inherit; }
+#login, #me { color: var(--muted); }
+#me:hover, #login:hover { color: inherit; }
+#signup-link { padding: 5px 13px; border-radius: 4px; color: #fff; background: #20211e; }
+@media (hover: hover) { #signup-link:hover { background: #42453d; text-decoration: none; } }
 
 /* The link page: the work runs large (about four fifths of the width), an address bar over it,
    a narrow panel beside it that folds away. */
@@ -624,7 +649,9 @@ body.panel-closed .side { display: none; }
 .comment-tools button { padding: 2px 0; color: var(--muted); }
 #compose { margin-top: 11px; position: relative; }
 #compose textarea { display: block; width: 100%; min-height: 0; height: 42px; max-height: 200px; resize: none; padding-right: 44px; overflow-y: auto; }
-#compose #post { position: absolute; right: 4px; bottom: 4px; }
+#compose #post { position: absolute; right: 5px; bottom: 5px; width: 32px; height: 32px; color: #fff; background: #20211e; border-radius: 4px; }
+#compose #post .i { width: 16px; height: 16px; }
+@media (hover: hover) { #compose #post:hover { background: #42453d; } }
 #login-comment { display: inline-block; margin-top: 12px; text-decoration: underline; text-underline-offset: .2em; }
 #stage-empty { padding: 42px 0; color: var(--muted); }
 
@@ -818,11 +845,8 @@ header.top { gap: 20px; }
   border-radius: 3px;
   color: #fff;
   background: #20211e;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .2s;
 }
-.quick-share:has(input:not(:placeholder-shown)) .quick-go { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .quick-go:hover { background: #42453d; } }
 .fab { display: none; }
 @media (max-width: 800px) {
   .quick-share { display: none; }
@@ -901,8 +925,7 @@ body.immersive .fab { display: none !important; }
 .feed-title .favicon { margin-top: 0; }
 .feed-text p { margin-top: 1px; }
 .feed-foot .iconbar { margin: -4px -7px 0 0; }
-.welcome-rows .feed { max-width: none; }
-/* Desktop: a calm grid, free scrolling; the item under the pointer runs. */
+/* Desktop: a calm grid of still covers, free scrolling. A work runs only on its own page. */
 @media (min-width: 801px) {
   .feed { max-width: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 40px 28px; }
   .feed-frame.cover { aspect-ratio: 4 / 3; max-height: none; }
