@@ -9,15 +9,23 @@ import { hasPlaceholderTitle, linkPreview } from "./preview.js";
 import { recommendations, requestAnalysis } from "./similar.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
+// `npm run dev` shows a sample world (src/dev) next to the database's own rows, so the site is
+// never empty while building it: 121 sites, and members who share, re-share, talk and keep
+// collections. It stays in the browser; VITE_SAMPLES=off turns it off. ?as=<handle> acts as
+// one of the sample members (see src/dev/fake-rest.js).
+const SAMPLES = import.meta.env.DEV && import.meta.env.VITE_SAMPLES !== "off";
+const sampleRows = SAMPLES
+  ? import("./dev/samples.js").then((m) => m.sampleLinks(), () => [])
+  : Promise.resolve([]);
+const sampleLayer = SAMPLES ? import("./dev/fake-rest.js") : null;
+if (sampleLayer && new URLSearchParams(location.search).has("as")) {
+  sampleLayer.then((m) => m.actAs(new URLSearchParams(location.search).get("as")));
+}
 const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  sampleLayer ? { global: { fetch: (...args) => sampleLayer.then((m) => m.sampleFetch()(...args)) } } : undefined,
 );
-// `npm run dev` shows sample links (src/dev) next to the database's own, so the site is never
-// empty while building it. They stay in the browser; VITE_SAMPLES=off turns them off.
-const sampleRows = import.meta.env.DEV && import.meta.env.VITE_SAMPLES !== "off"
-  ? import("./dev/samples.js").then((m) => m.sampleLinks(), () => [])
-  : Promise.resolve([]);
 const SAMPLE_ONLY = "This is a local sample, not in the database. Share it to talk about it or save it.";
 const $ = (id) => document.getElementById(id);
 const node = (tag, text, cls) => {
