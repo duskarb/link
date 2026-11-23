@@ -449,6 +449,7 @@ dialog small { float: right; color: var(--muted); }
 }
 
 .form-hint { color: var(--muted); margin: 4px 0 12px; }
+.form-foot { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .comment a { text-decoration: underline; text-underline-offset: .16em; }
 .work, #next-links, #similar-links { min-width: 0; }
 #next-links, #similar-links { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
@@ -556,8 +557,6 @@ form label.check[hidden] { display: none; }
   .long { display: none; }
   nav > * { white-space: nowrap; }
   #me { display: inline-block; max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; }
-  /* Signed in, Log out steps back to plain text: the filled pill is kept for the way in. */
-  nav:has(#me:not([hidden])) #account { padding: 7px 0; color: inherit; background: none; border-radius: 0; }
   /* Titles keep the full width; their actions drop below when there is no room beside them. */
   #detail .line, #profile .line, #collection .line { flex-wrap: wrap; row-gap: 2px; }
   dialog { width: calc(100% - 24px); padding: 20px; }
@@ -566,7 +565,7 @@ dialog { overscroll-behavior: contain; }
 /* Fingers need a bigger mark than a pointer: text controls get a 44px row to land on. */
 @media (pointer: coarse) {
   nav > :not(#account, #me), .back, .detail-actions > *, .live-bar > a, #stop, .comment button,
-  #login-comment, #switch, .welcome-actions > *, .welcome-foot a, #collection .gallery li button {
+  #login-comment, #switch, .form-foot button, .welcome-actions > *, .welcome-foot a, #collection .gallery li button {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
