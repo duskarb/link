@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <link rel="icon" href="/lacuna.svg" type="image/svg+xml" />
+    <link rel="icon" href="/lakuna.svg" type="image/svg+xml" />
     <link
       rel="preload"
       href="/fonts/OverusedGrotesk-VF.woff2"
@@ -13,35 +13,30 @@
       crossorigin
     />
     <link rel="stylesheet" href="/src/style.css" />
-    <title>Lacuna</title>
+    <title>Lakuna</title>
   </head>
   <body>
-    <section id="welcome" aria-label="Welcome to lacuna">
-      <div class="welcome-top">
-        <span class="welcome-mark"
-          ><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M11 5H5v20h6M21 8h6v20h-6" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="14.7" y="12" width="2.6" height="10" fill="currentColor"/></svg
-          ><span class="sr">lacuna</span></span
-        ><span class="welcome-nav"
-          ><button id="welcome-login" type="button">Log in</button
-          ><a href="#index">Look around</a></span
-        >
-      </div>
-      <div class="welcome-body">
-        <p>Lacuna is a shared index of things made for the web: sites, sketches, tools and experiments, gathered by their links.</p>
-        <p>There is nothing to upload. Paste a URL and the work opens here as it is, live and full size, so anyone can run it, talk it over, and keep it in a collection.</p>
-        <p>Share a portfolio you just finished, a sketch from last night, a tool a friend made, or a strange page you found and want to keep.</p>
-        <p><button id="welcome-signup" type="button">Create an account →</button></p>
+    <section id="welcome" aria-label="Welcome to lakuna">
+      <p class="wordmark welcome-mark">[lakuna]</p>
+      <p>Lakuna is</p>
+      <ol class="welcome-list">
+        <li>A shared index of things made for the web, gathered by their links</li>
+        <li>A place to open sites, sketches and tools as they are, live and full size</li>
+        <li><button id="welcome-add" type="button" aria-label="Add your own">+</button></li>
+      </ol>
+      <p>Paste the link to something you made or found. There is nothing to upload: anyone can run it, talk it over, and keep it in a collection.</p>
+      <div class="welcome-actions">
+        <button id="welcome-signup" class="welcome-signup" type="button">Sign up</button
+        ><button id="welcome-login" type="button">Log in</button
+        ><a href="#index">Look around</a>
       </div>
       <footer class="welcome-foot">
-        <span>lacuna</span
-        ><a href="/terms.html">Terms</a
-        ><a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a>
       </footer>
     </section>
     <header>
-      <a class="brand" href="#"
-        ><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M11 5H5v20h6M21 8h6v20h-6" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="14.7" y="12" width="2.6" height="10" fill="currentColor"/></svg
-        >lacuna</a
+      <a class="brand wordmark" href="#" aria-label="lakuna, home"
+        >[lakuna]</a
       >
       <nav aria-label="Account">
         <button id="share-open">Share a link</button

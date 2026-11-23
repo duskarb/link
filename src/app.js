@@ -107,6 +107,7 @@ $("account").onclick = async () => {
 };
 $("welcome-signup").onclick = () => openAuth(null, true);
 $("welcome-login").onclick = () => openAuth();
+$("welcome-add").onclick = () => openAuth(null, true);
 $("login-comment").onclick = () => openAuth(() => $("body").focus());
 async function signUp(form) {
   const email = String(form.get("email")).trim(),
@@ -246,7 +247,7 @@ function favicon(link, fallback) {
 }
 function showSource(element, link) {
   element.replaceChildren(node("span", host(link.url) + " ↗"));
-  if (link.icon) element.prepend(favicon(link, "/lacuna.svg"));
+  if (link.icon) element.prepend(favicon(link, "/lakuna.svg"));
 }
 const vimeoThumbs = new Map();
 function vimeoThumb(embed) {
@@ -460,7 +461,7 @@ async function showLink(id) {
   }
   selected = link;
   if (!link) {
-    document.title = "Lacuna — Index";
+    document.title = "Lakuna — Index";
     return;
   }
   $("report-link").hidden = !user;
@@ -484,7 +485,7 @@ async function showLink(id) {
     : "";
   $("original").href = link.url;
   $("frame").title = link.title;
-  document.title = link.title + " · Lacuna";
+  document.title = link.title + " · Lakuna";
   await Promise.all([loadComments(), loadSimilar(link)]);
 }
 async function loadSimilar(link) {
@@ -792,10 +793,10 @@ async function showProfile(handle, version) {
     $("profile-collections").hidden = true;
     $("profile-edit-open").hidden = true;
     $("profile-status").textContent = "No one holds this handle yet.";
-    document.title = "@" + handle + " · Lacuna";
+    document.title = "@" + handle + " · Lakuna";
     return;
   }
-  document.title = displayName(member) + " · Lacuna";
+  document.title = displayName(member) + " · Lakuna";
   $("profile-name").textContent = displayName(member);
   $("profile-handle").textContent = "@" + member.handle;
   $("profile-bio").textContent = member.bio || "";
@@ -831,7 +832,7 @@ async function showCollection(id, version) {
     return;
   }
   editingCollection = collection;
-  document.title = collection.title + " · Lacuna";
+  document.title = collection.title + " · Lakuna";
   $("collection-title").textContent = collection.title;
   $("collection-note").textContent = collection.description || "";
   const owner = ownerOf(collection);

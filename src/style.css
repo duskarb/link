@@ -52,16 +52,19 @@ header, nav, .line {
   gap: 16px;
 }
 header { min-height: 64px; border-bottom: 1px solid var(--rule); }
+/* The wordmark is spaced out letter by letter: [ l a k u n a ] */
+.wordmark {
+  font-weight: 400;
+  letter-spacing: .42em;
+  margin-right: -.42em;
+  white-space: nowrap;
+}
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.2rem;
-  font-weight: 400;
-  letter-spacing: -.02em;
+  font-size: 1.05rem;
   line-height: 1.35;
 }
-.brand svg { flex: none; }
 .brand:hover { text-decoration: none; }
 nav { gap: clamp(16px, 2vw, 30px); }
 #account, .primary, .run {
@@ -76,31 +79,46 @@ nav { gap: clamp(16px, 2vw, 30px); }
 /* The welcome page: what a visitor without an account sees at the home page. */
 body:not([data-view="welcome"]) #welcome,
 body[data-view="welcome"] > :is(header, main) { display: none !important; }
-/* One column, one size, one weight: order and colour carry the reading. */
+/* One column, one size, one weight: only spacing and grey set things apart. */
 #welcome {
   display: flex;
   flex-direction: column;
-  max-width: 34rem;
-  font-size: 1.125rem;
+  gap: 1.4em;
+  max-width: 35rem;
   min-height: 100svh;
   margin: 0 auto;
-  padding: 40px 0 32px;
+  padding: clamp(64px, 14vh, 140px) 0 32px;
+  font-size: 1.2rem;
+  line-height: 1.5;
 }
-.welcome-top, .welcome-nav, .welcome-foot { display: flex; align-items: center; gap: 22px; }
-.welcome-top { justify-content: space-between; }
-.welcome-mark { display: flex; }
-.welcome-nav > * { padding: 0; color: var(--muted); }
-.welcome-nav > :hover { color: inherit; }
-.welcome-body {
-  display: grid;
-  gap: 1.15em;
-  margin: clamp(72px, 18vh, 180px) 0 auto;
-  text-wrap: pretty;
+.welcome-mark { display: block; margin-bottom: .4em; }
+.welcome-list {
+  margin: 0;
+  padding: 0;
+  list-style: lower-alpha;
+  list-style-position: outside;
 }
-#welcome-signup { padding: 0; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
-.welcome-foot { margin-top: 96px; color: var(--muted); }
+.welcome-list li { padding-left: .35em; }
+.welcome-list li::marker { content: counter(list-item, lower-alpha) ". "; color: var(--muted); }
+#welcome-add {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  padding: 0;
+  line-height: 1;
+  background: var(--mat);
+}
+#welcome-add:hover { background: var(--rule); text-decoration: none; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; margin-top: .3em; }
+.welcome-actions > * { padding: .35em .8em; background: var(--mat); }
+.welcome-actions > :hover { background: var(--rule); text-decoration: none; }
+.welcome-actions .welcome-signup { color: #fff; background: #20211e; }
+.welcome-actions .welcome-signup:hover { background: #42453d; }
+.welcome-foot { display: flex; gap: 20px; margin-top: auto; padding-top: 96px; color: var(--muted); }
 .welcome-foot a:hover { color: inherit; }
 body[data-view="welcome"] { padding-bottom: 0; }
+@media (max-width: 540px) { #welcome { font-size: 1.1rem; } .welcome-list { padding-left: 1.5em; } }
 
 .index-heading {
   display: flex;
