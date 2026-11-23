@@ -1,7 +1,7 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
-import { commentUrls, embedFor, normalizeUrl } from "./links.js";
+import { commentUrls, embedFor, isScreenshotPlaceholder, normalizeUrl, screenshotUrl } from "./links.js";
 import { requestAnalysis, showSimilar } from "./similar.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
@@ -231,7 +231,38 @@ async function loadIndex() {
   links = result.map(decorate);
   updateAccount();
   drawGallery();
+  fillMissingCards().catch(() => {});
   await route();
+}
+// Links shared before the analyser filled titles and covers still carry the host name and
+// no image. Ask for a few at a time while someone is browsing, then patch them in place.
+const cardRequests = new Set();
+let cardBatches = 0;
+async function fillMissingCards() {
+  if (cardBatches >= 4) return;
+  const ids = links.filter((l) => !cardRequests.has(l.id) &&
+      (!l.cover_url || [host(l.url), new URL(l.url).host].includes(l.title)))
+    .slice(0, 3).map((l) => l.id);
+  if (!ids.length) return;
+  cardBatches++;
+  ids.forEach((id) => cardRequests.add(id));
+  if (!(await requestAnalysis(client, ids))) return;
+  const { data } = await client.from("links").select(linkColumns).in("id", ids);
+  let changed = false;
+  for (const row of data || []) {
+    const i = links.findIndex((l) => l.id === row.id);
+    if (i < 0 || (links[i].title === row.title && links[i].cover_url === (row.cover_url || links[i].cover_url))) continue;
+    links[i] = decorate(row);
+    changed = true;
+  }
+  if (changed) {
+    drawGallery();
+    if (selected && ids.includes(selected.id) && !$("viewer").classList.contains("running")) {
+      selected = null;
+      await route();
+    }
+  }
+  await fillMissingCards();
 }
 // The favicon sits in a fixed slot so a slow, missing or oddly sized icon never moves the text.
 function favicon(link, fallback) {
@@ -263,6 +294,16 @@ function vimeoThumb(embed) {
   }
   return vimeoThumbs.get(embed.oembed);
 }
+// Load a page screenshot off-screen, waiting out the "generating" placeholder, then hand it over.
+function screenshot(url, onReady, attempt = 0) {
+  const probe = new Image();
+  probe.referrerPolicy = "no-referrer";
+  probe.onload = () => {
+    if (!isScreenshotPlaceholder(probe)) onReady(probe.src);
+    else if (attempt < 5) setTimeout(() => screenshot(url, onReady, attempt + 1), 3000 + attempt * 2000);
+  };
+  probe.src = screenshotUrl(url, attempt);
+}
 function coverImage(cover, l) {
   const embed = l.embed;
   const img = new Image();
@@ -273,6 +314,24 @@ function coverImage(cover, l) {
   const sources = (embed?.kind === "video"
     ? [embed.thumb, embed.thumbFallback, l.cover_url]
     : [l.cover_url, embed?.thumb, embed?.thumbFallback]).filter(Boolean);
+  const target = cover.querySelector(".paper") || cover;
+  // Ordinary sites without a usable preview image show a screenshot of the page itself.
+  const fallBackToScreenshot = () => {
+    img.remove();
+    if (embed) return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      screenshot(l.url, (src) => {
+        img.onerror = () => img.remove();
+        img.onload = null;
+        img.className = "thumb";
+        img.src = src;
+        target.append(img);
+      });
+    }, { rootMargin: "400px" });
+    io.observe(cover);
+  };
   const next = () => {
     img.className = "thumb";
     img.src = sources.shift();
@@ -283,10 +342,9 @@ function coverImage(cover, l) {
   };
   img.onerror = () => {
     if (sources.length) next();
-    else img.remove();
+    else fallBackToScreenshot();
   };
   img.className = l.cover_url ? "shot" : "thumb";
-  const target = cover.querySelector(".paper") || cover;
   if (sources.length) {
     img.src = sources.shift();
     target.append(img);
@@ -296,6 +354,8 @@ function coverImage(cover, l) {
       img.src = url;
       target.append(img);
     });
+  } else {
+    fallBackToScreenshot();
   }
 }
 const quietMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -482,9 +542,19 @@ async function showLink(id) {
     sharedBy.append("Shared by ", a);
   }
   const poster = $("poster");
-  poster.hidden = !link.cover_url;
-  if (link.cover_url) poster.src = link.cover_url;
-  else poster.removeAttribute("src");
+  poster.hidden = true;
+  poster.removeAttribute("src");
+  const showPoster = (src) => {
+    if (selected?.id !== link.id) return;
+    poster.src = src;
+    poster.hidden = false;
+  };
+  poster.onerror = () => {
+    poster.hidden = true;
+    if (!link.embed && !poster.src.startsWith("https://s0.wp.com/")) screenshot(link.url, showPoster);
+  };
+  if (link.cover_url) showPoster(link.cover_url);
+  else if (!link.embed) screenshot(link.url, showPoster);
   $("title").textContent = link.title;
   showSource($("original"), link);
   $("credit").textContent = link.credit

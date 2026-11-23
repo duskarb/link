@@ -1,6 +1,6 @@
 # Lakuna
 
-An English-language index of URLs and their conversations. Visitors can browse links, open previews, and read comments. Registered users can share links, add comments, and edit or delete their own comments. Sharing an existing URL opens its conversation. Sharing asks only for the URL and an optional opening comment: the `analyze-links` function reads the page right away and fills the title and cover from its Open Graph or Twitter tags, its `<title>`, or oEmbed for YouTube and Vimeo. It replaces only the host-name placeholder title and an empty cover.
+An English-language index of URLs and their conversations. Visitors can browse links, open previews, and read comments. Registered users can share links, add comments, and edit or delete their own comments. Sharing an existing URL opens its conversation. Sharing asks only for the URL and an optional opening comment: the `analyze-links` function reads the page right away and fills the title and cover from its Open Graph or Twitter tags, its `<title>`, or oEmbed for YouTube and Vimeo. It replaces only the host-name placeholder title and an empty cover. Links that still lack a title or cover are read again at most hourly, a few at a time while people browse; to fill them all at once, run the rebuild call described below. Cards and detail pages of sites with no preview image show a live screenshot of the page from WordPress mShots.
 
 ## Run
 

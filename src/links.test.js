@@ -71,3 +71,10 @@ test("a member without a written name is shown by their handle", () => {
   assert.equal(displayName({ handle: "kdm", name: "KDM" }), "KDM");
   assert.equal(displayName(null), "A reader");
 });
+
+test("pages without a preview image get a screenshot address", async () => {
+  const { screenshotUrl } = await import("./links.js");
+  assert.equal(screenshotUrl("https://example.org/a?b=1"),
+    "https://s0.wp.com/mshots/v1/https%3A%2F%2Fexample.org%2Fa%3Fb%3D1?w=1280&h=720");
+  assert.match(screenshotUrl("https://example.org/", 2), /&r=2$/);
+});
