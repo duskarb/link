@@ -4,6 +4,6 @@
     rect { fill: #ff4d1f }
     @media (prefers-color-scheme: dark) { path { stroke: #fafaf8 } rect { fill: #ff6a3d } }
   </style>
-  <path d="M11 3v26M21 3v26M3 11h26M3 21h26" fill="none" stroke-width="3.2"/>
-  <rect x="12.6" y="12.6" width="6.8" height="6.8"/>
+  <path d="M11 3v26M21 3v26M3 11h26M3 21h26" fill="none" stroke-width="2"/>
+  <rect x="12" y="12" width="8" height="8"/>
 </svg>
