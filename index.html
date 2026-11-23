@@ -332,10 +332,10 @@
     <p id="notice" role="status" aria-live="polite"></p>
     <!-- Once a member's invitation link opens, this stays until the link is copied, sent or used. -->
     <aside id="invite-nudge" class="nudge" aria-label="Invitation" hidden>
-      <p><span class="nudge-long">Your invitation link is ready.<span id="invite-nudge-more"></span></span
+      <button id="invite-nudge-close" class="ib" type="button" aria-label="Close" title="Close">×</button
+      ><p><span class="nudge-long">Your invitation link is ready.<span id="invite-nudge-more"></span></span
         ><span class="nudge-short">Invite link ready.</span></p>
-      <button id="invite-nudge-open" class="btn btn-primary" type="button">Invite</button
-      ><button id="invite-nudge-close" class="ib" type="button" aria-label="Close" title="Close">×</button>
+      <button id="invite-nudge-open" class="btn btn-primary" type="button">Invite</button>
     </aside>
     <dialog id="auth" aria-labelledby="auth-title">
       <form id="auth-form">

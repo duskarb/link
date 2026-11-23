@@ -406,14 +406,15 @@ body.nudged #notice { bottom: calc(92px + env(safe-area-inset-bottom)); }
   width: max-content;
   max-width: min(560px, calc(100% - 28px));
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-5);
+  padding: var(--space-1);
   border: 1px solid var(--rule);
   border-radius: var(--radius-control);
   background: var(--paper);
   box-shadow: var(--shadow-float);
 }
 /* One line, in the same shape as the controls it holds. */
-.nudge p { min-width: 0; margin-right: var(--space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* × at the start, away from Invite, so closing is never a slip of the thumb. */
+.nudge p { flex: 1; min-width: 0; margin-right: var(--space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nudge .btn { flex: none; }
 .nudge .ib { border-radius: var(--radius-control); font-size: 1.25rem; line-height: 1; }
 .nudge-short { display: none; }
@@ -427,7 +428,6 @@ body:is(.immersive, .gated, [data-view="welcome"], [data-view="invite"]) .nudge 
     transform: none;
     width: auto;
     max-width: none;
-    padding-left: var(--space-4);
   }
   /* Narrow screens say it in three words. */
   .nudge-long { display: none; }
