@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { commentUrls, embedFor, normalizeUrl, youtubeEmbedUrl } from "./links.js";
+import { displayName, normalizeHandle } from "./profiles.js";
 
 test("comment destinations use the share form's normalized URL and retain the written text", () => {
   const raw = "HTTPS://예시.한국:443/작업_(1)?utm_source=chat&x=1#보기";
@@ -57,4 +58,16 @@ test("Google files, Figma, CodePen and PDFs use their embeddable views", () => {
   assert.equal(embedFor("https://example.org/paper.PDF").kind, "pdf");
   assert.equal(embedFor("https://example.org/"), null);
   assert.equal(embedFor("https://docs.google.com/"), null);
+});
+
+test("handles are lowercase, trimmed of a leading @, and bounded", () => {
+  assert.equal(normalizeHandle(" @KDM_7 "), "kdm_7");
+  for (const bad of ["ab", "_kdm", "kdm_", "kd m", "kdm!", "k".repeat(25)])
+    assert.throws(() => normalizeHandle(bad), /3–24/);
+});
+
+test("a member without a written name is shown by their handle", () => {
+  assert.equal(displayName({ handle: "kdm", name: "  " }), "@kdm");
+  assert.equal(displayName({ handle: "kdm", name: "KDM" }), "KDM");
+  assert.equal(displayName(null), "A reader");
 });
