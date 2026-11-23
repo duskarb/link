@@ -432,6 +432,7 @@ async function fillMissingCards() {
   });
   if (changed) {
     if (document.body.dataset.view === "home") drawRows();
+    if (document.body.dataset.view === "welcome") drawRows($("welcome-rows"));
     if (selected && todo.some((l) => l.id === selected.id) && $("viewer").dataset.mode !== "live") {
       selected = null;
       await route();
@@ -693,6 +694,7 @@ let tourDrawn = false;
 async function drawTour() {
   if (user || tourDrawn || !links.length) return;
   tourDrawn = true;
+  $("welcome-rows").hidden = false;
   const showable = links.filter((l) => ["live", "embed"].includes(viewMode(l)));
   // The newest link that opens live here runs at the top of the page.
   const live = links.find((l) => viewMode(l) === "live");
@@ -710,8 +712,8 @@ async function drawTour() {
     $("tour-record-url").textContent = gone.url;
     $("tour-gone").hidden = false;
   }
-  $("tour-links").replaceChildren(...showable.filter((l) => l !== live).slice(0, 6).map((l) => linkCard(l)));
-  $("welcome-tour").hidden = false;
+  // Below the introduction, the same rows members see on their home page.
+  drawRows($("welcome-rows"));
   try {
     const recent = await checked(client.from("comments")
       .select("link_id,name,body,created_at").order("created_at", { ascending: false }).limit(80));
@@ -729,34 +731,11 @@ async function drawTour() {
       $("tour-comments").replaceChildren(...talk.slice(0, 4).reverse().map((c) => {
         const li = node("li", "");
         const body = c.body.length > 220 ? c.body.slice(0, 220).trimEnd() + "…" : c.body;
-        li.append(node("span", c.name || "Someone", "tour-who"), node("span", body));
+        li.append(node("span", c.name || "누군가", "tour-who"), node("span", body));
         return li;
       }));
       $("tour-open").hidden = false;
     }
-  } catch {}
-  try {
-    const kept = await checked(client.from("collections")
-      .select("id,owner_id,title,collection_items(link_id)")
-      .order("created_at", { ascending: false }).limit(24));
-    const full = kept.filter((c) => c.collection_items.length).slice(0, 6);
-    $("tour-collections").replaceChildren(...full.map((c) => {
-      const li = node("li", ""), a = node("a", "", "tour-collection");
-      a.href = "/c/" + c.id;
-      const strip = node("span", "", "tour-strip");
-      for (const item of c.collection_items.slice(0, 3)) {
-        const l = links.find((x) => x.id === item.link_id);
-        if (!l) continue;
-        const cover = node("span", "", "cover");
-        coverImage(cover, l);
-        strip.append(cover);
-      }
-      const owner = profilesById.get(c.owner_id);
-      a.append(strip, node("span", c.title), node("span", owner ? "@" + owner.handle : "", "tour-who"));
-      li.append(a);
-      return li;
-    }));
-    $("tour-kept").hidden = !full.length;
   } catch {}
 }
 
@@ -904,7 +883,7 @@ function rowSection(id, items) {
   section.append(head, items);
   return section;
 }
-function drawRows() {
+function drawRows(target = $("rows")) {
   const home = homeLink();
   const sections = [];
   for (const id of ["recent", "talk", "collections", "tech", "again", "records"]) {
@@ -932,7 +911,7 @@ function drawRows() {
       sections.push(rowSection(id, ul));
     }
   }
-  $("rows").replaceChildren(...sections);
+  target.replaceChildren(...sections);
 }
 // One row expanded. 방금 공유됨 expanded is the only full record in time order, by month.
 function showSee(row) {
