@@ -7,6 +7,7 @@ import {
 } from "./links.js";
 import { hasPlaceholderTitle, linkPreview } from "./preview.js";
 import { recommendations, requestAnalysis } from "./similar.js";
+import { mixFeed, seeded } from "./mix.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
 // `npm run dev` shows a sample world (src/dev) next to the database's own rows, so the site is
@@ -107,6 +108,11 @@ let user,
   collections = [],
   againOrder = null,
   recentCache = null,
+  // link_id -> ids of its closest works, most alike first (link_similar), for the mix.
+  alikePairs = new Map(),
+  mixCache = null,
+  // Home shows the mix or the plain time order; the choice is kept in this browser.
+  feedOrder = readFeedOrder(),
   // The path the open link was reached by: "see/<row>", "c/<id>" or "@handle".
   pathCtx = "see/recent",
   relatedLinks = [],
@@ -496,6 +502,21 @@ async function loadTalkTimes() {
     return new Map();
   }
 }
+// Each work's closest works from the page reader, for the mix's "alike" slots.
+async function loadAlikePairs() {
+  try {
+    const rows = await readPages(() => client.from("link_similar").select("link_id,similar_id")
+      .order("link_id").order("score", { ascending: false }).order("similar_id"));
+    const map = new Map();
+    for (const row of rows) {
+      if (!map.has(row.link_id)) map.set(row.link_id, []);
+      map.get(row.link_id).push(row.similar_id);
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+}
 async function loadCollections() {
   try {
     return await readPages(() => client.from("collections")
@@ -507,7 +528,7 @@ async function loadCollections() {
 }
 async function loadIndex() {
   const version = ++indexVersion;
-  const [result, , seen, shared, talk, kept, samples] = await Promise.all([
+  const [result, , seen, shared, talk, kept, alike, samples] = await Promise.all([
     readPages(() => client.from("links").select(linkColumns)
       .order("created_at", { ascending: false }).order("id", { ascending: false })),
     loadProfiles(),
@@ -515,6 +536,7 @@ async function loadIndex() {
     loadShares(),
     loadTalkTimes(),
     loadCollections(),
+    loadAlikePairs(),
     sampleRows,
   ]);
   if (version !== indexVersion) return;
@@ -524,6 +546,7 @@ async function loadIndex() {
   sharesByLink = shared;
   talkTimes = talk;
   collections = kept;
+  alikePairs = alike;
   recentCache = null;
   updateAccount();
   updateGate();
@@ -1098,7 +1121,44 @@ function shuffled(list) {
   }
   return out;
 }
+/* The mix (src/mix.js): fresh shares, and between them works alike to the one before, older
+   ones by chance, ones being talked about and ones just saved. One order per visit. */
+const MIX_SEED = Math.floor(Math.random() * 2 ** 32);
+function alikeOf(link) {
+  const out = [], why = "Like “" + link.title + "”";
+  const add = (l) => l && l.id !== link.id && out.push({ link: l, why });
+  for (const id of alikePairs.get(link.id) || []) add(linksById.get(id));
+  // Saved together by someone, then the same techniques: likeness without the page reader.
+  for (const c of collections) {
+    if (c.collection_items.some((i) => i.link_id === link.id)) {
+      for (const i of c.collection_items) add(linksById.get(i.link_id));
+    }
+  }
+  const tech = techOf(link);
+  if (tech.length) for (const l of recentOrder()) if (techOf(l).some((t) => tech.includes(t))) add(l);
+  return out;
+}
+function mixOrder() {
+  const recent = recentOrder();
+  if (mixCache?.base === recent) return mixCache.order;
+  const talk = rowLinks("talk").map((l) => ({ link: l, why: "Comment " + ago(talkTimes.get(l.id)) }));
+  const saved = collections.flatMap((c) => c.collection_items.map((i) => ({ ...i, title: c.title })))
+    .sort((a, b) => b.added_at.localeCompare(a.added_at))
+    .map((i) => ({ link: linksById.get(i.link_id), why: "Saved to “" + i.title + "”" }));
+  const order = mixFeed({ recent, talk, kept: saved, alikeOf, random: seeded(MIX_SEED) });
+  mixCache = { base: recent, order, why: new Map(order.map((x) => [x.link.id, x.why])) };
+  return order;
+}
+const mixReason = (link) => (mixOrder(), mixCache.why.get(link.id) || "");
+function readFeedOrder() {
+  try {
+    return localStorage.getItem("feed-order") === "recent" ? "recent" : "mix";
+  } catch {
+    return "mix";
+  }
+}
 const ROWS = {
+  mix: { title: "Mixed", rule: "The newest shares, and between them works alike to the one before, older ones by chance, ones being talked about and ones just saved. A new mix each visit." },
   recent: { title: "Just shared", rule: "In order of the latest share. Sharing again brings a link to the front." },
   talk: { title: "Conversations going on", rule: "By the latest comment" },
   collections: { title: "Collections lately", rule: "By the latest link added" },
@@ -1107,6 +1167,7 @@ const ROWS = {
   records: { title: "Gone, but kept", rule: "They no longer open here, but what was shared and said stays." },
 };
 function rowLinks(row) {
+  if (row === "mix") return mixOrder().map((x) => x.link);
   if (row === "recent") return recentOrder();
   if (row === "talk") {
     return links.filter((l) => talkTimes.has(l.id))
@@ -1136,6 +1197,7 @@ function drawLookAround() {
   }
 }
 function rowNote(row, link) {
+  if (row === "mix") return mixReason(link) || reshareNote(link);
   if (row === "recent") return reshareNote(link);
   if (row === "talk") return "Comment " + ago(talkTimes.get(link.id));
   return "";
@@ -1175,7 +1237,8 @@ function collectionCard(c, line = "") {
 function feedItem(link) {
   const li = node("li", "", "feed-item");
   li.dataset.id = link.id;
-  const href = linkHref(link.id, "see/recent");
+  const row = feedOrder === "mix" ? "mix" : "recent";
+  const href = linkHref(link.id, "see/" + row);
   const box = node("span", "", "cover feed-frame");
   if (link.embed) box.dataset.kind = link.embed.kind;
   if (["blocked", "gone"].includes(viewMode(link))) box.dataset.record = "";
@@ -1192,7 +1255,9 @@ function feedItem(link) {
   title.append(node("span", link.title));
   const first = sharesOf(link)[0];
   const who = first && handleOf(first.user_id);
-  const meta = [link.credit, reshareNote(link) || (who ? "@" + who : ""), ago(lastShare(link))].filter(Boolean).join(" · ");
+  // In the mix, a work that is not a fresh share says why it is here, first.
+  const why = row === "mix" ? mixReason(link) : "";
+  const meta = [why, link.credit, reshareNote(link) || (who ? "@" + who : ""), ago(lastShare(link))].filter(Boolean).join(" · ");
   const text = node("div", "", "feed-text");
   text.append(title, node("p", meta, "quiet"));
   // The feed is for looking: conversation and sending live on the link's own page.
@@ -1206,10 +1271,27 @@ function drawFeed(target = $("feed-list")) {
     list = node("ul", "", "feed");
     target.replaceChildren(list);
   }
-  const items = recentOrder();
+  const home = target === $("feed-list");
+  if (home) drawFeedTabs();
+  const items = home && feedOrder === "mix" ? mixOrder().map((x) => x.link) : recentOrder();
   drawPaged(list, items, feedItem, 8);
   if (!items.length && target === $("feed-list")) {
     list.append(node("li", "Nothing shared yet. Paste a link anywhere on this page to share the first one.", "quiet"));
+  }
+}
+// Mixed | Just shared above the feed: the same tabs as beside a link.
+function drawFeedTabs() {
+  for (const button of document.querySelectorAll("#feed-tabs [data-order]")) {
+    button.setAttribute("aria-selected", String(button.dataset.order === feedOrder));
+    button.onclick = () => {
+      if (feedOrder === button.dataset.order) return;
+      feedOrder = button.dataset.order;
+      try {
+        localStorage.setItem("feed-order", feedOrder);
+      } catch {}
+      drawFeed();
+      scrollTo({ top: 0 });
+    };
   }
 }
 // One row expanded. 방금 공유됨 expanded is the only full record in time order, by month.

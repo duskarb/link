@@ -278,7 +278,13 @@
         </div>
         <p id="stage-empty" hidden>Nothing shared yet. Paste a link anywhere on this page to share the first one.</p>
       </article>
-      <section id="feed" hidden aria-label="Just shared"><ul id="feed-list" class="feed"></ul></section>
+      <section id="feed" hidden aria-label="Home">
+        <div id="feed-tabs" class="tabs" role="tablist" aria-label="Order">
+          <button type="button" role="tab" data-order="mix" aria-selected="true">Mixed</button
+          ><button type="button" role="tab" data-order="recent" aria-selected="false">Just shared</button>
+        </div>
+        <ul id="feed-list" class="feed"></ul>
+      </section>
       <section id="see" hidden aria-labelledby="see-title">
         <div class="page-head">
           <h1 id="see-title"></h1>
