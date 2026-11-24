@@ -112,8 +112,12 @@
         <p class="welcome-actions"><button id="welcome-ask" class="btn btn-primary" type="button">Ask for an invite →</button
           ><button id="welcome-login-again" class="btn btn-outline" type="button">Log in</button></p>
       </section>
-      <footer class="welcome-foot">
-        <p class="foot-about">Lakuna<br /><span class="quiet">A shared index of things made for the web.</span></p>
+      <footer class="welcome-foot" aria-label="Lakuna">
+        <div class="foot-about">
+          <p class="foot-mark"><a href="/" aria-label="Lakuna"><svg class="logo" aria-hidden="true" viewBox="-20 -780 4261 870"><path d="M0 -760h111v830h-111zM0 -760h150v111h-150zM0 -41h150v111h-150zM4110 -760h111v830h-111zM4071 -760h150v111h-150zM4071 -41h150v111h-150zM367.1 -700V0H478.1V-700ZM1147.6 -319Q1147.6 -376.4 1120.3 -420.4Q1092.9 -464.3 1043.8 -488.6Q994.6 -513 929.9 -513Q867.9 -513 819.9 -490.8Q771.9 -468.6 743.9 -429.1Q715.8 -389.7 712.9 -336.9H826.8Q833.9 -427.1 930.2 -427.1Q979.4 -427.1 1008.2 -400.5Q1037.1 -373.9 1037.1 -330.7V0H1147.6ZM1067.8 -196.9 1037.1 -201.1Q1037.1 -144 1001.5 -108.7Q965.9 -73.4 909.2 -73.4Q866.4 -73.4 841.3 -92.5Q816.2 -111.6 816.2 -145Q816.2 -204.6 893.8 -210L1038.6 -219.3L1037.1 -320.1Q1037.1 -306.7 1031.4 -300.7Q1025.6 -294.7 1010.9 -294.1L875.6 -284.3Q793.1 -278.7 748.9 -241.1Q704.8 -203.4 704.8 -137.4Q704.8 -94.1 726.3 -60.6Q747.8 -27 786.1 -7.9Q824.4 11.3 873.5 11.3Q932.2 11.3 976 -12.4Q1019.8 -36 1043.8 -82.4Q1067.8 -128.9 1067.8 -196.9ZM1389.6 -700V0H1500.6V-700ZM1707.5 -500 1448.6 -198 1490.9 -120.6 1554.6 -197 1716.6 0H1848.5L1635.5 -261.3L1844.4 -500ZM2151.1 -208.6V-500H2040.1V-186.3Q2040.1 -89.3 2091 -37.7Q2141.9 13.9 2220.1 13.9Q2264.7 13.9 2307.3 -11.4Q2349.9 -36.7 2378.1 -84Q2406.4 -131.3 2406.4 -197.1L2373.7 -203.1Q2373.7 -169.7 2358.6 -143.5Q2343.6 -117.3 2317.9 -102.4Q2292.3 -87.6 2260 -87.6Q2210.1 -87.6 2180.6 -116.1Q2151.1 -144.7 2151.1 -208.6ZM2483.3 0V-500H2373.7V0ZM3070.1 -292.9V0H3180.5V-316.3Q3180.5 -412.1 3128.4 -463.2Q3076.4 -514.3 2996.4 -514.3Q2950 -514.3 2906.5 -489.2Q2863.1 -464.1 2834.4 -417.2Q2805.8 -370.3 2805.2 -305.4L2839.1 -299.9Q2839.1 -333 2854.2 -358.3Q2869.3 -383.6 2895.7 -398.2Q2922.1 -412.9 2955.8 -412.9Q3007.4 -412.9 3038.8 -384.2Q3070.1 -355.6 3070.1 -292.9ZM2728.6 -500V0H2839.1V-500ZM3851.6 -319Q3851.6 -376.4 3824.3 -420.4Q3796.9 -464.3 3747.8 -488.6Q3698.6 -513 3633.9 -513Q3571.9 -513 3523.9 -490.8Q3475.9 -468.6 3447.9 -429.1Q3419.8 -389.7 3416.9 -336.9H3530.8Q3537.9 -427.1 3634.2 -427.1Q3683.4 -427.1 3712.2 -400.5Q3741.1 -373.9 3741.1 -330.7V0H3851.6ZM3771.8 -196.9 3741.1 -201.1Q3741.1 -144 3705.5 -108.7Q3669.9 -73.4 3613.2 -73.4Q3570.4 -73.4 3545.3 -92.5Q3520.2 -111.6 3520.2 -145Q3520.2 -204.6 3597.8 -210L3742.6 -219.3L3741.1 -320.1Q3741.1 -306.7 3735.4 -300.7Q3729.6 -294.7 3714.9 -294.1L3579.6 -284.3Q3497.1 -278.7 3452.9 -241.1Q3408.8 -203.4 3408.8 -137.4Q3408.8 -94.1 3430.3 -60.6Q3451.8 -27 3490.1 -7.9Q3528.4 11.3 3577.5 11.3Q3636.2 11.3 3680 -12.4Q3723.8 -36 3747.8 -82.4Q3771.8 -128.9 3771.8 -196.9Z" fill="currentColor"/></svg></a></p>
+          <p>A shared index of things made for the web.</p>
+          <p class="foot-quiet">Opening slowly, by invitation.</p>
+        </div>
         <nav class="foot-col" aria-labelledby="foot-look">
           <h2 id="foot-look">Look around</h2>
           <a href="/see/recent">Just shared</a>
@@ -128,9 +132,19 @@
           <button type="button" data-scroll-to="how">How it works</button>
           <button type="button" data-scroll-to="joining">How invitations work</button>
           <button type="button" id="foot-ask">Ask for an invite</button>
+          <button type="button" id="foot-login">Log in</button>
         </nav>
-        <p class="foot-line"><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a
-          ><span class="foot-type">Set in Overused Grotesk by Bao Nguyen</span></p>
+        <nav class="foot-col" aria-labelledby="foot-help">
+          <h2 id="foot-help">Contact</h2>
+          <a data-contact>Write to us</a>
+          <a data-contact="Takedown request">Ask to take a work down</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/privacy.html">Privacy</a>
+        </nav>
+        <div class="foot-line">
+          <p><span>© 2026 Lakuna</span><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a data-contact data-contact-text></a></p>
+          <p class="foot-type">Set in Overused Grotesk by Bao Nguyen</p>
+        </div>
       </footer>
     </section>
     <section id="invite" aria-label="Invitation">
@@ -488,6 +502,7 @@
         <button class="btn btn-primary">Save</button>
       </form>
     </dialog>
+    <script src="/contact.js" defer></script>
     <script type="module" src="/src/app.js"></script>
     <!-- Before anything else, a new member shares one website. There is no way around it. -->
     <section id="first" aria-labelledby="first-title">

@@ -20,7 +20,9 @@ h2 { margin-top: 2.2em; }
 ul { padding-left: 1.2em; }
 li { margin-bottom: 0.5em; }
 a { color: inherit; }
-nav { display: flex; justify-content: space-between; gap: 18px; margin-bottom: 56px; }
+nav { display: flex; justify-content: space-between; gap: 18px; margin-bottom: 12px; }
+.contact { margin-bottom: 56px; color: #666863; }
+.contact a { color: #1c1d19; }
 nav span { display: flex; gap: 18px; }
 .meta { color: #666863; margin-bottom: 2em; }
 .fill { background: #f1f2ee; padding: 0 0.2em; }

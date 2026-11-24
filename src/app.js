@@ -268,6 +268,7 @@ const scrollToPart = (el) => el.scrollIntoView({ behavior: matchMedia("(prefers-
 $("welcome-more").onclick = () => scrollToPart(document.querySelector("#welcome .welcome-section:not([hidden])"));
 document.querySelectorAll("[data-scroll-to]").forEach((b) => (b.onclick = () => scrollToPart($(b.dataset.scrollTo))));
 $("foot-ask").onclick = () => askForInvite();
+$("foot-login").onclick = () => openAuth();
 /* Lakuna opens by invitation link only. The link's code is kept for the visit, out of sight,
    and goes with the sign-up; without a link, a visitor leaves an address and waits. */
 function keepInvite(code) {
