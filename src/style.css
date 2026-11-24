@@ -30,6 +30,8 @@
   --night: #111;                 /* behind video */
   --scrim: rgb(23 24 21 / .3);   /* behind a dialog */
   --glass: rgb(255 255 255 / .8); /* the top bar, over what scrolls beneath it */
+  --muted-on-ink: #a4a69f;       /* quiet text on the ink footer; 7:1 on ink */
+  --rule-on-ink: #3b3d37;        /* a dividing line on the ink footer */
 
   /* Type. One face, one weight; hierarchy comes from size, order, space and grey.
      The interface is drawn at 88% (what reads best at 100% browser zoom), so 1rem ≈ 14px. */
@@ -1113,32 +1115,46 @@ body.immersive #panel-toggle { display: none; }
 .join-steps span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-2) 0 0; }
 
-/* The footer: what Lakuna is, every way to look around, and the fine print. */
+/* The footer: the one dark band on the site, ink edge to edge under the page, with paper
+   text. The mark and what Lakuna is on the left, three short columns (looking around,
+   Lakuna itself, getting in touch), and the fine print under a rule. Only pages that exist. */
 .welcome-foot {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-  gap: var(--space-7) clamp(24px, 4vw, 56px);
-  padding: clamp(32px, 5vw, 56px) 0 var(--space-7);
-  border-top: 1px solid var(--rule);
-  font-size: var(--text-l);
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: var(--space-8) clamp(24px, 3vw, 48px);
+  padding: clamp(48px, 7vw, 88px) 0 max(var(--space-7), env(safe-area-inset-bottom));
+  background: var(--ink);
+  box-shadow: 0 0 0 100vmax var(--ink);   /* the band reaches both edges of the window */
+  clip-path: inset(0 -100vmax -100vmax);  /* without widening the page */
+  color: var(--paper);
+  font-size: var(--text-m);
 }
-.foot-about { margin: 0; }
+.welcome-foot ::selection { background: var(--paper); color: var(--ink); }
+.welcome-foot :focus-visible { outline-color: var(--paper); }
+.foot-about { display: grid; gap: var(--space-2); align-content: start; }
+.foot-about p { margin: 0; text-wrap: pretty; }
+.foot-mark { margin-bottom: var(--space-4) !important; }
+.foot-mark a { display: inline-block; }
+.foot-mark .logo { display: block; height: 1.6em; width: auto; }
+.foot-quiet { color: var(--muted-on-ink); }
 .foot-col { display: grid; gap: var(--space-2); align-content: start; justify-items: start; }
-.foot-col h2 { margin-bottom: var(--space-1); color: var(--muted); }
-.foot-col button { padding: 0; text-align: left; }
-.foot-col :is(a, button):hover { text-decoration: underline; text-underline-offset: var(--underline-offset); }
+.foot-col h2 { margin-bottom: var(--space-2); color: var(--muted-on-ink); font-size: inherit; }
+.foot-col :is(a, button) { padding: 0; color: inherit; text-align: left; }
+.welcome-foot :is(a, button):hover { text-decoration: underline; text-underline-offset: var(--underline-offset); text-decoration-thickness: 1px; }
 .foot-line {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--space-2) var(--space-5);
-  margin: 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule);
-  color: var(--muted);
+  margin-top: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule-on-ink);
+  color: var(--muted-on-ink);
 }
-.foot-line a:hover { color: var(--ink); }
-.foot-type { margin-left: auto; }
+.foot-line p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); margin: 0; }
+.foot-line a { color: inherit; }
+.foot-line a:hover { color: var(--paper); }
 
 @media (max-width: 1000px) {
   .how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1147,9 +1163,8 @@ body.immersive #panel-toggle { display: none; }
 @media (max-width: 800px) {
   .tour-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-3); }
   .join-steps { grid-template-columns: 1fr; }
-  .welcome-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-7); }
   .foot-about { grid-column: 1 / -1; }
-  .foot-type { margin-left: 0; }
 }
 @media (max-width: 540px) {
   .how { grid-template-columns: 1fr; gap: var(--space-7); }
@@ -1243,5 +1258,6 @@ body.gated #first {
   }
   #me { line-height: 39px; }
   .welcome-actions { row-gap: 0; }
+  .foot-col, .foot-line p { row-gap: 0; }
   input, textarea { font-size: max(16px, 1em); }
 }
