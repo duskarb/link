@@ -206,6 +206,9 @@
               <iframe id="player" title="Embedded file" hidden
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen
                 referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <!-- While a site starts: a thin line and a word over its picture. Shown by CSS only while
+                   the viewer is running a site that has not appeared yet. -->
+              <div id="opening" role="status"><span class="opening-bar"></span><span class="opening-label">Opening…</span></div>
               <div id="record" hidden>
                 <p id="record-title"></p>
                 <p id="record-url"></p>
