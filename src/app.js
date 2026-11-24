@@ -1001,8 +1001,8 @@ function drawPaged(list, items, make, size = 36) {
   more();
   if (shown < items.length) io.observe(sentinel);
 }
-// The welcome page's lower half: real links, one opened with its real conversation,
-// and real collections, so a visitor can tell what the site is by scrolling.
+// The welcome page's lower half: How it works shows stills of the real screens (public/welcome/);
+// after it, the links shared lately, drawn here.
 let tourDrawn = false;
 // A still card for the welcome page: the cover, the title and where it lives. Nothing runs.
 // A comment's author as a visitor may see it: the handle when it is known, never the
@@ -1026,59 +1026,10 @@ function tourCard(l) {
 async function drawTour() {
   if (user || tourDrawn || !links.length) return;
   tourDrawn = true;
+  // What was shared lately, after How it works: the newest works, each with who brought it and when.
   const newest = recentOrder();
-  if (newest[0]) $("tour-field-url").textContent = newest[0].url;
-  // What is here, first: the newest works, each with who brought it and when.
   $("tour-links").replaceChildren(...newest.slice(0, 12).map(tourCard));
   $("tour-lately").hidden = !newest.length;
-  // No numbers, shown: a card is a picture, a title and who shared it, and nothing to count.
-  $("tour-plain").replaceChildren(...newest.slice(0, 1).map(tourCard));
-  try {
-    const recent = await checked(client.from("comments")
-      .select("link_id,name,body,created_at").order("created_at", { ascending: false }).limit(80));
-    const byLink = new Map();
-    for (const c of recent) {
-      if (!byLink.has(c.link_id)) byLink.set(c.link_id, []);
-      byLink.get(c.link_id).push(c);
-    }
-    const [linkId, talk] = [...byLink].filter(([id]) => links.some((l) => l.id === id))
-      .sort((a, b) => b[1].length - a[1].length)[0] || [];
-    if (linkId) {
-      const work = links.find((l) => l.id === linkId);
-      const head = node("li", "", "tour-on");
-      const a = node("a", "On " + work.title);
-      a.href = linkHref(work.id);
-      head.append(a);
-      $("tour-comments").replaceChildren(head, ...talk.slice(0, 2).reverse().map((c) => {
-        const li = node("li", "");
-        const body = c.body.length > 120 ? c.body.slice(0, 120).trimEnd() + "…" : c.body;
-        li.append(node("span", commentAuthor(c), "tour-who"), node("span", body));
-        return li;
-      }));
-    }
-  } catch {}
-  try {
-    const kept = await checked(client.from("collections")
-      .select("id,owner_id,title,created_at,collection_items(link_id)")
-      .order("created_at", { ascending: false }).limit(24));
-    const full = kept.filter((c) => c.collection_items?.length).slice(0, 1);
-    $("tour-collections").replaceChildren(...full.map((c) => {
-      const li = node("li", ""), a = node("a", "", "tour-collection");
-      a.href = "/c/" + c.id;
-      const strip = node("span", "", "tour-strip");
-      for (const item of c.collection_items.slice(0, 3)) {
-        const l = links.find((x) => x.id === item.link_id);
-        if (!l) continue;
-        const cover = node("span", "", "cover");
-        coverImage(cover, l);
-        strip.append(cover);
-      }
-      const owner = profilesById.get(c.owner_id);
-      a.append(strip, node("span", c.title), node("span", owner ? "Kept by @" + owner.handle : "", "tour-who"));
-      li.append(a);
-      return li;
-    }));
-  } catch {}
 }
 
 /* Who shared what, and in which order things are walked. */
