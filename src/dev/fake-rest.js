@@ -108,6 +108,24 @@ export function sampleFetch(realFetch = fetch) {
         localStorage.setItem(readKey, String(Date.now()));
         return json(null, 204);
       }
+      // Settings → Invite requests: mina_k plays the owner, with three made-up requests;
+      // Done hides one in this browser.
+      if (rpc === "owner_invite_requests" || rpc === "owner_clear_invite_request") {
+        if (me.user_metadata?.handle !== "mina_k") return json(null);
+        const doneKey = "sample-requests-done";
+        const done = JSON.parse(localStorage.getItem(doneKey) || "[]");
+        if (rpc === "owner_clear_invite_request") {
+          localStorage.setItem(doneKey, JSON.stringify([...done, JSON.parse(init.body).p_id]));
+          return json(true);
+        }
+        const day = 86400000;
+        const requests = [
+          { id: 3, email: "sora.park@example.com", created_at: new Date(Date.now() - 0.2 * day).toISOString() },
+          { id: 2, email: "j.lee@example.org", created_at: new Date(Date.now() - 1.5 * day).toISOString() },
+          { id: 1, email: "hello@studio.example", created_at: new Date(Date.now() - 4 * day).toISOString() },
+        ].filter((r) => !done.includes(r.id));
+        return json({ code: "LKN-SAMPLE-01", requests });
+      }
       const writes = method !== "GET" && method !== "HEAD" && !(rpc && READ_ONLY_RPC.has(rpc));
       if (writes && !url.pathname.startsWith("/functions/")) {
         return json({ message: "You are a local sample member: nothing is saved. Visit with ?as= to stop." }, 403);
