@@ -28,6 +28,7 @@ Never shown anywhere: views, likes, follower counts, share counts, comment count
 | `/c/<id>` | Collection, with "Play from start". |
 | `/settings` | Profile, account, log out and delete at the bottom. |
 | `/login`, `/signup`, `/terms`, `/privacy` | As now. |
+| `/manifesto` | Why Lakuna exists, in English and Korean. A static page outside the app, linked from the visitor footer. |
 
 Move from `#…` routes to real paths. Keep old `#<id>`, `#@handle`, `#c/<id>` and `#all` working by redirecting (`#all` → `/see/recent`).
 

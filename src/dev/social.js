@@ -55,6 +55,18 @@ const REMARKS = [
   "학생 때 봤으면 좋았을 사이트.",
   "인터랙션이 과하지 않아서 좋아요.",
 ];
+// What someone says as they share: why this one, why now.
+const NOTES = [
+  "Found this while looking for something else entirely. Open it on a big screen.",
+  "Sharing because the about page changes every time you load it.",
+  "Their whole studio site is one long scroll and it never gets tiring.",
+  "Not sure if it is finished. I like it more for that.",
+  "Wait for the sound.",
+  "Someone sent me this years ago and it is still up.",
+  "다시 올려요. 리뉴얼됐는데 더 좋아졌어요.",
+  "처음 열면 아무것도 없는 것 같은데, 마우스를 움직여 보세요.",
+  "수업 시간에 보여줬더니 다들 조용해졌어요.",
+];
 const MENTIONS = [
   "Goes well with {url}",
   "Same spirit as {url}",
@@ -163,6 +175,21 @@ export function sampleWorld(sites, now = Date.now()) {
       });
     }
   }
+
+  // A note left while sharing, on about one share in three: written as the share was made and
+  // recorded on it (note_id), as the share form does.
+  shares.forEach((share, i) => {
+    share.note_id = null;
+    if (i % 3) return;
+    const author = members.find((m) => m.user_id === share.user_id);
+    const id = commentId(++commentCount);
+    comments.push({
+      id, link_id: share.link_id, author_id: author.user_id, name: author.name || "@" + author.handle,
+      body: NOTES[(i / 3) % NOTES.length], created_at: new Date(Date.parse(share.shared_at) + 20e3).toISOString(),
+      comment_links: [],
+    });
+    share.note_id = id;
+  });
 
   // Collections by theme, holding links whoever shared them.
   const siteOf = new Map(links.map((l, i) => [l.id, sites[i]]));

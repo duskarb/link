@@ -1,0 +1,50 @@
+/* The manifesto: the one page in ink. Served apart from the app, like legal.css. One typeface
+   (the site's own), one size; headings are set apart by weight and capitals, the rest by grey
+   and the space between groups of lines. It closes with the founder's signature. */
+@font-face {
+  font-family: "Overused Grotesk";
+  src: url("/fonts/OverusedGrotesk-VF.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+:root {
+  --night: #0b0b0a;
+  --paper-on-night: #f2f2ee;
+  --text-on-night: #d9d9d3;
+  --muted-on-night: #85867f;
+  --rule-on-night: #3b3d37;
+  --face: "Overused Grotesk", system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --size: 17px;
+  color-scheme: dark;
+  font: 400 var(--size)/1.6 var(--face);
+  color: var(--text-on-night);
+  background: var(--night);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+::selection { background: var(--paper-on-night); color: var(--night); }
+body {
+  max-width: 41rem;
+  margin: 0 auto;
+  padding: 32px 20px 120px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--paper-on-night); }
+nav { display: flex; gap: .5em; color: var(--muted-on-night); }
+.langs { display: flex; gap: .5em; margin-left: auto; }
+.langs a[aria-current] { color: var(--paper-on-night); }
+
+article { margin-top: 88px; }
+h1, h2, p { font: inherit; margin: 0 0 1.6em; }
+h1, h2 { color: var(--paper-on-night); font-weight: 650; text-transform: uppercase; letter-spacing: .01em; }
+h1 { margin-bottom: 3.2em; }
+h2 { margin-top: 3.2em; }
+h1 span, h2 span { display: block; }
+p { color: var(--text-on-night); }
+.signature { display: block; width: 168px; height: auto; margin: 0 0 1em -8px; }
+.sign { margin-top: 3.2em; color: var(--muted-on-night); text-transform: uppercase; }
+article:not([hidden]) + article:not([hidden]) { margin-top: 120px; padding-top: 48px; border-top: 1px solid var(--rule-on-night); }
+[hidden] { display: none !important; }

@@ -1,0 +1,16 @@
+# Lakuna. Links, collections, profiles and the manifesto are public and may be read and shown
+# in search and link previews. /api/ stays open: messengers fetch preview pictures from /api/og.
+# Without this file every address, /robots.txt included, answered with the app's index.html.
+
+User-agent: *
+Disallow: /settings
+Disallow: /activity
+Disallow: /share
+Allow: /
+
+# To keep the site out of AI training sets while staying in search, uncomment:
+# User-agent: Google-Extended
+# User-agent: GPTBot
+# User-agent: ClaudeBot
+# User-agent: CCBot
+# Disallow: /

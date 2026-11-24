@@ -207,7 +207,9 @@ document.addEventListener("click", (event) => {
   if (!anchor || event.defaultPrevented || event.button !== 0 || anchor.target ||
       event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const url = new URL(anchor.href, location.href);
-  if (url.origin !== location.origin || /\.\w+$/.test(url.pathname) || url.pathname.startsWith("/api/")) return;
+  // Files, the API and the static pages outside the app (public/manifesto.html) load as pages.
+  if (url.origin !== location.origin || /\.\w+$/.test(url.pathname) || url.pathname.startsWith("/api/") ||
+      url.pathname === "/manifesto") return;
   event.preventDefault();
   if (url.pathname + url.search === location.pathname + location.search) return;
   navigate(url.pathname + url.search).catch((e) => message(e.message));
@@ -465,10 +467,13 @@ async function loadFeatures() {
   }
   return new Map();
 }
+// note_id is the comment a sharer wrote as they shared (migration 20261124150000_share_notes.sql);
+// until that is applied the shares are read without it.
 async function loadShares() {
+  const read = (columns) => readPages(() => client.from("link_shares").select(columns)
+    .order("shared_at").order("link_id"));
   try {
-    const rows = await readPages(() => client.from("link_shares").select("link_id,user_id,shared_at")
-      .order("shared_at").order("link_id"));
+    const rows = await read("link_id,user_id,shared_at,note_id").catch(() => read("link_id,user_id,shared_at"));
     const map = new Map();
     for (const row of rows) {
       if (!map.has(row.link_id)) map.set(row.link_id, []);
@@ -523,6 +528,7 @@ async function loadIndex() {
   updateAccount();
   updateGate();
   drawTour();
+  drawLookAround();
   fillMissingCards().catch(() => {});
   await route();
 }
@@ -1162,6 +1168,21 @@ function rowLinks(row) {
   if (row === "records") return recentOrder().filter((l) => ["blocked", "gone"].includes(viewMode(l)));
   if (row.startsWith("tech-")) return recentOrder().filter((l) => techOf(l).includes(row.slice(5)));
   return [];
+}
+// The welcome page's Look around lists a row only once there is something to look at in it:
+// a row of one or two makes the site look emptier than it is. Rows open by themselves as the
+// archive grows. Just shared always shows; every row's own address keeps working.
+const ROW_SHOWS_FROM = 3;
+function rowSize(row) {
+  if (row === "collections") return collectionOrder().length;
+  if (row === "tech") return techWords().length;
+  return rowLinks(row).length;
+}
+function drawLookAround() {
+  for (const a of document.querySelectorAll('.foot-col a[href^="/see/"]')) {
+    const row = a.getAttribute("href").slice(5);
+    a.hidden = row !== "recent" && rowSize(row) < ROW_SHOWS_FROM;
+  }
 }
 function rowNote(row, link) {
   if (row === "recent") return reshareNote(link);
@@ -1822,9 +1843,12 @@ async function sendOn(path, title, line, button) {
     message("Copy this address: " + url);
   }
 }
+// A sharer sends the link by way of their shares: whoever opens it reads their note first,
+// Next walks what else they shared, and a visitor can walk all of it (see walled).
 $("send-link").onclick = () => {
   if (!selected) return;
-  sendOn("/l/" + selected.id, selected.title, selected.title + (selected.credit ? " · " + selected.credit : ""));
+  const mine = user && profile && sharersOf(selected).includes(user.id);
+  sendOn(linkHref(selected.id, mine ? "@" + profile.handle : ""), selected.title, selected.title + (selected.credit ? " · " + selected.credit : ""));
 };
 $("collection-send").onclick = () => {
   const c = editingCollection;
@@ -1879,11 +1903,26 @@ function commentText(comment) {
   p.append(chars.slice(offset).join(""));
   return p;
 }
-// A sharer's own words written as they shared: within two minutes of their share.
-function sharedWith(comment) {
-  if (!selected || !comment.author_id) return false;
-  const share = sharesOf(selected).find((s) => s.user_id === comment.author_id);
-  return !!share && Math.abs(new Date(comment.created_at) - new Date(share.shared_at)) < 120e3;
+/* Words said while sharing. Several people can share one link, and each may leave a note as
+   they do. The notes open the conversation, one per sharer in the order they shared, so a
+   second sharer's reason is not buried under talk that came before it; the sharer whose
+   path you came by (?in=@handle, which is how a sharer's Share sends the link) comes first.
+   A share records its note (note_id, migration 20261124150000_share_notes.sql), which
+   visitors can read too. Before that, a sharer's comment within two minutes of their share
+   counts; only members see those, as visitors cannot read who wrote a comment. */
+function shareNotes(rows) {
+  if (!selected) return [];
+  const byId = new Map(rows.map((c) => [c.id, c]));
+  const shares = sharesOf(selected);
+  const recorded = shares.some((s) => "note_id" in s);
+  const notes = shares.map((share) => {
+    const comment = recorded ? byId.get(share.note_id)
+      : rows.find((c) => c.author_id === share.user_id
+        && Math.abs(new Date(c.created_at) - new Date(share.shared_at)) < 120e3);
+    return comment && { share, comment };
+  }).filter(Boolean);
+  const via = pathCtx.startsWith("@") ? profilesByHandle.get(pathCtx.slice(1).toLowerCase())?.user_id : null;
+  return [...notes.filter((n) => n.share.user_id === via), ...notes.filter((n) => n.share.user_id !== via)];
 }
 async function loadComments() {
   if (!selected) return;
@@ -1911,35 +1950,41 @@ async function loadComments() {
   }
   mentionTargets = rows.flatMap((c) => c.comment_links.map((ref) => linksById.get(ref.target.id))).reverse();
   drawRelated();
-  $("comments").replaceChildren(
-    ...rows.map((c) => {
-      const el = node("div", "", "comment"),
-        header = node("div", "", "comment-head"),
-        mine = user && c.author_id === user.id;
-      header.append(node("span", mine ? "You" : commentAuthor(c)));
-      header.append(" · " + ago(c.created_at));
-      if (sharedWith(c)) header.append(" · while sharing");
-      el.append(header, commentText(c));
-      const tools = node("div", "", "comment-tools");
-      if (mine) {
-        tools.append(
-          action("Edit", () => {
-            editId = c.id;
-            $("edit-form").elements.body.value = c.body;
-            $("edit-form").querySelector(".feedback").textContent = "";
-            $("editing").showModal();
-          }),
-          action("Delete", async () => {
-            await checked(client.from("comments").delete().eq("id", c.id));
-            await loadComments();
-          }),
-        );
-      } else if (user) tools.append(action("Report", () => report(c.id)));
-      if (tools.childNodes.length) el.append(tools);
-      return el;
-    }),
-  );
+  const notes = shareNotes(rows);
+  const said = new Set(notes.map((n) => n.comment.id));
+  const talk = rows.filter((c) => !said.has(c.id));
+  const opening = node("div", "", "share-notes");
+  opening.append(...notes.map(({ share, comment }) => commentItem(comment, share)));
+  $("comments").replaceChildren(...(notes.length ? [opening] : []), ...talk.map((c) => commentItem(c)));
   if (!rows.length) $("comments").append(node("p", "No comments yet.", "empty"));
+}
+// One comment. A note left while sharing is signed by its share, which visitors can read.
+function commentItem(c, share = null) {
+  const el = node("div", "", share ? "comment note" : "comment"),
+    header = node("div", "", "comment-head"),
+    author = share ? share.user_id : c.author_id,
+    mine = user && author === user.id,
+    handle = share && handleOf(share.user_id);
+  header.append(node("span", mine ? "You" : handle ? "@" + handle : commentAuthor(c)));
+  header.append(" · " + (share ? "while sharing · " : "") + ago(c.created_at));
+  el.append(header, commentText(c));
+  const tools = node("div", "", "comment-tools");
+  if (mine) {
+    tools.append(
+      action("Edit", () => {
+        editId = c.id;
+        $("edit-form").elements.body.value = c.body;
+        $("edit-form").querySelector(".feedback").textContent = "";
+        $("editing").showModal();
+      }),
+      action("Delete", async () => {
+        await checked(client.from("comments").delete().eq("id", c.id));
+        await loadComments();
+      }),
+    );
+  } else if (user) tools.append(action("Report", () => report(c.id)));
+  if (tools.childNodes.length) el.append(tools);
+  return el;
 }
 onSubmit("edit-form", async (f) => {
   const body = String(f.get("body")).trim();
@@ -2038,7 +2083,7 @@ async function inspectShare() {
     $("share-card-title").textContent = existing.title;
     $("share-card-meta").textContent = "First shared " + (who ? "by @" + who + ", " : "") + day(first?.shared_at || existing.created_at);
     $("share-open-existing").href = linkHref(existing.id);
-    $("share-open-existing").textContent = mine ? "Open" : "Just open it";
+    $("share-open-existing").textContent = mine ? "Open" : "Open without sharing";
     $("share-open-existing").className = mine ? "btn btn-primary" : "link quiet";
     $("share-body").placeholder = "A note (optional). It joins this link’s conversation, marked “while sharing”.";
     if (existing.cover_url) showShareCover(existing.cover_url);
@@ -2365,10 +2410,20 @@ async function drawInvites() {
 }
 
 /* Visitors without an account. Whatever someone sent them opens: the page they arrived on,
-   always. Beyond it they can look at five works; a sixth meets the wall, which asks them to
-   ask for an invite. Works already seen stay open. Members never see it. */
+   always, and the whole of the path it belongs to. A collection someone sent plays to its
+   end; so does a member's profile, or a link sent as /l/<id>?in=c/<id> or ?in=@handle.
+   Beyond that they can look at five works; a sixth meets the wall, which asks them to ask
+   for an invite. Works already seen stay open. Members never see it. */
 const WALL_AFTER = 5;
 const entryPath = location.pathname;
+const entryCtx = (() => {
+  const where = parseRoute();
+  if (where.kind === "collection") return "c/" + where.id;
+  if (where.kind === "profile") return "@" + where.handle;
+  if (where.kind === "link" && /^(c\/|@)/.test(where.ctx)) return where.ctx;
+  return "";
+})();
+const sentWith = (id) => !!entryCtx && contextLinks(entryCtx).some((l) => l.id === id);
 function seenWorks() {
   try {
     return JSON.parse(localStorage.getItem("seen-works")) || [];
@@ -2379,7 +2434,7 @@ function seenWorks() {
 function walled(id) {
   if (user) return false;
   const seen = seenWorks();
-  if (seen.includes(id)) return false;
+  if (seen.includes(id) || sentWith(id)) return false;
   if (seen.length >= WALL_AFTER && location.pathname !== entryPath) return true;
   localStorage.setItem("seen-works", JSON.stringify([...seen, id]));
   return false;
