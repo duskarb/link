@@ -1396,6 +1396,9 @@ function drawStill(link) {
 }
 async function runHere(link) {
   $("still").hidden = true;
+  // From here the site is starting: the opening line shows while its address is checked too.
+  $("record").hidden = true;
+  $("viewer").dataset.mode = "live";
   const frame = await checkFrame(link);
   if (selected?.id !== link.id) return;
   if (frame === "blocked") return showRefusal(link);
