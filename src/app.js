@@ -1,7 +1,7 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
-import { INVITE_SUBJECT, inviteHtml, inviteText } from "./invite-mail.js";
+import { INVITE_SUBJECT, PASTE_HINT, inviteHtml, inviteText } from "./invite-mail.js";
 import {
   commentUrls, embedFor, frameUrl, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl,
   renderedScreenshotUrl, screenshotUrl,
@@ -2465,21 +2465,42 @@ async function drawRequests() {
       const write = node("button", "Write", "link quiet");
       write.type = "button";
       write.title = "Copy the invitation and open a mail to " + r.email;
+      // Stays under the row: the mail window covers any passing notice.
+      const hint = node("p", "", "form-hint request-hint");
+      hint.hidden = true;
+      const copy = async () => {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/html": new Blob([inviteHtml(invite)], { type: "text/html" }),
+          "text/plain": new Blob([inviteText(invite)], { type: "text/plain" }),
+        })]);
+      };
+      const again = node("button", "Copy again", "link quiet");
+      again.type = "button";
+      again.onclick = async () => {
+        try {
+          await copy();
+          message("Copied again.");
+        } catch {
+          message("Copying did not work in this browser.");
+        }
+      };
       write.onclick = async () => {
         const to = "mailto:" + encodeURIComponent(r.email).replace("%40", "@") +
           "?subject=" + encodeURIComponent(INVITE_SUBJECT);
         try {
-          await navigator.clipboard.write([new ClipboardItem({
-            "text/html": new Blob([inviteHtml(invite)], { type: "text/html" }),
-            "text/plain": new Blob([inviteText(invite)], { type: "text/plain" }),
-          })]);
-          message("The invitation is copied. Paste it into the mail.");
-          location.href = to;
+          await copy();
+          hint.replaceChildren(
+            "The invitation is copied. In the mail, select the line in the body and paste (⌘V or Ctrl+V). ",
+            again,
+          );
+          hint.hidden = false;
+          location.href = to + "&body=" + encodeURIComponent(PASTE_HINT);
         } catch {
           location.href = to + "&body=" + encodeURIComponent(inviteText(invite));
         }
       };
       li.append(write);
+      li.hint = hint;
     }
     const done = node("button", "Done", "link quiet");
     done.type = "button";
@@ -2491,6 +2512,7 @@ async function drawRequests() {
       drawRequests();
     };
     li.append(done);
+    if (li.hint) li.append(li.hint);
     return li;
   }));
 }
