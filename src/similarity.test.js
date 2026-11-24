@@ -72,3 +72,12 @@ test("the reason line names shared techniques first, then words", () => {
   assert.equal(reasonText({ together: 3, tech: ["p5.js"] }),
     "Saved together in 3 people’s collections · p5.js");
 });
+
+test("a page's own title wins over its template's default", async () => {
+  const { extractPage } = await import("../supabase/functions/_shared/similarity.js");
+  const html = `<head><meta property="og:title" content="WKCMS 2.0"><meta property="og:image" content="https://a.example/main.jpg">
+    <meta property="og:title" content="KAIST ART MUSEUM"><meta property="og:image" content="https://a.example/other.jpg"><title>KAIST ART MUSEUM</title></head>`;
+  const page = extractPage(html, "https://art.kaist.ac.kr/");
+  assert.equal(page.socialTitle, "KAIST ART MUSEUM");
+  assert.equal(page.socialImage, "https://a.example/main.jpg");
+});
