@@ -111,7 +111,12 @@ let user,
   pathCtx = "see/recent",
   relatedLinks = [],
   mentionTargets = [],
-  editingCollection = null;
+  editingCollection = null,
+  // New notices: null when Activity is not available (logged out, or no notifications table yet).
+  unread = null,
+  unreadAsked = 0,
+  // Notices that were new when Activity opened: they keep their mark while you stay on the page.
+  freshNotices = new Set();
 
 async function checked(request) {
   const { data, error } = await request;
@@ -177,6 +182,7 @@ function parseRoute() {
   if ((m = path.match(/^\/@(\w+)$/))) return { kind: "profile", handle: m[1].toLowerCase() };
   if ((m = path.match(/^\/c\/([0-9a-f-]{36})$/i))) return { kind: "collection", id: m[1].toLowerCase() };
   if (path === "/settings") return { kind: "settings" };
+  if (path === "/activity") return { kind: "activity" };
   if ((m = path.match(/^\/invite\/([A-Za-z0-9-]{4,32})$/))) return { kind: "invite", code: m[1].toUpperCase() };
   if (path === "/login" || path === "/signup") return { kind: "auth", create: path === "/signup" };
   if (path === "/share") {
@@ -381,6 +387,7 @@ function updateAccount() {
     $("invite-open").hidden = true;
     drawNudge(null);
   }
+  drawUnread(user ? unread : null);
   $("signup-link").hidden = !!user;
   $("compose").hidden = !user;
   $("login-comment").hidden = !!user;
@@ -394,6 +401,7 @@ function updateAccount() {
 async function syncSession() {
   const { session } = await checked(client.auth.getSession());
   user = session?.user;
+  unreadAsked = 0;
   updateAccount();
   await loadIndex();
 }
@@ -1267,13 +1275,17 @@ function showSee(row) {
 }
 
 /* Which page is showing. */
-const PAGES = ["detail", "feed", "see", "profile", "collection", "settings", "wall"];
+const PAGES = ["detail", "feed", "see", "profile", "collection", "settings", "activity", "wall"];
 function showPages(...visible) {
   for (const id of PAGES) $(id).hidden = !visible.includes(id);
 }
 async function route() {
   const where = parseRoute();
   const version = ++viewVersion;
+  if (where.kind !== "activity") {
+    freshNotices.clear();
+    refreshActivity().catch(() => {});
+  }
   if (where.kind === "auth") {
     history.replaceState(null, "", "/");
     openAuth(null, where.create);
@@ -1325,6 +1337,9 @@ async function route() {
   } else if (where.kind === "settings") {
     showPages("settings");
     showSettings();
+  } else if (where.kind === "activity") {
+    showPages("activity");
+    await showActivity(version);
   }
 }
 
@@ -2337,6 +2352,95 @@ function drawWall(id) {
 }
 $("wall-login").onclick = () => openAuth(() => route());
 $("wall-back").onclick = () => (history.length > 1 ? history.back() : navigate("/"));
+
+/* Activity: when someone else comments on a link you shared, shares it too, or keeps it in a
+   collection, the database writes you a notice (migration 20261124120000_notifications.sql).
+   Activity in the top bar carries the number of new ones; opening it marks them read. Until
+   that migration is applied the calls fail, and Activity stays out of sight. */
+function drawUnread(count) {
+  $("activity-open").hidden = count === null;
+  const badge = $("activity-unread");
+  badge.textContent = count ? (count > 99 ? "99+" : String(count)) : "";
+  badge.hidden = !count;
+  $("activity-open").setAttribute("aria-label", count ? "Activity, " + count + " new" : "Activity");
+}
+// Asked at most once a minute while someone moves around, and whenever the tab comes back.
+async function refreshActivity(force = false) {
+  if (!user) return drawUnread((unread = null));
+  if (!force && Date.now() - unreadAsked < 60000) return;
+  unreadAsked = Date.now();
+  const { data, error } = await client.rpc("unread_notifications");
+  unread = error ? null : Number(data) || 0;
+  drawUnread(unread);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshActivity().catch(() => {});
+});
+// "Mina Kim commented on Title", with what they wrote, the collection, and when.
+function activityItem(n) {
+  const li = node("li", "", "activity-item");
+  if (freshNotices.has(n.id)) li.dataset.new = "";
+  const href = linkHref(n.link_id);
+  const thumb = node("a", "", "cover activity-cover");
+  thumb.href = href;
+  thumb.tabIndex = -1;
+  thumb.setAttribute("aria-hidden", "true");
+  const known = linksById.get(n.link_id);
+  if (known) coverImage(thumb, known);
+  else if (n.link_cover) {
+    const img = new Image();
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.className = "shot";
+    img.onerror = () => img.remove();
+    img.src = n.link_cover;
+    thumb.append(img);
+  }
+  const body = node("div", "", "activity-body");
+  const line = node("p", "", "activity-line");
+  const who = n.actor_handle ? node("a", n.actor_name?.trim() || "@" + n.actor_handle) : node("span", "Someone");
+  if (n.actor_handle) who.href = "/@" + n.actor_handle;
+  const title = node("a", n.link_title, "activity-title");
+  title.href = href;
+  if (n.kind === "comment") line.append(who, " commented on ", title);
+  else if (n.kind === "share") line.append(who, " shared ", title, " too");
+  else {
+    const kept = node("a", n.collection_title || "a collection");
+    kept.href = "/c/" + n.collection_id;
+    line.append(who, " kept ", title, " in ", kept);
+  }
+  body.append(line);
+  if (n.comment_body) body.append(node("p", n.comment_body, "activity-quote"));
+  const when = node("time", ago(n.created_at), "activity-time");
+  when.dateTime = n.created_at;
+  when.title = new Date(n.created_at).toLocaleString();
+  body.append(when);
+  li.append(thumb, body);
+  return li;
+}
+async function showActivity(version) {
+  document.title = "Activity · Lakuna";
+  if (!user) {
+    $("activity").hidden = true;
+    openAuth(() => route());
+    return;
+  }
+  const list = $("activity-list");
+  const { data, error } = await client.rpc("my_notifications", { p_limit: 60 });
+  if (version !== viewVersion) return;
+  const items = error ? [] : data || [];
+  for (const n of items) if (!n.read_at) freshNotices.add(n.id);
+  list.replaceChildren(...items.map(activityItem));
+  $("activity-empty").hidden = items.length > 0;
+  // Seen: the marks stay on this page until you leave it; the count in the bar goes.
+  if (items.some((n) => !n.read_at)) {
+    const { error: marking } = await client.rpc("read_notifications");
+    if (!marking) {
+      unread = 0;
+      drawUnread(unread);
+    }
+  }
+}
 
 /* Settings: profile, account, and logging out at the very bottom. */
 function showSettings() {

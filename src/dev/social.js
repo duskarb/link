@@ -191,3 +191,42 @@ export function sampleInvites(world, userId) {
   const codes = shared >= 3 ? [{ code: "LKN-SAMPLE-" + String(n).padStart(2, "0"), left: 5 - (n % 4), uses: 5 }] : [];
   return { shared, needed: 3, codes };
 }
+
+/** What my_notifications would say for a sample member: other people's comments on, shares of,
+ *  and collections holding the links they shared. Older than `readBefore` counts as read. */
+export function sampleNotifications(world, userId, readBefore = 0) {
+  const mine = new Set(world.shares.filter((s) => s.user_id === userId).map((s) => s.link_id));
+  const linkOf = new Map(world.links.map((l) => [l.id, l]));
+  const person = new Map(world.profiles.map((p) => [p.user_id, p]));
+  const rows = [];
+  const add = (kind, link_id, actor, at, extra = {}) => {
+    const link = linkOf.get(link_id), p = person.get(actor);
+    rows.push({
+      kind, link_id, created_at: at, link_title: link.title, link_cover: link.cover_url || null,
+      actor_handle: p?.handle || null, actor_name: p?.name || null,
+      comment_body: null, collection_id: null, collection_title: null, ...extra,
+    });
+  };
+  for (const c of world.comments) {
+    if (mine.has(c.link_id) && c.author_id !== userId) add("comment", c.link_id, c.author_id, c.created_at, { comment_body: c.body });
+  }
+  for (const s of world.shares) {
+    if (!mine.has(s.link_id) || s.user_id === userId) continue;
+    const first = world.shares.find((x) => x.link_id === s.link_id);
+    // Only shares after yours tell you anything.
+    const yours = world.shares.find((x) => x.link_id === s.link_id && x.user_id === userId);
+    if (first !== s && s.shared_at > yours.shared_at) add("share", s.link_id, s.user_id, s.shared_at);
+  }
+  for (const c of world.collections) {
+    if (c.owner_id === userId) continue;
+    for (const i of c.collection_items) {
+      if (mine.has(i.link_id)) add("collect", i.link_id, c.owner_id, i.added_at, { collection_id: c.id, collection_title: c.title });
+    }
+  }
+  rows.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  // Until Activity is first opened in this browser, the three newest count as new.
+  const cutoff = readBefore || Date.parse(rows[3]?.created_at || 0);
+  return rows.slice(0, 60).map((r, i) => ({
+    id: i + 1, ...r, read_at: Date.parse(r.created_at) <= cutoff ? r.created_at : null,
+  }));
+}

@@ -628,10 +628,19 @@ header.top {
 .brand { display: inline-flex; align-items: center; font-size: 1.05rem; line-height: var(--leading-heading); }
 .brand:hover { text-decoration: none; }
 header.top nav { display: flex; align-items: center; gap: clamp(12px, 1.6vw, 20px); }
-#login, #me, #invite-open { color: var(--muted); }
-@media (hover: hover) { :is(#me, #login, #invite-open):hover { color: var(--ink); } }
-#invite-open { display: inline-flex; align-items: center; gap: 6px; }
-#invite-open[hidden] { display: none; }
+#login, #me, #invite-open, #activity-open { color: var(--muted); }
+@media (hover: hover) { :is(#me, #login, #invite-open, #activity-open):hover { color: var(--ink); text-decoration: none; } }
+#invite-open, #activity-open { display: inline-flex; align-items: center; gap: 6px; }
+:is(#invite-open, #activity-open)[hidden] { display: none; }
+/* With something new, Activity speaks up: ink, and the number beside it. */
+#activity-open:has(.badge:not([hidden])), body[data-view="activity"] #activity-open { color: var(--ink); }
+/* The word on wide screens; on narrow phones a bell takes its place so the bar fits. */
+#activity-open > .i { display: none; width: 20px; height: 20px; }
+@media (max-width: 400px) {
+  #activity-open > .i { display: inline-block; }
+  #activity-open > .activity-word { display: none; }
+  #activity-open { gap: 3px; }
+}
 /* The paste field is a quiet grey well, not another outline under the bar; it takes an edge only
    while you type in it. */
 .quick-share { flex: 1; max-width: 420px; height: 34px; border-color: transparent; background: var(--mat); }
@@ -663,6 +672,7 @@ body.immersive .fab { display: none !important; }
   header.top nav > * { white-space: nowrap; }
   #me { display: inline-block; max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; }
 }
+@media (max-width: 360px) { header.top nav { gap: var(--space-2); } }
 
 /* A page's head: a title, a quiet line, and what you can do with it. */
 .page-head { display: grid; gap: var(--space-1); max-width: 46em; padding: clamp(24px, 4vw, 48px) 0 var(--space-4); }
@@ -973,6 +983,51 @@ body.immersive #panel-toggle { display: none; }
 @media (max-width: 800px) {
   #wall { grid-template-columns: 1fr; gap: var(--space-6); min-height: 0; padding: var(--space-6) 0; }
   .wall-work { max-width: 360px; }
+}
+
+/* Activity: one line per thing that happened, the work's picture beside it. New ones carry a
+   dot; the rest are drawn the same, only without it. */
+.activity-list { max-width: 40rem; margin: 0; padding: 0; list-style: none; }
+.activity-item {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.activity-item:first-child { border-top: 1px solid var(--rule); }
+.activity-cover { aspect-ratio: 4 / 3; padding: 0; border-radius: var(--radius-s); background: var(--mat); }
+.activity-body { display: grid; gap: var(--space-1); min-width: 0; }
+.activity-line { margin: 0; overflow-wrap: anywhere; }
+.activity-line a { color: inherit; }
+.activity-title { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: var(--underline-offset); }
+.activity-quote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--rule);
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.activity-time { color: var(--muted); font-size: var(--text-s); }
+.activity-item[data-new] .activity-time::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 var(--space-2) 1px 0;
+  border-radius: 50%;
+  background: var(--ink);
+  vertical-align: middle;
+}
+#activity-empty { max-width: 32rem; }
+@media (max-width: 540px) {
+  .activity-item { grid-template-columns: 56px 1fr; gap: var(--space-3); }
 }
 
 /* Settings. */

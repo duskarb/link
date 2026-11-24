@@ -47,6 +47,7 @@
         <symbol id="i-save" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
         <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/></symbol>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></symbol>
       </defs>
     </svg>
     <section id="welcome" aria-label="Welcome to lakuna">
@@ -172,7 +173,8 @@
         /><button class="btn btn-primary" type="submit">Share</button>
       </form>
       <nav aria-label="Account">
-        <button id="invite-open" type="button" hidden><span>Invite</span><span id="invite-left" class="badge" hidden></span></button
+        <a id="activity-open" href="/activity" title="Activity" hidden><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="activity-word">Activity</span><span id="activity-unread" class="badge" hidden></span></a
+        ><button id="invite-open" type="button" hidden><span>Invite</span><span id="invite-left" class="badge" hidden></span></button
         ><a id="me" hidden></a
         ><a id="login" href="/login">Log in</a
         ><a id="signup-link" class="btn btn-primary" href="/signup">Join</a>
@@ -311,6 +313,14 @@
             ><button id="wall-back" class="link quiet" type="button">Go back</button></p>
         </div>
       </section>
+      <article id="activity" hidden aria-labelledby="activity-title">
+        <div class="page-head">
+          <h1 id="activity-title">Activity</h1>
+          <p class="quiet">What happened around the links you shared.</p>
+        </div>
+        <ol id="activity-list" class="activity-list"></ol>
+        <p id="activity-empty" class="empty" hidden>Nothing yet. When someone comments on a link you shared, shares it too, or keeps it in a collection, it shows up here.</p>
+      </article>
       <article id="settings" hidden aria-labelledby="settings-title">
         <div class="page-head"><h1 id="settings-title">Settings</h1></div>
         <form id="profile-form" class="settings-block">
