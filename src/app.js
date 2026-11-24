@@ -1,6 +1,7 @@
 import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
+import { INVITE_SUBJECT, inviteHtml, inviteText } from "./invite-mail.js";
 import {
   commentUrls, embedFor, frameUrl, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl,
   renderedScreenshotUrl, screenshotUrl,
@@ -2459,11 +2460,25 @@ async function drawRequests() {
     li.append(node("span", r.email, "invite-url"));
     li.append(node("span", new Date(r.created_at).toLocaleDateString(), "invite-state"));
     if (invite) {
-      const write = node("a", "Write", "link quiet");
-      write.href = "mailto:" + encodeURIComponent(r.email).replace("%40", "@") +
-        "?subject=" + encodeURIComponent("Your invitation to Lakuna") +
-        "&body=" + encodeURIComponent("Hello,\n\nThank you for asking. Here is your invitation to Lakuna:\n" +
-          invite + "\n\nOnce you have shared three works you get a link to invite five people of your own.\n");
+      // Copies the HTML letter to paste into the mail body, then opens the mail; without
+      // clipboard access the mail opens with the plain-text letter instead.
+      const write = node("button", "Write", "link quiet");
+      write.type = "button";
+      write.title = "Copy the invitation and open a mail to " + r.email;
+      write.onclick = async () => {
+        const to = "mailto:" + encodeURIComponent(r.email).replace("%40", "@") +
+          "?subject=" + encodeURIComponent(INVITE_SUBJECT);
+        try {
+          await navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([inviteHtml(invite)], { type: "text/html" }),
+            "text/plain": new Blob([inviteText(invite)], { type: "text/plain" }),
+          })]);
+          message("The invitation is copied. Paste it into the mail.");
+          location.href = to;
+        } catch {
+          location.href = to + "&body=" + encodeURIComponent(inviteText(invite));
+        }
+      };
       li.append(write);
     }
     const done = node("button", "Done", "link quiet");
