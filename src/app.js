@@ -2,7 +2,7 @@ import archive from "./archive.json";
 const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import {
-  commentUrls, embedFor, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl,
+  commentUrls, embedFor, frameUrl, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl,
   renderedScreenshotUrl, screenshotUrl,
 } from "./links.js";
 import { hasPlaceholderTitle, linkPreview } from "./preview.js";
@@ -911,7 +911,7 @@ function hoverLive(a, cover, link) {
       frame.loading = "eager";
       frame.style.setProperty("--scale", String(cover.clientWidth / 1280));
       frame.onload = () => liveCard === stop && setTimeout(() => liveCard === stop && cover.classList.add("playing"), 250);
-      frame.src = link.url;
+      frame.src = frameUrl(link.url);
       cover.append(frame);
     }, 450);
   });
@@ -1512,7 +1512,7 @@ function openLive(link) {
   $("viewer").dataset.mode = "live";
   frame.title = link.title;
   frame.onload = () => selected?.id === link.id && $("viewer").classList.add("loaded");
-  frame.src = link.url;
+  frame.src = frameUrl(link.url);
   frame.hidden = false;
 }
 // Sharers by name in share order, the first marked; a long list folds, never into a number.

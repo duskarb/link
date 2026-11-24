@@ -24,6 +24,15 @@ export function normalizeUrl(value) {
 }
 
 /**
+ * The address to run a page at inside lakuna.app. The app is served over https, and a browser
+ * refuses an http:// page in its frames (mixed content), leaving only the picture behind it,
+ * so a plain http address is asked for over https. Open site keeps the address as shared.
+ */
+export function frameUrl(value) {
+  return value.replace(/^http:\/\//i, "https://");
+}
+
+/**
  * The key two addresses share when they are the same page: scheme, a leading www., host
  * case and a trailing slash do not count. Use it to find a URL that is already here.
  */
