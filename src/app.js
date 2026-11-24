@@ -1497,7 +1497,7 @@ function freshFrame(id, src) {
 }
 function stopLive() {
   freshFrame("frame").hidden = true;
-  $("viewer").classList.remove("loaded");
+  $("viewer").classList.remove("loaded", "opened");
 }
 // A record: the title, the address and the last picture. The way out is the address above.
 function drawRecord(link, mode) {
@@ -1553,7 +1553,14 @@ function openLive(link) {
   const frame = freshFrame("frame", frameUrl(link.url));
   frame.title = link.title;
   const reveal = () => selected?.id === link.id && $("frame") === frame && $("viewer").classList.add("loaded");
-  frame.onload = reveal;
+  // The opening sign stays until the site says it has loaded, or 8 seconds at most.
+  const opened = () => selected?.id === link.id && $("frame") === frame && $("viewer").classList.add("opened");
+  $("viewer").classList.remove("opened");
+  frame.onload = () => {
+    reveal();
+    opened();
+  };
+  setTimeout(opened, 8000);
   // The load event waits for everything the site pulls in (a video player, a slow image), and on
   // a cold visit that can take far longer than the site needs to draw. Waiting for it left the
   // picture up as if the site never ran, so the site shows after a short wait either way.
