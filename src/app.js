@@ -619,6 +619,10 @@ async function refreshInvites() {
   button.setAttribute("aria-label", "Invite people: " + standing.title);
   drawNudge(standing);
 }
+// Places are taken on other people's screens, so look again whenever this tab comes back.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && invites) refreshInvites();
+});
 // After a share, until the link opens: how many more it takes.
 function towardsInvites() {
   const standing = inviteStanding(invites);
