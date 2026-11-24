@@ -2,7 +2,7 @@
 // (/@handle) — answered for messengers and crawlers with a small page whose preview tags
 // carry a picture drawn for it by /api/og: the work large, its title, who made it and who
 // shared it, and the [lakuna] mark. A browser that lands here is sent on into the site.
-import { names } from "./_og/cards.js";
+import { clip, names } from "./_og/cards.js";
 import { HANDLE, UUID, readCollection, readLink, readProfile } from "./_og/data.js";
 
 const CARD_VERSION = "4";
@@ -45,13 +45,19 @@ export function previewPage({ page, go, title, description, image, alt, type = "
 
 const card = (origin, kind, id) => origin + "/api/og?kind=" + kind + "&id=" + encodeURIComponent(id) + "&v=" + CARD_VERSION;
 
-/** "Made by 박태우 · Shared by kdm · example.org": who, then where. Never a count. */
+// What Lakuna is, in the words a stranger needs when a friend sends them a link. It goes
+// first in every description: KakaoTalk shows about two lines and cuts the rest, and the
+// card's picture already carries the title, the maker and the sharer.
+export const WHERE = "on Lakuna, where websites open live with the conversation beside them.";
+export const ABOUT = "Lakuna is a place to share websites by link. Each one opens live, with the conversation beside it.";
+
+/** A sentence, then the work's own details: "Shared by kdm on Lakuna, where … Made by 박태우 · example.org". */
+const describe = (lead, ...rest) => [lead + " " + WHERE, rest.filter(Boolean).join(" · ")].filter(Boolean).join(" ");
+
+/** Who shared it and what Lakuna is, then who made it and where it lives. Never a count. */
 export function linkLine(link) {
-  return [
-    link.madeBy && "Made by " + link.madeBy,
-    link.sharedBy?.length && "Shared by " + names(link.sharedBy),
-    link.host,
-  ].filter(Boolean).join(" · ");
+  const by = link.sharedBy?.length ? "Shared by " + names(link.sharedBy) : "Shared";
+  return describe(by, link.madeBy && "Made by " + link.madeBy, link.host);
 }
 
 export function linkPage(link, origin) {
@@ -69,8 +75,7 @@ export function collectionPage(c, origin) {
     page: origin + "/c/" + c.id,
     go: origin + "/#c/" + c.id,
     title: c.title,
-    description: [c.owner && "Kept by " + c.owner, c.description || "A collection of things made on the web"]
-      .filter(Boolean).join(" · "),
+    description: describe(c.owner ? "A collection kept by " + c.owner : "A collection", clip(c.description, 140)),
     image: card(origin, "collection", c.id),
   });
 }
@@ -80,7 +85,7 @@ export function profilePage(p, origin) {
     page: origin + "/@" + p.handle,
     go: origin + "/#@" + p.handle,
     title: (p.name || "@" + p.handle),
-    description: p.bio || "What @" + p.handle + " keeps on Lakuna",
+    description: describe("What @" + p.handle + " keeps", clip(p.bio, 140)),
     image: card(origin, "profile", p.handle),
     type: "profile",
   });
@@ -93,7 +98,7 @@ export function invitePage(code, origin) {
     page: origin + "/invite/" + code,
     go: origin + "/invite/" + code,
     title: "You’re invited to Lakuna",
-    description: "A place to share and keep things made for the web, gathered by their links.",
+    description: ABOUT,
     image: origin + "/og-invite.png",
     alt: "You’re invited to Lakuna",
     type: "website",
