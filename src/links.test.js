@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { commentUrls, embedFor, normalizeUrl, youtubeEmbedUrl } from "./links.js";
+import { commentUrls, embedFor, frameUrl, normalizeUrl, youtubeEmbedUrl } from "./links.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
 test("comment destinations use the share form's normalized URL and retain the written text", () => {
@@ -137,4 +137,10 @@ test("a page's framing comes from its headers", async () => {
   assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors *" })), "open");
   assert.equal(frameStatus(h({ "content-security-policy": "frame-ancestors https://lakuna.app" })), "open");
   assert.equal(frameStatus(h({})), "open");
+});
+
+test("frameUrl asks for an http page over https so the browser will frame it", () => {
+  assert.equal(frameUrl("http://banpo-xism.vercel.app/"), "https://banpo-xism.vercel.app/");
+  assert.equal(frameUrl("HTTP://example.com/a?b=1"), "https://example.com/a?b=1");
+  assert.equal(frameUrl("https://example.com/"), "https://example.com/");
 });
