@@ -6,6 +6,7 @@ Everything below is defined as a custom property at the top of `src/style.css`. 
 
 - an optical nudge, in em or under 3px;
 - part of the invitation card, which is a drawing of `public/og-invite.png` and keeps its own warm colours, sizes and shadow;
+- part of the browser windows under How it works on the welcome page, a drawing around stills of the site (`public/welcome/`);
 - a file-kind colour (Docs blue, Sheets green and so on). These are the makers' own colours and the only colour the site draws.
 
 `public/legal.css` is served apart from the app's stylesheet. It copies the same values and must be kept in step by hand. `public/manifesto.css` is the one page set in ink, after the tone of aside.com/manifesto: near-black ground, Overused Grotesk at one size (17px), headings set apart only by weight and capitals, its own on-ink greys, and the founder's signature (`public/signature.png`, drawn in the on-ink paper colour). The OG cards in `api/_og/cards.js` are pictures, and their greys (`#76776f`, `#d9d9d4`, `#f3f3f0`) are a little off the tokens. Align them the next time a card template changes, and bump `CARD_VERSION`.

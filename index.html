@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
-    <link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
-    <link rel="icon" href="/lakuna.svg?v=3" type="image/svg+xml" />
-    <link rel="icon" href="/favicon-32.png?v=3" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+    <link rel="icon" href="/favicon.ico?v=4" sizes="48x48" />
+    <link rel="icon" href="/lakuna.svg?v=4" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png?v=4" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link
       rel="preload"
@@ -43,6 +43,7 @@
         <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
         <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
         <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M15 4v16"/></symbol>
+        <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></symbol>
         <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4L9.5 14.5M20 4l-6.5 16-4-5.5L4 10.5z"/></symbol>
         <symbol id="i-save" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
         <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/></symbol>
@@ -70,38 +71,56 @@
             <p class="invite-note"><span id="invite-feedback" role="status">Members invite people with a link. If you were sent one, open it to join.</span></p>
           </div>
         </div>
-        <p class="welcome-more"><button id="welcome-more" class="link quiet" type="button">How it works ↓</button></p>
+        <div class="welcome-low">
+          <p class="welcome-more"><button id="welcome-more" class="link quiet" type="button">How it works ↓</button></p>
+          <a class="ib welcome-insta" href="https://www.instagram.com/lakuna.app" target="_blank" rel="noopener" aria-label="Lakuna on Instagram" title="Lakuna on Instagram"
+            ><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg
+          ></a>
+        </div>
       </div>
-      <!-- Below the fold: what is here first, then how it works, how to join, and the way around. -->
-      <section class="welcome-section" id="tour-lately" hidden aria-labelledby="tour-lately-title">
-        <div class="welcome-head"><h2 id="tour-lately-title">Shared lately</h2><a href="/see/recent" class="quiet">Look around →</a></div>
-        <ul id="tour-links" class="tour-cards tour-grid"></ul>
-      </section>
+      <!-- Below the fold: how it works, what was shared lately, how to join, and the way around. -->
+      <!-- How it works comes straight after the first screen: each part in words beside the real
+           screen it describes, stills from lakuna.app in public/welcome/. -->
       <section class="welcome-section" id="how" aria-labelledby="how-title">
         <div class="welcome-head"><h2 id="how-title">How it works</h2></div>
         <ol class="how">
           <li>
-            <div class="how-show" aria-hidden="true"
-              ><div class="control-field tour-field"><span class="tour-field-url" id="tour-field-url">https://</span><span class="btn btn-primary">Share</span></div></div>
-            <h3>Share by address</h3>
-            <p>Paste a link to anything on the web. It opens here as it is, at full size, with its title and where it lives.</p>
+            <div class="how-words">
+              <h3>Share by address</h3>
+              <p>Paste a link to anything on the web. It opens here as it is, at full size, with its title and where it lives. If someone has brought it already, share it too: it is the same page.</p>
+            </div>
+            <figure class="how-shot"><span class="how-bar" aria-hidden="true"><i></i><i></i><i></i></span
+              ><img src="/welcome/how-share.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Pasting the address of Pomodoro: it is already here, first shared by @ajangeunajang, with Share it too and Open without sharing." /></figure>
           </li>
           <li>
-            <div class="how-show"><ol id="tour-comments" class="tour-comments"></ol></div>
-            <h3>Talk beside the work</h3>
-            <p>Every link has a conversation next to it, so what people say stays with the thing they are talking about.</p>
+            <div class="how-words">
+              <h3>Talk beside the work</h3>
+              <p>Every link has a conversation next to it, so what people say stays with the thing they are talking about.</p>
+            </div>
+            <figure class="how-shot"><span class="how-bar" aria-hidden="true"><i></i><i></i><i></i></span
+              ><img src="/welcome/how-talk.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="ddong-meong open at full size, with its conversation in the panel beside it." /></figure>
           </li>
           <li>
-            <div class="how-show"><ul id="tour-collections" class="tour-collections"></ul></div>
-            <h3>Keep in collections</h3>
-            <p>Gather links into collections of your own, and walk through the ones other people keep.</p>
+            <div class="how-words">
+              <h3>Keep in collections</h3>
+              <p>Gather links into collections of your own, and walk through the ones other people keep, from the start.</p>
+            </div>
+            <figure class="how-shot"><span class="how-bar" aria-hidden="true"><i></i><i></i><i></i></span
+              ><img src="/welcome/how-collect.webp" width="1600" height="578" loading="lazy" decoding="async" alt="A collection of five links kept by @duskarb, with Play from the start." /></figure>
           </li>
           <li>
-            <div class="how-show"><ul id="tour-plain" class="tour-cards"></ul></div>
-            <h3>No numbers</h3>
-            <p>No likes, no views, no followers. Only the work, who brought it, and what people say about it.</p>
+            <div class="how-words">
+              <h3>No numbers</h3>
+              <p>No likes, no views, no followers. Only the work, who brought it, and what people say about it.</p>
+            </div>
+            <figure class="how-shot"><span class="how-bar" aria-hidden="true"><i></i><i></i><i></i></span
+              ><img src="/welcome/how-plain.webp" width="1600" height="967" loading="lazy" decoding="async" alt="A member’s page: the links they shared, each a picture, a title and a date, and nothing to count." /></figure>
           </li>
         </ol>
+      </section>
+      <section class="welcome-section" id="tour-lately" hidden aria-labelledby="tour-lately-title">
+        <div class="welcome-head"><h2 id="tour-lately-title">Shared lately</h2><a href="/see/recent" class="quiet">Look around →</a></div>
+        <ul id="tour-links" class="tour-cards tour-grid"></ul>
       </section>
       <section class="welcome-section tour-join" id="joining" aria-labelledby="joining-title">
         <h2 id="joining-title">How to join</h2>
@@ -139,6 +158,7 @@
         <nav class="foot-col" aria-labelledby="foot-help">
           <h2 id="foot-help">Contact</h2>
           <a data-contact>Write to us</a>
+          <a href="https://www.instagram.com/lakuna.app" target="_blank" rel="noopener">Instagram</a>
           <a data-contact="Takedown request">Ask to take a work down</a>
           <a href="/terms.html">Terms</a>
           <a href="/privacy.html">Privacy</a>
