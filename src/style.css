@@ -942,6 +942,8 @@ body.panel-closed .side { display: none; }
 .comment a { text-decoration: underline; text-underline-offset: var(--underline-offset); }
 .comment-tools { display: flex; gap: var(--space-4); }
 .comment-tools button { padding: 2px 0; color: var(--muted); }
+/* Notes left while sharing open the conversation; a little space sets them apart from the talk. */
+.share-notes { margin-bottom: var(--space-4); }
 .empty { margin: var(--space-5) 0; }
 #compose { position: relative; margin-top: var(--space-3); }
 #compose textarea { display: block; width: 100%; min-height: 0; height: 42px; max-height: 200px; resize: none; padding-right: 44px; overflow-y: auto; }

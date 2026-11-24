@@ -45,6 +45,10 @@
       "destination": "/api/l?kind=invite&id=:code"
     },
     {
+      "source": "/manifesto",
+      "destination": "/manifesto.html"
+    },
+    {
       "source": "/((?!api/|assets/|fonts/|archive/).*)",
       "destination": "/index.html"
     }

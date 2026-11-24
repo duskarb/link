@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0a" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="48x48" /><link rel="icon" href="/lakuna.svg?v=3" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+    <title>Manifesto · Lakuna</title>
+    <meta name="description" content="The web was made to be shared. So we made a place where links gather." />
+    <link rel="canonical" href="https://lakuna.app/manifesto" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Lakuna" />
+    <meta property="og:title" content="Manifesto · Lakuna" />
+    <meta property="og:description" content="The web was made to be shared. So we made a place where links gather." />
+    <meta property="og:url" content="https://lakuna.app/manifesto" />
+    <meta property="og:image" content="https://lakuna.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="[ l a k u n a ]" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/fonts/OverusedGrotesk-VF.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/manifesto.css" />
+  </head>
+  <body>
+    <nav>
+      <a href="/">[LAKUNA]</a>
+      <span class="langs"><a href="#en" lang="en" data-lang="en">[EN]</a> <a href="#ko" lang="ko" data-lang="ko">[한국어]</a></span>
+    </nav>
+
+    <article data-lang-of="en" lang="en">
+      <h1><span>www (world wide web)</span><span>The web was made to be shared.</span></h1>
+
+      <p>Yet web links end up in group chats, DMs, and personal portfolios.<br />A link dropped in a group chat gets a few clicks, then sinks under the conversation.<br />A link on a portfolio is seen only by those who found their way there.</p>
+
+      <p>So we made a place where links gather.<br />Paste an address and the site opens right here.<br />No screenshots, no uploads. The web is already on the web.<br />The conversation happens right beside the site.<br />No likes, no view counts.<br />Look at one thing properly. Move on to the next when you feel like it.</p>
+
+      <p>If Google gathered the web by search,<br />this is where people gather it by showing it to each other.</p>
+
+      <h2><span>LAKUNA means a gap.</span><span>A place where a drifting link stops for a moment.</span></h2>
+
+      <p class="sign"><img class="signature" src="/signature.png" alt="Signature" width="168" height="117" />Namkyu Yeo<br />lakuna.app</p>
+    </article>
+
+    <article data-lang-of="ko" lang="ko">
+      <h1><span>www (world wide web)</span><span>웹은 나누려고 만든 것이다.</span></h1>
+
+      <p>막상 웹 링크는 카톡방이나 DM, 각자 포트폴리오 안에만 올라간다.<br />카톡방에 올린 링크는 몇 번 눌리고 대화에 묻힌다.<br />포트폴리오에 올린 링크는 거기까지 찾아온 사람만 본다.</p>
+
+      <p>그래서 링크가 모이는 곳을 만들었다.<br />주소를 붙이면 그 사이트가 여기서 바로 열린다.<br />캡처도 업로드도 필요 없다. 웹은 이미 웹에 있으니까.<br />이야기는 그 사이트 바로 옆에서 한다.<br />좋아요나 조회수 같은 숫자는 없다.<br />하나를 제대로 보고, 내키면 다음 걸로 넘어가면 된다.</p>
+
+      <p>구글이 웹을 검색으로 모았다면,<br />여기는 사람들이 서로 보여주면서 모인다.</p>
+
+      <h2><span>LAKUNA는 빈틈이라는 뜻이다.</span><span>흘러가던 링크가 잠깐 멈춰 있는 곳.</span></h2>
+
+      <p class="sign"><img class="signature" src="/signature.png" alt="서명" width="168" height="117" />여남규<br />lakuna.app</p>
+    </article>
+
+    <script>
+      // One language at a time: the one in the address (#en, #ko), else the browser's.
+      // Without scripts both stay on the page, one after the other. The articles carry no id,
+      // so the browser does not scroll past the top to meet #en or #ko.
+      function showLanguage() {
+        const asked = location.hash.slice(1);
+        const lang = asked === "ko" || asked === "en" ? asked : navigator.language.startsWith("ko") ? "ko" : "en";
+        for (const article of document.querySelectorAll("article")) article.hidden = article.dataset.langOf !== lang;
+        for (const a of document.querySelectorAll("[data-lang]")) {
+          if (a.dataset.lang === lang) a.setAttribute("aria-current", "true");
+          else a.removeAttribute("aria-current");
+        }
+        document.documentElement.lang = lang;
+        window.scrollTo(0, 0);
+      }
+      addEventListener("hashchange", showLanguage);
+      showLanguage();
+    </script>
+  </body>
+</html>
