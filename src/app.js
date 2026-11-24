@@ -1541,7 +1541,12 @@ function openLive(link) {
   $("viewer").dataset.mode = "live";
   const frame = freshFrame("frame", frameUrl(link.url));
   frame.title = link.title;
-  frame.onload = () => selected?.id === link.id && $("viewer").classList.add("loaded");
+  const reveal = () => selected?.id === link.id && $("frame") === frame && $("viewer").classList.add("loaded");
+  frame.onload = reveal;
+  // The load event waits for everything the site pulls in (a video player, a slow image), and on
+  // a cold visit that can take far longer than the site needs to draw. Waiting for it left the
+  // picture up as if the site never ran, so the site shows after a short wait either way.
+  setTimeout(reveal, 2500);
   frame.hidden = false;
 }
 // Sharers by name in share order, the first marked; a long list folds, never into a number.
