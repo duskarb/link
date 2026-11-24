@@ -9,7 +9,7 @@
 // member in this browser; ?as= alone goes back to being nobody. Use a private window for a
 // second person.
 import { world } from "./samples.js";
-import { sampleInvites } from "./social.js";
+import { sampleInvites, sampleNotifications } from "./social.js";
 
 const SIGNATURE = "sample-member";
 const SAMPLE_TABLES = {
@@ -18,7 +18,7 @@ const SAMPLE_TABLES = {
   comments: () => world.comments,
   collections: () => world.collections,
 };
-const READ_ONLY_RPC = new Set(["invite_info", "invite_valid", "handle_available", "recommend_links"]);
+const READ_ONLY_RPC = new Set(["invite_info", "invite_valid", "handle_available", "recommend_links", "my_notifications", "unread_notifications"]);
 
 const storageKey = () =>
   "sb-" + new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split(".")[0] + "-auth-token";
@@ -99,6 +99,15 @@ export function sampleFetch(realFetch = fetch) {
       if (url.pathname.startsWith("/auth/v1/")) return json({ message: "Sample members cannot change their account." }, 400);
       const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)/)?.[1];
       if (rpc === "my_invites") return json(sampleInvites(world, me.id));
+      // Activity: notices from the sample world; opening it marks them read in this browser.
+      const readKey = "sample-activity-read:" + me.id;
+      const notices = () => sampleNotifications(world, me.id, Number(localStorage.getItem(readKey)) || 0);
+      if (rpc === "my_notifications") return json(notices());
+      if (rpc === "unread_notifications") return json(notices().filter((n) => !n.read_at).length);
+      if (rpc === "read_notifications") {
+        localStorage.setItem(readKey, String(Date.now()));
+        return json(null, 204);
+      }
       const writes = method !== "GET" && method !== "HEAD" && !(rpc && READ_ONLY_RPC.has(rpc));
       if (writes && !url.pathname.startsWith("/functions/")) {
         return json({ message: "You are a local sample member: nothing is saved. Visit with ?as= to stop." }, 403);
