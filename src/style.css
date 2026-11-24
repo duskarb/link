@@ -929,8 +929,11 @@ body.immersive #panel-toggle { display: none; }
 #collection-owner a, .row-title { text-decoration: underline; text-underline-offset: var(--underline-offset); }
 #profile-bio, #collection-note { margin-top: var(--space-3); max-width: 46em; }
 #profile-status:not(:empty), #collection-status:not(:empty) { padding: var(--space-5) 0; color: var(--muted); }
-#collection .gallery li { display: grid; }
-#collection .gallery li > button { justify-self: start; color: var(--muted); text-decoration: underline; text-underline-offset: var(--underline-offset); }
+/* One column the card's own width, so a long title is cut short instead of widening its card and
+   pushing its cover taller; Remove sits at the foot of every card in a row, on one line. */
+#collection .gallery li { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+#collection .gallery li > .item { min-width: 0; }
+#collection .gallery li > button { align-self: end; justify-self: start; color: var(--muted); text-decoration: underline; text-underline-offset: var(--underline-offset); }
 .rows { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
 .rows li {
   display: flex;
