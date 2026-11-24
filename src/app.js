@@ -1454,9 +1454,19 @@ document.addEventListener("keydown", (event) => {
   else if (event.key === "ArrowLeft") step(-1);
   else if (event.key === "ArrowRight") step(1);
 });
+/* A frame that is sent to a second address adds an entry to the browser's history, so Back
+   would only take the frame back (a blank work) and a second Back would leave the page.
+   Each address therefore gets a fresh frame, whose first load replaces its empty page. */
+function freshFrame(id, src) {
+  const old = $(id);
+  const frame = old.cloneNode(false);
+  frame.removeAttribute("src");
+  if (src) frame.src = src;
+  old.replaceWith(frame);
+  return frame;
+}
 function stopLive() {
-  $("frame").removeAttribute("src");
-  $("frame").hidden = true;
+  freshFrame("frame").hidden = true;
   $("viewer").classList.remove("loaded");
 }
 // A record: the title, the address and the last picture. The way out is the address above.
@@ -1508,12 +1518,11 @@ function openChecked(link) {
   });
 }
 function openLive(link) {
-  const frame = $("frame");
   $("record").hidden = true;
   $("viewer").dataset.mode = "live";
+  const frame = freshFrame("frame", frameUrl(link.url));
   frame.title = link.title;
   frame.onload = () => selected?.id === link.id && $("viewer").classList.add("loaded");
-  frame.src = frameUrl(link.url);
   frame.hidden = false;
 }
 // Sharers by name in share order, the first marked; a long list folds, never into a number.
@@ -1554,7 +1563,7 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
     showTab("talk");
     if (document.body.classList.contains("immersive")) setImmersive(false);
     $("still").hidden = true;
-    const player = $("player"), viewer = $("viewer");
+    const player = freshFrame("player"), viewer = $("viewer");
     const mode = link ? viewMode(link) : "";
     const embed = mode === "embed" ? link.embed : null;
     player.hidden = !embed;
@@ -1562,7 +1571,6 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
     viewer.dataset.mode = mode;
     viewer.classList.toggle("embedded", Boolean(embed));
     viewer.style.setProperty("--ratio", embed?.ratio || "");
-    player.removeAttribute("src");
     $("record").hidden = !["gone", "blocked"].includes(mode);
     if (embed) {
       // Third-party file viewers get a sandbox; video players and the browser's PDF viewer refuse one.
