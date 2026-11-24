@@ -678,29 +678,37 @@ $("invite-open").onclick = async () => {
   if (standing.state === "locked") drawMeter($("inviting-meter"), standing.shared, standing.needed);
   else drawMeter($("inviting-meter"), standing.left, standing.uses);
   $("inviting-link").hidden = standing.state !== "open";
-  $("inviting-copy").textContent = "Copy";
+  $("inviting-copy").textContent = shareVerb();
   if (standing.url) $("inviting-url").value = standing.url;
-  $("inviting-send").hidden = standing.state !== "open" || !navigator.share;
+  // Where the main button already opens the share sheet, a second way to it would only repeat it.
+  $("inviting-send").hidden = standing.state !== "open" || !navigator.share || usesSheet();
   $("inviting-share").hidden = standing.state !== "locked";
   $("inviting").showModal();
   // With a pointer the link is ready to copy; on phones a selection only gets in the way.
   if (standing.state === "open" && matchMedia("(pointer: fine)").matches) $("inviting-url").select();
 };
-$("inviting-copy").onclick = async () => {
+// The words that go with an invitation in a message, before its address.
+const INVITE_LINE = "You’re invited to Lakuna, where people share websites and talk about them. Join with this link:";
+async function passInvite(url, place, button) {
   try {
-    await navigator.clipboard.writeText($("inviting-url").value);
-    $("inviting-copy").textContent = "Copied";
+    const done = await passOn({ title: "You’re invited to Lakuna", text: INVITE_LINE, url, copied: url });
+    if (done === "dismissed") return;
     markInviteUsed();
-    track("invite_link_copy", { place: "dialog" });
+    if (done === "shared") return track("invite_link_send", { place });
+    button.textContent = "Copied";
+    track("invite_link_copy", { place });
   } catch {
-    $("inviting-url").select();
+    return "failed";
   }
+}
+$("inviting-copy").onclick = async () => {
+  if (await passInvite($("inviting-url").value, "dialog", $("inviting-copy")) === "failed") $("inviting-url").select();
 };
 $("inviting-send").onclick = () =>
-  navigator.share({ title: "You’re invited to Lakuna", url: $("inviting-url").value })
+  navigator.share({ title: "You’re invited to Lakuna", text: INVITE_LINE, url: $("inviting-url").value })
     .then(() => {
       markInviteUsed();
-      track("invite_link_send");
+      track("invite_link_send", { place: "dialog" });
     }, () => {});
 $("inviting-share").onclick = () => {
   $("inviting").close();
@@ -1752,37 +1760,51 @@ $("unshare").onclick = async () => {
     message(e.message);
   }
 };
-// Send this link on: the phone's share sheet where there is one, otherwise a copied address.
-// Send something on: the phone's share sheet where there is one, otherwise the address
-// with a line saying what it is, copied. Messengers draw the picture from /api/og.
-/* Passing a page on. Phones open their share sheet; elsewhere the address is copied. Each button
-   says which it will do and what it carries, so nobody has to guess what "Send" sends. */
+/* Passing a page on. Phones and tablets open their share sheet (KakaoTalk, Messages and the rest);
+   elsewhere the address is copied. Each button says which it will do and what it carries, so
+   nobody has to guess what "Share" sends. Messengers draw the picture from /api/og. */
 const usesSheet = () => Boolean(navigator.share) && matchMedia("(pointer: coarse)").matches;
+const shareVerb = () => (usesSheet() ? "Share" : "Copy");
+// "shared", "copied" or "dismissed" (the sheet was closed); throws when neither could be done.
+async function passOn({ title, text, url, copied = url }) {
+  if (usesSheet()) {
+    const data = { title, text, url };
+    if (!navigator.canShare || navigator.canShare(data)) {
+      try {
+        await navigator.share(data);
+        return "shared";
+      } catch (e) {
+        if (e?.name === "AbortError") return "dismissed";
+      }
+    }
+  }
+  await navigator.clipboard.writeText(copied);
+  return "copied";
+}
 function labelSends() {
-  const verb = usesSheet() ? "Send" : "Copy";
+  const verb = shareVerb();
   $("profile-send").textContent = verb + " profile link";
   $("collection-send").textContent = verb + " collection link";
   $("send-link").title = verb + " link to this page";
   $("send-link").setAttribute("aria-label", $("send-link").title);
+  $("inviting-copy").textContent = verb;
+  for (const b of document.querySelectorAll(".invite-copy")) b.textContent = verb + " link";
 }
 labelSends();
 matchMedia("(pointer: coarse)").addEventListener("change", labelSends);
 async function sendOn(path, title, line, button) {
   const url = location.origin + path;
   try {
-    if (usesSheet()) {
-      await navigator.share({ title, url });
-      return;
-    }
-    await navigator.clipboard.writeText((line ? line + "\n" : "") + url);
+    const done = await passOn({ title, text: line && line !== title ? line : undefined, url, copied: (line ? line + "\n" : "") + url });
+    if (done !== "copied") return;
     message("Link copied. Paste it anywhere; messengers show its preview.");
     // Text buttons say it too, for a moment, where the eye already is.
     if (button && !button.classList.contains("ib")) {
       button.textContent = "Copied";
       setTimeout(labelSends, 2000);
     }
-  } catch (e) {
-    if (e?.name !== "AbortError") message("Copy this address: " + url);
+  } catch {
+    message("Copy this address: " + url);
   }
 }
 $("send-link").onclick = () => {
@@ -2316,11 +2338,10 @@ async function drawInvites() {
     if (!left) {
       li.dataset.used = "";
     } else {
-      const copy = node("button", "Copy link", "link quiet");
+      const copy = node("button", shareVerb() + " link", "link quiet invite-copy");
       copy.type = "button";
       copy.onclick = async () => {
-        try { await navigator.clipboard.writeText(href); copy.textContent = "Copied"; markInviteUsed(); track("invite_link_copy", { place: "settings" }); }
-        catch { copy.textContent = href; }
+        if (await passInvite(href, "settings", copy) === "failed") copy.textContent = href;
       };
       li.append(copy);
     }
