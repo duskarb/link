@@ -1106,6 +1106,8 @@ body.immersive #panel-toggle { display: none; }
 .invite-url { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--mono); font-size: var(--text-s); }
 .invites-list li[data-used] .invite-url { color: var(--muted); text-decoration: line-through; }
 .invite-state { flex: none; color: var(--muted); }
+.requests-list li { flex-wrap: wrap; column-gap: var(--space-4); row-gap: 0; }
+.requests-list .invite-url { flex: 1 1 12rem; }
 
 /* Sign up and log in. */
 .auth-switch { margin-top: var(--space-4); text-align: center; color: var(--muted); }

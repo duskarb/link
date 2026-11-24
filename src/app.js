@@ -2442,6 +2442,44 @@ async function drawInvites() {
   }));
 }
 
+/* Settings → Invite requests: only the owner sees them. Write opens a mail with the owner
+   link; Done deletes the address, as the privacy page promises once an invitation is sent. */
+async function drawRequests() {
+  const list = $("requests-list");
+  const { data, error } = await client.rpc("owner_invite_requests");
+  $("requests-block").hidden = !!error || !data;
+  if (error || !data) return list.replaceChildren();
+  const rows = data.requests || [];
+  $("requests-note").textContent = rows.length
+    ? rows.length + (rows.length === 1 ? " person asks" : " people ask") + " for an invite. Only you see this."
+    : "Nobody is waiting for an invite. Only you see this.";
+  const invite = data.code ? location.origin + "/invite/" + data.code : "";
+  list.replaceChildren(...rows.map((r) => {
+    const li = node("li", "");
+    li.append(node("span", r.email, "invite-url"));
+    li.append(node("span", new Date(r.created_at).toLocaleDateString(), "invite-state"));
+    if (invite) {
+      const write = node("a", "Write", "link quiet");
+      write.href = "mailto:" + encodeURIComponent(r.email).replace("%40", "@") +
+        "?subject=" + encodeURIComponent("Your invitation to Lakuna") +
+        "&body=" + encodeURIComponent("Hello,\n\nThank you for asking. Here is your invitation to Lakuna:\n" +
+          invite + "\n\nOnce you have shared three works you get a link to invite five people of your own.\n");
+      li.append(write);
+    }
+    const done = node("button", "Done", "link quiet");
+    done.type = "button";
+    done.title = "Delete this address once the invitation is sent";
+    done.onclick = async () => {
+      if (!confirm("Delete " + r.email + "? Do this once the invitation is sent.")) return;
+      const { error: gone } = await client.rpc("owner_clear_invite_request", { p_id: r.id });
+      if (gone) return message("That did not go through. Try again in a little while.");
+      drawRequests();
+    };
+    li.append(done);
+    return li;
+  }));
+}
+
 /* Visitors without an account. Whatever someone sent them opens: the page they arrived on,
    always, and the whole of the path it belongs to. A collection someone sent plays to its
    end; so does a member's profile, or a link sent as /l/<id>?in=c/<id> or ?in=@handle.
@@ -2597,6 +2635,7 @@ function showSettings() {
   form.querySelector(".feedback").textContent = "";
   $("account-email").textContent = user.email || "";
   drawInvites();
+  drawRequests();
 }
 onSubmit("profile-form", async (f) => {
   const row = {
