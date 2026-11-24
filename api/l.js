@@ -21,7 +21,7 @@ export function previewPage({ page, go, title, description, image, alt, type = "
 <title>${e(title)} · Lakuna</title>
 <meta name="description" content="${e(description)}" />
 <link rel="canonical" href="${e(page)}" />
-<link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+<link rel="icon" href="/favicon.ico?v=5" sizes="48x48" />
 <meta property="og:type" content="${e(type)}" />
 <meta property="og:site_name" content="Lakuna" />
 <meta property="og:title" content="${e(title)}" />
