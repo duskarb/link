@@ -6,6 +6,8 @@ const INK = "#1c1d19", MUTED = "#666863", PAPER = "#f3f1ec";
 const SANS = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 export const INVITE_SUBJECT = "You’re invited to Lakuna";
+// The one line the mail opens with: select it and paste the designed letter over it.
+export const PASTE_HINT = "[ Paste the invitation here: ⌘V or Ctrl+V. It is on your clipboard. ]";
 
 const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 

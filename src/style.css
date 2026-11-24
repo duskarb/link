@@ -1108,6 +1108,7 @@ body.immersive #panel-toggle { display: none; }
 .invite-state { flex: none; color: var(--muted); }
 .requests-list li { flex-wrap: wrap; column-gap: var(--space-4); row-gap: 0; }
 .requests-list .invite-url { flex: 1 1 12rem; }
+.requests-list .request-hint { flex-basis: 100%; margin: var(--space-1) 0 var(--space-2); }
 
 /* Sign up and log in. */
 .auth-switch { margin-top: var(--space-4); text-align: center; color: var(--muted); }
