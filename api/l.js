@@ -75,7 +75,7 @@ export function collectionPage(c, origin) {
     page: origin + "/c/" + c.id,
     go: origin + "/#c/" + c.id,
     title: c.title,
-    description: describe(c.owner ? "A collection kept by " + c.owner : "A collection", clip(c.description, 140)),
+    description: describe(c.owner ? "A collection kept by " + c.owner : "A collection", clip(String(c.description || "").replace(/\s+/g, " "), 140)),
     image: card(origin, "collection", c.id),
   });
 }

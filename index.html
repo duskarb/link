@@ -315,11 +315,15 @@
       <article id="collection" hidden aria-labelledby="collection-title">
         <div class="page-head">
           <h1 id="collection-title"></h1>
-          <p id="collection-note"></p>
           <p id="collection-owner" class="quiet"></p>
+          <section id="collection-note" hidden aria-labelledby="collection-note-title">
+            <h2 id="collection-note-title">Curator’s note</h2>
+            <p id="collection-note-text"></p>
+          </section>
           <p class="head-actions"
             ><button id="collection-send" class="link" type="button">Copy collection link</button
             ><a id="collection-play" hidden>Play from the start →</a
+            ><button id="collection-note-add" type="button" class="link quiet" hidden>Add a curator’s note</button
             ><button id="collection-edit-open" type="button" class="link quiet" hidden>Edit</button
             ><button id="collection-delete" type="button" class="link quiet" hidden>Delete</button></p>
         </div>
@@ -528,6 +532,10 @@
         <label
           >New collection<input name="title" required maxlength="80" placeholder="Name this collection"
         /></label>
+        <label
+          >Curator’s note <small>Optional</small
+          ><textarea name="description" maxlength="1000" placeholder="Why these belong together, how to walk through them"></textarea>
+        </label>
         <p class="feedback" role="status"></p>
         <button class="btn btn-primary">Create and save</button>
       </form>
@@ -540,8 +548,8 @@
         </div>
         <label>Title<input name="title" required maxlength="80" /></label>
         <label
-          >Description <small>Optional</small
-          ><textarea name="description" maxlength="280"></textarea>
+          >Curator’s note <small>Optional</small
+          ><textarea name="description" maxlength="1000" placeholder="Why these belong together, how to walk through them"></textarea>
         </label>
         <p class="feedback" role="status"></p>
         <button class="btn btn-primary">Save</button>

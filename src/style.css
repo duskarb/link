@@ -1001,9 +1001,13 @@ body.immersive #panel-toggle { display: none; }
 
 /* Member pages: a profile, and the collections kept there. */
 #shared-by, #collection-owner, #profile-handle { margin: 2px 0 0; color: var(--muted); }
-#shared-by:empty, #profile-bio:empty, #profile-handle:empty, #collection-note:empty { display: none; }
+#shared-by:empty, #profile-bio:empty, #profile-handle:empty { display: none; }
 #collection-owner a, .row-title { text-decoration: underline; text-underline-offset: var(--underline-offset); }
 #profile-bio, #collection-note { margin-top: var(--space-3); max-width: 46em; }
+/* The curator's note keeps the keeper's line breaks, under a quiet label of its own. */
+#collection-note { padding-left: var(--space-4); border-left: 1px solid var(--rule); }
+#collection-note h2 { margin-bottom: var(--space-1); color: var(--muted); font-weight: inherit; }
+#collection-note-text { white-space: pre-line; overflow-wrap: anywhere; }
 #profile-status:not(:empty), #collection-status:not(:empty) { padding: var(--space-5) 0; color: var(--muted); }
 /* One column the card's own width, so a long title is cut short instead of widening its card and
    pushing its cover taller; Remove sits at the foot of every card in a row, on one line. */

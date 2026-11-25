@@ -2255,7 +2255,8 @@ async function showCollection(id, version) {
   if (!collection) {
     $("collection-title").textContent = "Collection";
     $("collection-owner").textContent = "";
-    $("collection-note").textContent = "";
+    $("collection-note").hidden = true;
+    $("collection-note-add").hidden = true;
     $("collection-edit-open").hidden = true;
     $("collection-delete").hidden = true;
     $("collection-status").textContent = "This collection is unavailable.";
@@ -2268,7 +2269,9 @@ async function showCollection(id, version) {
   editingCollection = collection;
   document.title = collection.title + " · Lakuna";
   $("collection-title").textContent = collection.title;
-  $("collection-note").textContent = collection.description || "";
+  // The curator's note: the keeper's own words on why these links sit together.
+  $("collection-note-text").textContent = collection.description || "";
+  $("collection-note").hidden = !collection.description;
   const owner = profilesById.get(collection.owner_id);
   const ownerLine = $("collection-owner");
   ownerLine.replaceChildren();
@@ -2279,6 +2282,7 @@ async function showCollection(id, version) {
   }
   const mine = user && user.id === collection.owner_id;
   $("collection-edit-open").hidden = !mine;
+  $("collection-note-add").hidden = !mine || Boolean(collection.description);
   $("collection-delete").hidden = !mine;
   const held = collectionLinks(collection);
   const ctx = "c/" + collection.id;
@@ -2299,14 +2303,17 @@ async function showCollection(id, version) {
   });
   $("collection-status").textContent = held.length ? "" : "This collection is empty.";
 }
-$("collection-edit-open").onclick = () => {
+function editCollection(focus) {
   const form = $("collection-form");
   form.reset();
   form.elements.title.value = editingCollection.title;
   form.elements.description.value = editingCollection.description || "";
   form.querySelector(".feedback").textContent = "";
   $("collection-editing").showModal();
-};
+  form.elements[focus].focus();
+}
+$("collection-edit-open").onclick = () => editCollection("title");
+$("collection-note-add").onclick = () => editCollection("description");
 onSubmit("collection-form", async (f) => {
   await checked(client.from("collections").update({
     title: String(f.get("title")).trim(),
@@ -2369,7 +2376,10 @@ $("collect-open").onclick = async () => {
 };
 onSubmit("collect-form", async (f) => {
   const [collection] = await checked(client.from("collections")
-    .insert({ title: String(f.get("title")).trim() }).select("id"));
+    .insert({
+      title: String(f.get("title")).trim(),
+      description: String(f.get("description")).trim() || null,
+    }).select("id"));
   await checked(client.from("collection_items")
     .insert({ collection_id: collection.id, link_id: selected.id }));
   $("collect-form").reset();
