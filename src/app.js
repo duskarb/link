@@ -1239,9 +1239,9 @@ function collectionCard(c, line = "") {
   a.href = "/c/" + c.id;
   const cover = node("span", "", "cover stack");
   cover.append(node("span", c.title, "cover-title"));
-  const newest = [...c.collection_items].sort((x, y) => y.added_at.localeCompare(x.added_at))
-    .map((i) => linksById.get(i.link_id)).find(Boolean);
-  if (newest) coverImage(cover, newest);
+  // The cover is the work its keeper put first.
+  const [first] = collectionLinks(c);
+  if (first) coverImage(cover, first);
   const owner = profilesById.get(c.owner_id);
   const caption = node("span", "", "caption-row");
   caption.append(node("strong", c.title, "caption"));
@@ -1303,18 +1303,18 @@ function drawFeed(target = $("feed-list")) {
     list.append(node("li", "Nothing shared yet. Paste a link anywhere on this page to share the first one.", "quiet"));
   }
 }
-/* Collections on home: the same frame as a work, holding the three works saved last (the
-   newest large, the two before it beside), then the title, the keeper's note and whose it is.
-   Latest addition first, as in Collections lately. No count of works: the pictures say enough. */
+/* Collections on home: the same frame as a work, holding the collection's first three works in
+   its keeper's order (the first large, the next two beside), then the title, the keeper's note
+   and whose it is. Cards come latest addition first, as in Collections lately. No count of
+   works: the pictures say enough. */
 function feedCollection(c) {
   const li = node("li", "", "feed-item feed-collection");
   const href = "/c/" + c.id;
   const box = node("span", "", "cover feed-frame feed-mosaic");
-  const newest = [...c.collection_items].sort((x, y) => y.added_at.localeCompare(x.added_at))
-    .map((i) => linksById.get(i.link_id)).filter(Boolean).slice(0, 3);
-  box.dataset.count = String(newest.length);
-  if (!newest.length) box.append(node("span", c.title, "cover-title"));
-  for (const link of newest) {
+  const front = collectionLinks(c).slice(0, 3);
+  box.dataset.count = String(front.length);
+  if (!front.length) box.append(node("span", c.title, "cover-title"));
+  for (const link of front) {
     const tile = node("span", "", "cover mosaic-tile");
     if (["blocked", "gone"].includes(viewMode(link))) tile.dataset.record = "";
     tile.append(node("span", link.title, "cover-title"));
