@@ -10,8 +10,13 @@ const CARD_VERSION = "4";
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** A small page with preview tags that sends a browser on to `go`. */
-export function previewPage({ page, go, title, description, image, alt, type = "article" }) {
+/**
+ * A small page with preview tags that sends a browser on to `go`. With `stay` (a search
+ * engine's crawler) it does not: a crawler follows an instant redirect as a move, and `go`
+ * is the home page with a #fragment, so every link, collection and profile would be filed
+ * under the home page instead of its own address.
+ */
+export function previewPage({ page, go, title, description, image, alt, type = "article", stay = false }) {
   const e = escape;
   return `<!doctype html>
 <html lang="ko">
@@ -35,10 +40,12 @@ export function previewPage({ page, go, title, description, image, alt, type = "
 <meta name="twitter:title" content="${e(title)}" />
 <meta name="twitter:description" content="${e(description)}" />
 <meta name="twitter:image" content="${e(image)}" />
-<meta http-equiv="refresh" content="0; url=${e(go)}" />
+${stay ? "" : `<meta http-equiv="refresh" content="0; url=${e(go)}" />
 <script>location.replace(${JSON.stringify(go).replace(/</g, "\\u003c")});</script>
-</head>
-<body><a href="${e(go)}">${e(title)}</a></body>
+`}</head>
+<body>${stay ? `<h1>${e(title)}</h1>
+<p>${e(description)}</p>
+` : ""}<a href="${e(go)}">${e(title)}</a></body>
 </html>
 `;
 }
@@ -66,8 +73,9 @@ export function linkLine(link) {
   return describe(by, link.madeBy && "Made by " + link.madeBy, link.host);
 }
 
-export function linkPage(link, origin) {
+export function linkPage(link, origin, more = {}) {
   return previewPage({
+    ...more,
     page: origin + "/l/" + link.id,
     go: origin + "/#" + link.id,
     title: link.title,
@@ -76,8 +84,9 @@ export function linkPage(link, origin) {
   });
 }
 
-export function collectionPage(c, origin) {
+export function collectionPage(c, origin, more = {}) {
   return previewPage({
+    ...more,
     page: origin + "/c/" + c.id,
     go: origin + "/#c/" + c.id,
     title: c.title,
@@ -88,8 +97,9 @@ export function collectionPage(c, origin) {
   });
 }
 
-export function profilePage(p, origin) {
+export function profilePage(p, origin, more = {}) {
   return previewPage({
+    ...more,
     page: origin + "/@" + p.handle,
     go: origin + "/#@" + p.handle,
     title: (p.name || "@" + p.handle),
@@ -121,8 +131,13 @@ const PAGES = {
   invite: { read: async (id) => id.toUpperCase(), page: invitePage, valid: (id) => INVITE.test(id), hash: (id) => "invite/" + id.toUpperCase() },
 };
 
+// Search engines' crawlers, told apart from messengers' (which need the redirect for the
+// in-app browsers that share their names, such as LINE's).
+const SEARCH = /Googlebot|Google-InspectionTool|bingbot|Yeti|Daumoa|DuckDuckBot|Baiduspider|YandexBot/i;
+
 export async function GET(request) {
   const url = new URL(request.url);
+  const stay = SEARCH.test(request.headers.get("user-agent") || "");
   const kind = PAGES[url.searchParams.get("kind")] ? url.searchParams.get("kind") : "link";
   const id = (url.searchParams.get("id") || "").toLowerCase();
   const { read, page, valid, hash } = PAGES[kind];
@@ -132,7 +147,7 @@ export async function GET(request) {
     html = `<!doctype html><meta http-equiv="refresh" content="0; url=/#${hash(id)}"><a href="/#${hash(id)}">Lakuna</a>`;
     try {
       const found = await read(id, url.origin);
-      if (found) html = page(found, url.origin);
+      if (found) html = page(found, url.origin, { stay });
     } catch {
       // Without the database the browser is still sent on.
     }
