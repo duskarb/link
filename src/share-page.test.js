@@ -32,6 +32,8 @@ test("collections and profiles have their own addresses and cards", () => {
   assert.match(c, /og:url" content="https:\/\/lakuna.app\/c\/0000/);
   assert.match(c, /kind=collection/);
   assert.match(c, /og:description" content="A collection kept by kdm on Lakuna, where websites open live with the conversation beside them." \/>/);
+  const noted = collectionPage({ id, title: "SCC 2026", owner: "kdm", description: "Small toys.\n\nStart with the first." }, "https://lakuna.app");
+  assert.match(noted, /og:description" content="A collection kept by kdm on Lakuna, where websites open live with the conversation beside them. Small toys. Start with the first." \/>/);
   const p = profilePage({ handle: "kdm", name: "", bio: "" }, "https://lakuna.app");
   assert.match(p, /og:url" content="https:\/\/lakuna.app\/@kdm"/);
   assert.match(p, /kind=profile&amp;id=kdm/);
