@@ -70,11 +70,16 @@ export async function readLink(id, origin) {
 
 export async function readCollection(id, origin) {
   if (!UUID.test(id || "")) return null;
-  const [c] = await rest("collections?select=id,owner_id,title,description,collection_items(added_at,links(id,url,title,cover_url))&id=eq." + id);
+  // The keeper's order (collection_items.position, 20261125120000_collection_order.sql), with
+  // works never placed after, in the order added; before that migration, the order added.
+  const read = (position) => rest("collections?select=id,owner_id,title,description,collection_items(added_at" +
+    (position ? ",position" : "") + ",links(id,url,title,cover_url))&id=eq." + id);
+  const [c] = await read(true).catch(() => read(false));
   if (!c) return null;
   const owner = (await profilesFor([c.owner_id]).catch(() => new Map())).get(c.owner_id);
+  const placed = (i) => (Number.isInteger(i.position) ? i.position : Infinity);
   const items = (c.collection_items || []).filter((i) => i.links)
-    .sort((a, b) => b.added_at.localeCompare(a.added_at));
+    .sort((a, b) => placed(a) - placed(b) || a.added_at.localeCompare(b.added_at));
   return {
     id: c.id,
     title: c.title,

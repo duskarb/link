@@ -57,3 +57,12 @@ test("cards clip long titles and list the characters they draw", () => {
   // The mark is the logo's drawing, not text, so it needs no glyphs.
   assert.ok(JSON.stringify(card).includes("data:image/svg+xml;base64,"));
 });
+
+test("a collection's card address changes when its first works are reordered", () => {
+  const work = (n) => ({ url: "https://example.com/" + n, title: "W" + n });
+  const image = (works) => collectionPage({ id, title: "T", owner: "kdm", works }, "https://lakuna.app")
+    .match(/og:image" content="([^"]+)"/)[1];
+  assert.match(image([work(1), work(2)]), /kind=collection&amp;id=[^&]+&amp;v=\d+&amp;o=[0-9a-z]+$/);
+  assert.notEqual(image([work(1), work(2)]), image([work(2), work(1)]));
+  assert.equal(image([work(1), work(2)]), image([work(1), work(2)]));
+});

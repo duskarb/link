@@ -43,6 +43,12 @@ export function previewPage({ page, go, title, description, image, alt, type = "
 `;
 }
 
+// A short fingerprint of which works lead a collection, in which order.
+const orderKey = (works) => {
+  let h = 5381;
+  for (const ch of works.slice(0, 4).map((w) => w.url).join("\n")) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
+  return h.toString(36);
+};
 const card = (origin, kind, id) => origin + "/api/og?kind=" + kind + "&id=" + encodeURIComponent(id) + "&v=" + CARD_VERSION;
 
 // What Lakuna is, in the words a stranger needs when a friend sends them a link. It goes
@@ -76,7 +82,9 @@ export function collectionPage(c, origin) {
     go: origin + "/#c/" + c.id,
     title: c.title,
     description: describe(c.owner ? "A collection kept by " + c.owner : "A collection", clip(String(c.description || "").replace(/\s+/g, " "), 140)),
-    image: card(origin, "collection", c.id),
+    // The card shows the first works in the keeper's order; naming them in the picture's address
+    // gives a reordered collection a fresh picture instead of the one cached for a day.
+    image: card(origin, "collection", c.id) + (c.works?.length ? "&o=" + orderKey(c.works) : ""),
   });
 }
 
