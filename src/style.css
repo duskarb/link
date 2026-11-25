@@ -739,6 +739,16 @@ body.immersive .fab { display: none !important; }
 .feed-title .favicon { margin-top: 0; }
 .feed-text { min-width: 0; }
 .feed-text p { margin-top: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* A collection in the feed: up to three works in one frame, the newest large on the left. */
+.feed-mosaic.cover { display: grid; place-items: stretch; gap: 2px; background: var(--paper); }
+.feed-mosaic[data-count="0"] { background: var(--mat); }
+.feed-mosaic[data-count="2"] { grid-template-columns: 2fr 1fr; }
+.feed-mosaic[data-count="3"] { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.feed-mosaic[data-count="3"] > .mosaic-tile:first-child { grid-row: 1 / 3; }
+.mosaic-tile.cover { aspect-ratio: auto; min-height: 0; padding: var(--space-3); background: var(--mat); overflow-wrap: anywhere; }
+.mosaic-tile > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+@media (hover: hover) { .feed-open:hover .mosaic-tile > img.thumb { transform: scale(1.02); } }
+.feed-note { margin-top: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 800px) {
   #feed { padding-top: var(--space-4); }
   .feed { gap: var(--space-7); }

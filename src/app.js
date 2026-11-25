@@ -1153,7 +1153,8 @@ function mixOrder() {
 const mixReason = (link) => (mixOrder(), mixCache.why.get(link.id) || "");
 function readFeedOrder() {
   try {
-    return localStorage.getItem("feed-order") === "recent" ? "recent" : "mix";
+    const kept = localStorage.getItem("feed-order");
+    return kept === "recent" || kept === "collections" ? kept : "mix";
   } catch {
     return "mix";
   }
@@ -1274,13 +1275,56 @@ function drawFeed(target = $("feed-list")) {
   }
   const home = target === $("feed-list");
   if (home) drawFeedTabs();
+  if (home && feedOrder === "collections") {
+    const kept = collectionOrder();
+    drawPaged(list, kept, feedCollection, 8);
+    if (!kept.length) list.append(node("li", "No collections yet. Save a work from its page to start one.", "quiet"));
+    return;
+  }
   const items = home && feedOrder === "mix" ? mixOrder().map((x) => x.link) : recentOrder();
   drawPaged(list, items, feedItem, 8);
   if (!items.length && target === $("feed-list")) {
     list.append(node("li", "Nothing shared yet. Paste a link anywhere on this page to share the first one.", "quiet"));
   }
 }
-// Mixed | Just shared above the feed: the same tabs as beside a link.
+/* Collections on home: the same frame as a work, holding the three works saved last (the
+   newest large, the two before it beside), then the title, the keeper's note and whose it is.
+   Latest addition first, as in Collections lately. No count of works: the pictures say enough. */
+function feedCollection(c) {
+  const li = node("li", "", "feed-item feed-collection");
+  const href = "/c/" + c.id;
+  const box = node("span", "", "cover feed-frame feed-mosaic");
+  const newest = [...c.collection_items].sort((x, y) => y.added_at.localeCompare(x.added_at))
+    .map((i) => linksById.get(i.link_id)).filter(Boolean).slice(0, 3);
+  box.dataset.count = String(newest.length);
+  if (!newest.length) box.append(node("span", c.title, "cover-title"));
+  for (const link of newest) {
+    const tile = node("span", "", "cover mosaic-tile");
+    if (["blocked", "gone"].includes(viewMode(link))) tile.dataset.record = "";
+    tile.append(node("span", link.title, "cover-title"));
+    coverImage(tile, link);
+    box.append(tile);
+  }
+  const open = node("a", "", "feed-open");
+  open.href = href;
+  open.setAttribute("aria-label", "Open the collection " + c.title);
+  open.append(box);
+  const title = node("a", "", "feed-title");
+  title.href = href;
+  title.append(node("span", c.title));
+  const text = node("div", "", "feed-text");
+  text.append(title);
+  const note = (c.description || "").replace(/\s+/g, " ").trim();
+  if (note) text.append(node("p", note, "feed-note"));
+  const owner = profilesById.get(c.owner_id);
+  const meta = [owner ? "@" + owner.handle : "", "Updated " + ago(collectionTime(c))].filter(Boolean).join(" · ");
+  text.append(node("p", meta, "quiet"));
+  const foot = node("div", "", "feed-foot");
+  foot.append(text);
+  li.append(open, foot);
+  return li;
+}
+// Mixed | Just shared | Collections above the feed: the same tabs as beside a link.
 function drawFeedTabs() {
   for (const button of document.querySelectorAll("#feed-tabs [data-order]")) {
     button.setAttribute("aria-selected", String(button.dataset.order === feedOrder));
