@@ -518,11 +518,24 @@ async function loadAlikePairs() {
     return new Map();
   }
 }
+// collection_items.position is the keeper's order (migration 20261125120000_collection_order.sql).
+// Until that is applied the column is missing: read without it, in the order added.
+let placedItems = true;
+const collectionColumns = () =>
+  "id,owner_id,title,description,created_at,collection_items(link_id,added_at" + (placedItems ? ",position" : "") + ")";
+async function readCollections(read) {
+  try {
+    return await read(collectionColumns());
+  } catch (e) {
+    if (!placedItems || !/position/.test(e.message)) throw e;
+    placedItems = false;
+    return await read(collectionColumns());
+  }
+}
 async function loadCollections() {
   try {
-    return await readPages(() => client.from("collections")
-      .select("id,owner_id,title,description,created_at,collection_items(link_id,added_at)")
-      .order("created_at", { ascending: false }).order("id"));
+    return await readCollections((columns) => readPages(() => client.from("collections")
+      .select(columns).order("created_at", { ascending: false }).order("id")));
   } catch {
     return [];
   }
@@ -1103,8 +1116,11 @@ function collectionTime(c) {
 }
 const collectionOrder = () => collections.filter((c) => c.collection_items.length)
   .sort((a, b) => collectionTime(b).localeCompare(collectionTime(a)));
-// A collection is walked in the order its links were added.
-const collectionLinks = (c) => [...c.collection_items].sort((a, b) => a.added_at.localeCompare(b.added_at))
+// A collection is walked in its keeper's order; works never placed (all of them, until the
+// keeper reorders, and any saved after) follow in the order they were added.
+const placed = (i) => (Number.isInteger(i.position) ? i.position : Infinity);
+const collectionLinks = (c) => [...c.collection_items]
+  .sort((a, b) => placed(a) - placed(b) || a.added_at.localeCompare(b.added_at))
   .map((i) => linksById.get(i.link_id)).filter(Boolean);
 function sharedByMember(userId) {
   const mine = [];
@@ -2290,9 +2306,10 @@ async function showProfile(handle, version) {
 async function showCollection(id, version) {
   $("collection-status").textContent = "Loading…";
   $("collection-links").replaceChildren();
-  const rows = await checked(client.from("collections")
-    .select("id,owner_id,title,description,created_at,collection_items(link_id,added_at)")
-    .eq("id", id).limit(1));
+  $("collection-bar").hidden = true;
+  reordering = null;
+  const rows = await readCollections((columns) => checked(client.from("collections")
+    .select(columns).eq("id", id).limit(1)));
   if (version !== viewVersion) return;
   const collection = rows[0];
   $("collection-play").hidden = true;
@@ -2302,6 +2319,7 @@ async function showCollection(id, version) {
     $("collection-note").hidden = true;
     $("collection-note-add").hidden = true;
     $("collection-edit-open").hidden = true;
+    $("collection-reorder").hidden = true;
     $("collection-delete").hidden = true;
     $("collection-status").textContent = "This collection is unavailable.";
     return;
@@ -2328,14 +2346,46 @@ async function showCollection(id, version) {
   $("collection-edit-open").hidden = !mine;
   $("collection-note-add").hidden = !mine || Boolean(collection.description);
   $("collection-delete").hidden = !mine;
+  drawCollectionWorks();
+}
+/* A collection's works: a grid of covers, or a list of rows with a small picture each, as the
+   reader last chose. Its keeper can reorder them: the list gains a handle to drag and arrows to
+   move by one, and nothing is saved until Save order. No numbers: the order shows itself. */
+let reordering = null;
+function readCollectionView() {
+  try {
+    return localStorage.getItem("collection-view") === "list" ? "list" : "grid";
+  } catch {
+    return "grid";
+  }
+}
+let collectionView = readCollectionView();
+for (const button of document.querySelectorAll("#collection-view [data-view]")) {
+  button.onclick = () => {
+    collectionView = button.dataset.view;
+    try {
+      localStorage.setItem("collection-view", collectionView);
+    } catch {}
+    drawCollectionWorks();
+  };
+}
+function drawCollectionWorks() {
+  const collection = editingCollection;
+  const mine = user && user.id === collection.owner_id;
   const held = collectionLinks(collection);
   const ctx = "c/" + collection.id;
-  if (held.length) {
-    $("collection-play").hidden = false;
-    $("collection-play").href = linkHref(held[0].id, ctx);
+  const list = $("collection-links");
+  $("collection-play").hidden = !held.length || Boolean(reordering);
+  if (held.length) $("collection-play").href = linkHref(held[0].id, ctx);
+  $("collection-reorder").hidden = !mine || held.length < 2 || Boolean(reordering);
+  $("collection-bar").hidden = !held.length;
+  $("collection-view").hidden = Boolean(reordering);
+  $("collection-reordering").hidden = !reordering;
+  for (const b of document.querySelectorAll("#collection-view [data-view]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.view === collectionView));
   }
-  drawPaged($("collection-links"), held, (l) => {
-    const li = linkCard(l, "", ctx);
+  $("collection-status").textContent = held.length ? "" : "This collection is empty.";
+  const removable = (li, l) => {
     if (mine) {
       li.append(action("Remove", async () => {
         await checked(client.from("collection_items").delete()
@@ -2344,9 +2394,154 @@ async function showCollection(id, version) {
       }));
     }
     return li;
-  });
-  $("collection-status").textContent = held.length ? "" : "This collection is empty.";
+  };
+  if (reordering) {
+    list._pager?.disconnect();
+    list.className = "rows-view reordering";
+    list.replaceChildren(...reordering.map((l) => orderRow(l)));
+    syncOrderButtons();
+    return;
+  }
+  list.className = collectionView === "list" ? "rows-view" : "gallery";
+  if (collectionView === "list") drawPaged(list, held, (l) => removable(workRow(l, ctx), l));
+  else drawPaged(list, held, (l) => removable(linkCard(l, "", ctx), l));
 }
+// One work as a row: a small picture, its title, where it lives.
+function workRow(l, ctx) {
+  const li = node("li", ""), a = node(ctx === null ? "div" : "a", "", "item work-row");
+  if (ctx !== null) a.href = linkHref(l.id, ctx);
+  a.dataset.id = l.id;
+  const cover = node("span", "", "cover mini");
+  if (l.embed) cover.dataset.kind = l.embed.kind;
+  if (["blocked", "gone"].includes(viewMode(l))) cover.dataset.record = "";
+  cover.append(node("span", l.title, "cover-title"));
+  coverImage(cover, l);
+  const text = node("span", "", "work-row-text");
+  const caption = node("span", "", "caption-row");
+  if (l.icon) caption.append(favicon(l));
+  caption.append(node("strong", l.title, "caption"));
+  text.append(caption, node("small", host(l.url), "source"));
+  a.append(cover, text);
+  li.append(a);
+  return li;
+}
+function orderRow(l) {
+  const li = workRow(l, null);
+  li.dataset.id = l.id;
+  const grip = node("button", "", "ib grip");
+  grip.type = "button";
+  grip.setAttribute("aria-label", "Drag to move " + l.title);
+  grip.title = "Drag to move";
+  grip.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-grip"/></svg>';
+  grip.addEventListener("pointerdown", (e) => dragRow(e, li));
+  const step = (dir, icon, label) => {
+    const b = node("button", "", "ib");
+    b.type = "button";
+    b.dataset.step = String(dir);
+    b.setAttribute("aria-label", label + ": " + l.title);
+    b.title = label;
+    b.innerHTML = '<svg class="i" aria-hidden="true"><use href="#' + icon + '"/></svg>';
+    b.onclick = () => moveRow(li, dir, b);
+    return b;
+  };
+  const arrows = node("span", "", "iconbar order-arrows");
+  arrows.append(step(-1, "i-up", "Move up"), step(1, "i-down", "Move down"));
+  li.prepend(grip);
+  li.append(arrows);
+  return li;
+}
+function syncOrderButtons() {
+  const rows = [...$("collection-links").children];
+  rows.forEach((li, n) => {
+    li.querySelector('[data-step="-1"]').disabled = n === 0;
+    li.querySelector('[data-step="1"]').disabled = n === rows.length - 1;
+  });
+}
+function moveRow(li, dir, focusAfter) {
+  const other = dir < 0 ? li.previousElementSibling : li.nextElementSibling;
+  if (!other) return;
+  if (dir < 0) other.before(li);
+  else other.after(li);
+  syncOrderButtons();
+  // Keep the arrow under the finger usable for the next press; at an end, hand focus across.
+  const target = focusAfter.disabled ? li.querySelector('[data-step="' + -dir + '"]') : focusAfter;
+  target.focus({ preventScroll: true });
+  li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+// Drag by the handle with a mouse, pen or finger: the row follows the pointer and the others make
+// room as it passes their middle.
+function dragRow(e, li) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  // Moving the row in the page drops pointer capture, so the whole document listens instead.
+  const list = li.parentElement, pointer = e.pointerId;
+  const startY = e.clientY + scrollY, startTop = li.offsetTop;
+  let y = e.clientY, scroller = 0;
+  li.classList.add("dragging");
+  const follow = () => {
+    const rest = [...list.children].filter((r) => r !== li);
+    const before = rest.find((r) => { const box = r.getBoundingClientRect(); return y < box.top + box.height / 2; });
+    if (before ? li.nextElementSibling !== before : list.lastElementChild !== li) {
+      if (before) before.before(li);
+      else list.append(li);
+    }
+    li.style.transform = "translateY(" + (y + scrollY - startY - (li.offsetTop - startTop)) + "px)";
+  };
+  // Near the screen's edges, scroll so a long collection can be crossed in one drag.
+  const edge = () => {
+    const speed = y < 100 ? -10 : y > innerHeight - 70 ? 10 : 0;
+    if (speed) {
+      scrollBy(0, speed);
+      follow();
+    }
+    scroller = requestAnimationFrame(edge);
+  };
+  const move = (ev) => {
+    if (ev.pointerId !== pointer) return;
+    ev.preventDefault();
+    y = ev.clientY;
+    follow();
+  };
+  const end = (ev) => {
+    if (ev.pointerId !== pointer) return;
+    cancelAnimationFrame(scroller);
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", end);
+    removeEventListener("pointercancel", end);
+    li.classList.remove("dragging");
+    li.style.transform = "";
+    syncOrderButtons();
+  };
+  addEventListener("pointermove", move, { passive: false });
+  addEventListener("pointerup", end);
+  addEventListener("pointercancel", end);
+  scroller = requestAnimationFrame(edge);
+}
+$("collection-reorder").onclick = () => {
+  reordering = collectionLinks(editingCollection);
+  drawCollectionWorks();
+};
+$("collection-order-cancel").onclick = () => {
+  reordering = null;
+  drawCollectionWorks();
+};
+$("collection-order-save").onclick = async () => {
+  const button = $("collection-order-save");
+  const order = [...$("collection-links").children].map((li) => li.dataset.id);
+  button.disabled = true;
+  try {
+    await checked(client.rpc("reorder_collection", { p_collection: editingCollection.id, p_links: order }));
+    const place = new Map(order.map((id, n) => [id, n]));
+    for (const item of editingCollection.collection_items) item.position = place.get(item.link_id) ?? null;
+    reordering = null;
+    drawCollectionWorks();
+    message("Order saved.");
+  } catch (e) {
+    message(/reorder_collection/.test(e.message) ? "Reordering needs a database update first." : e.message);
+  } finally {
+    button.disabled = false;
+  }
+};
 function editCollection(focus) {
   const form = $("collection-form");
   form.reset();

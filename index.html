@@ -49,6 +49,11 @@
         <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/></symbol>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
         <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"/></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M4.5 6h5v4h-5zM4.5 14h5v4h-5zM12.5 7h7M12.5 15h7"/></symbol>
+        <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="2.5"/></symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
       </defs>
     </svg>
     <section id="welcome" aria-label="Welcome to lakuna">
@@ -326,7 +331,19 @@
             ><a id="collection-play" hidden>Play from the start →</a
             ><button id="collection-note-add" type="button" class="link quiet" hidden>Add a curator’s note</button
             ><button id="collection-edit-open" type="button" class="link quiet" hidden>Edit</button
+            ><button id="collection-reorder" type="button" class="link quiet" hidden>Reorder</button
             ><button id="collection-delete" type="button" class="link quiet" hidden>Delete</button></p>
+        </div>
+        <!-- Grid or list, kept in this browser; while the keeper reorders, the list with handles. -->
+        <div id="collection-bar" class="collection-bar" hidden>
+          <div id="collection-view" class="iconbar" role="group" aria-label="View as"
+            ><button type="button" class="ib" data-view="grid" aria-pressed="true" aria-label="Grid" title="Grid"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg></button
+            ><button type="button" class="ib" data-view="list" aria-pressed="false" aria-label="List" title="List"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button></div>
+          <p id="collection-reordering" class="reorder-bar" hidden
+            ><span class="quiet">Drag a work by its handle, or move it with the arrows.</span
+            ><span class="reorder-actions"
+              ><button id="collection-order-cancel" type="button" class="link quiet">Cancel</button
+              ><button id="collection-order-save" type="button" class="btn btn-primary">Save order</button></span></p>
         </div>
         <ul id="collection-links" class="gallery"></ul>
         <p id="collection-status" class="quiet" role="status"></p>

@@ -16,8 +16,26 @@ const SAMPLE_TABLES = {
   profiles: () => world.profiles,
   link_shares: () => world.shares,
   comments: () => world.comments,
-  collections: () => world.collections,
+  collections: () => withSampleOrder(world.collections),
 };
+// Reorder on a sample collection is kept in this browser and read back as each item's position.
+const ORDER_KEY = "sample-collection-order";
+function sampleOrders() {
+  try {
+    return JSON.parse(localStorage.getItem(ORDER_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+function withSampleOrder(collections) {
+  const orders = sampleOrders();
+  return collections.map((c) => {
+    const order = orders[c.id];
+    if (!order) return c;
+    const place = new Map(order.map((id, n) => [id, n]));
+    return { ...c, collection_items: c.collection_items.map((i) => ({ ...i, position: place.get(i.link_id) ?? null })) };
+  });
+}
 const READ_ONLY_RPC = new Set(["invite_info", "invite_valid", "handle_available", "recommend_links", "my_notifications", "unread_notifications"]);
 
 const storageKey = () =>
@@ -125,6 +143,13 @@ export function sampleFetch(realFetch = fetch) {
           { id: 1, email: "hello@studio.example", created_at: new Date(Date.now() - 4 * day).toISOString() },
         ].filter((r) => !done.includes(r.id));
         return json({ code: "LKN-SAMPLE-01", requests });
+      }
+      if (rpc === "reorder_collection") {
+        const { p_collection, p_links } = JSON.parse(init.body);
+        const c = world.collections.find((x) => x.id === p_collection);
+        if (!c || c.owner_id !== me.id) return json({ message: "Only the keeper of a collection can reorder it." }, 403);
+        localStorage.setItem(ORDER_KEY, JSON.stringify({ ...sampleOrders(), [p_collection]: p_links }));
+        return json(null, 204);
       }
       const writes = method !== "GET" && method !== "HEAD" && !(rpc && READ_ONLY_RPC.has(rpc));
       if (writes && !url.pathname.startsWith("/functions/")) {

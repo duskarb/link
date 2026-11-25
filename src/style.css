@@ -1024,6 +1024,37 @@ body.immersive #panel-toggle { display: none; }
 #collection .gallery li { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
 #collection .gallery li > .item { min-width: 0; }
 #collection .gallery li > button { align-self: end; justify-self: start; color: var(--muted); text-decoration: underline; text-underline-offset: var(--underline-offset); }
+/* Above the works: Grid | List on the right; while reordering, how to and Save order. */
+.collection-bar { display: flex; align-items: center; justify-content: flex-end; min-height: var(--ib-size); margin-bottom: var(--space-4); }
+.collection-bar[hidden], .collection-bar > [hidden] { display: none; }
+#collection-view { margin-left: 0; }
+#collection-view .ib[aria-pressed="true"] { color: var(--ink); background: var(--mat); }
+.reorder-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); width: 100%; margin: 0; }
+.reorder-bar > .quiet { flex: 1 1 16em; }
+.reorder-actions { display: flex; align-items: center; gap: var(--space-5); margin-left: auto; }
+/* The list: one work to a row, a small picture, the title and where it lives, hairlines between. */
+.rows-view { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.rows-view > li { display: flex; align-items: center; gap: var(--space-4); min-width: 0; padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+.rows-view > li.sentinel { padding: 0; border: 0; }
+.work-row { display: flex; flex: 1; align-items: center; gap: var(--space-4); min-width: 0; }
+.work-row .cover.mini { flex: none; width: 128px; border-radius: var(--radius-s); }
+.work-row-text { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.work-row .caption-row { justify-content: flex-start; gap: var(--space-2); min-width: 0; margin: 0 0 1px; }
+.work-row .caption { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rows-view > li > button:not(.ib) { flex: none; color: var(--muted); text-decoration: underline; text-underline-offset: var(--underline-offset); }
+/* Reordering: a handle to drag on the left, arrows on the right; the row in hand lifts a little. */
+.reordering > li { position: relative; gap: var(--space-2); background: var(--paper); }
+.reordering .work-row { cursor: default; }
+.reordering .grip { cursor: grab; touch-action: none; }
+.reordering .order-arrows { margin-left: 0; }
+.reordering > li.dragging { z-index: 1; box-shadow: var(--shadow-float); border-radius: var(--radius-s); }
+.reordering > li.dragging .grip { cursor: grabbing; }
+@media (max-width: 540px) {
+  .work-row .cover.mini { width: 88px; }
+  .rows-view > li, .work-row { gap: var(--space-3); }
+  .reordering > li { gap: var(--space-1); }
+  .reordering .work-row .cover.mini { width: 64px; }
+}
 .rows { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
 .rows li {
   display: flex;
@@ -1371,7 +1402,8 @@ body.gated #first {
    phones keep fields at 16px so iOS does not zoom in on focus. */
 @media (pointer: coarse) {
   header.top nav > :not(#me), .more summary, .tabs button, .comment-tools button, .link,
-  .welcome-actions > *, .welcome-foot :is(a, button), .head-actions > *, #collection .gallery li button {
+  .welcome-actions > *, .welcome-foot :is(a, button), .head-actions > *, #collection .gallery li button,
+  .rows-view > li > button:not(.ib) {
     display: inline-flex;
     align-items: center;
     min-height: 39px;
