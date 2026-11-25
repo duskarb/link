@@ -8,6 +8,8 @@ Disallow: /activity
 Disallow: /share
 Allow: /
 
+Sitemap: https://lakuna.app/sitemap.xml
+
 # To keep the site out of AI training sets while staying in search, uncomment:
 # User-agent: Google-Extended
 # User-agent: GPTBot

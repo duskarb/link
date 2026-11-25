@@ -45,6 +45,10 @@
       "destination": "/api/l?kind=invite&id=:code"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/manifesto",
       "destination": "/manifesto.html"
     },
