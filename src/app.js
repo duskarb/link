@@ -3,7 +3,7 @@ const archiveByUrl = new Map(archive.map((work) => [work.url, work]));
 import { createClient } from "@supabase/supabase-js";
 import { INVITE_SUBJECT, PASTE_HINT, inviteHtml, inviteText } from "./invite-mail.js";
 import {
-  commentUrls, embedFor, frameUrl, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl,
+  commentUrls, embedFor, frameSandbox, frameUrl, isScreenshotPlaceholder, isShortLink, knownToRefuseFrames, linkKey, normalizeUrl,
   renderedScreenshotUrl, screenshotUrl,
 } from "./links.js";
 import { hasPlaceholderTitle, linkPreview } from "./preview.js";
@@ -973,7 +973,7 @@ function hoverLive(a, cover, link) {
       frame.title = "";
       frame.tabIndex = -1;
       frame.setAttribute("aria-hidden", "true");
-      frame.sandbox = "allow-scripts";
+      frame.sandbox = frameSandbox(link.url, location.origin).replace(/ allow-popups\S*/g, "");
       frame.referrerPolicy = "no-referrer";
       frame.loading = "eager";
       frame.style.setProperty("--scale", String(cover.clientWidth / 1280));
@@ -1618,10 +1618,12 @@ document.addEventListener("keydown", (event) => {
 /* A frame that is sent to a second address adds an entry to the browser's history, so Back
    would only take the frame back (a blank work) and a second Back would leave the page.
    Each address therefore gets a fresh frame, whose first load replaces its empty page. */
-function freshFrame(id, src) {
+function freshFrame(id, src, sandbox) {
   const old = $(id);
   const frame = old.cloneNode(false);
   frame.removeAttribute("src");
+  // The sandbox is read when the frame starts loading, so it is set before the address.
+  if (sandbox) frame.setAttribute("sandbox", sandbox);
   if (src) frame.src = src;
   old.replaceWith(frame);
   return frame;
@@ -1681,7 +1683,7 @@ function openChecked(link) {
 function openLive(link) {
   $("record").hidden = true;
   $("viewer").dataset.mode = "live";
-  const frame = freshFrame("frame", frameUrl(link.url));
+  const frame = freshFrame("frame", frameUrl(link.url), frameSandbox(link.url, location.origin));
   frame.title = link.title;
   const reveal = () => selected?.id === link.id && $("frame") === frame && $("viewer").classList.add("loaded");
   // The opening sign stays until the site says it has loaded, or 8 seconds at most.
