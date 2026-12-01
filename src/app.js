@@ -1638,7 +1638,9 @@ function drawRecord(link, mode) {
   $("record-url").textContent = link.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   $("record-note").textContent = mode === "gone"
     ? "This page could not be reached when we last looked. What was shared stays here."
-    : "This site does not let other pages show it. Open it in a new tab from the address above.";
+    : plainHttp(link)
+      ? "This site is served over plain http only, so it cannot run inside Lakuna. Open it in a new tab from the address above."
+      : "This site does not let other pages show it. Open it in a new tab from the address above.";
   $("record-retry")?.remove();
   if (mode === "gone") {
     const b = node("button", "Try it here", "link quiet retry");
@@ -1654,7 +1656,9 @@ function drawRecord(link, mode) {
 const frameChecks = new Map();
 function checkFrame(link) {
   const known = features.get(link.id)?.frame;
-  if (known) return Promise.resolve(known);
+  // For an http:// link the analyser read the plain http page, but the frame asks for it over
+  // https, which such a site may not answer: only /api/frame's https check can say it is open.
+  if (known === "blocked" || (known && !plainHttp(link))) return Promise.resolve(known);
   if (!frameChecks.has(link.url)) {
     frameChecks.set(link.url, fetch("/api/frame?url=" + encodeURIComponent(link.url), { signal: AbortSignal.timeout(4000) })
       .then((r) => (r.ok ? r.json() : null))
@@ -1665,6 +1669,7 @@ function checkFrame(link) {
     return frame;
   });
 }
+const plainHttp = (link) => /^http:/i.test(link.url);
 function showRefusal(link) {
   stopLive();
   $("still").hidden = true;

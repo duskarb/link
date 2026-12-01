@@ -1,31 +1,55 @@
 // /api/frame?url=<address>: whether a page lets other sites show it in a frame, read from the
-// headers it answers with (X-Frame-Options, CSP frame-ancestors). The link page asks before it
-// runs a site the analyser has not recorded yet, so a site that refuses shows as a record
-// instead of the browser's "refused to connect".
+// headers it answers with (X-Frame-Options, CSP frame-ancestors), or for an http:// link
+// whether it can be reached over https at all. The link page asks before it runs a site the
+// analyser has not recorded yet, so a site that refuses shows as a record instead of the
+// browser's "refused to connect" or its host's error page.
 import { publicHost } from "./preview.js";
 import { frameStatus } from "../supabase/functions/_shared/frame.js";
+import { frameUrl } from "../src/links.js";
 
 const USER_AGENT = "Mozilla/5.0 (compatible; LakunaPreview/1.0; +https://lakuna.app)";
 
-/** 'open' or 'blocked' for the page the address lands on after redirects; null when it cannot be read. */
-export async function frameOf(start) {
-  let url = new URL(start);
+/**
+ * 'open' or 'blocked' for the page the frame would land on after redirects; null when it cannot
+ * be read. The frame asks for an http:// address over https (lakuna.app is https, and a browser
+ * will not run plain http inside it), so that is the address checked. A site that only answers
+ * on plain http (no https, a certificate for another name, or a redirect back to http) cannot
+ * run here at all, and counts as blocked so the link page shows its record instead of an error.
+ */
+export async function frameOf(start, fetchPage = fetch) {
+  const plain = /^http:/i.test(start);
+  let url = new URL(frameUrl(start));
   for (let hop = 0; hop < 6; hop++) {
     if (!publicHost(url)) return null;
-    const res = await fetch(url, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(5000),
-      headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1" },
-    });
+    // A browser refuses to follow a frame to plain http, wherever the redirect came from.
+    if (url.protocol === "http:") return "blocked";
+    let res;
+    try {
+      res = await fetchPage(url, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+        headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1" },
+      });
+    } catch (error) {
+      // No answer in time says nothing; a refused or untrusted https connection does.
+      if (plain && !isTimeout(error)) return "blocked";
+      throw error;
+    }
     await res.body?.cancel().catch(() => {});
     const next = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && next) {
       url = new URL(next, url);
       continue;
     }
-    return res.ok ? frameStatus(res.headers) : null;
+    if (res.ok) return frameStatus(res.headers);
+    // The http page answered when it was shared; over https the host answers only with an error.
+    return plain ? "blocked" : null;
   }
   return null;
+}
+
+function isTimeout(error) {
+  return error?.name === "TimeoutError" || error?.name === "AbortError";
 }
 
 export async function GET(request) {
