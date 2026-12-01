@@ -38,3 +38,16 @@ test("with setup it mails the owner through Resend", async () => {
     globalThis.fetch = real;
   }
 });
+
+import { report, POST as dailyPOST } from "../api/daily-report.js";
+test("the daily report names new members and escapes them", () => {
+  const m = report({ members: 14, members_24h: 2, new_handles: ["a<b", "letter"], sharers_24h: 7 });
+  assert.ok(m.subject.includes("14 members"));
+  assert.ok(m.text.includes("@letter"));
+  assert.ok(!m.html.includes("a<b"));
+});
+test("the daily report refuses a wrong secret", async () => {
+  Object.assign(process.env, { INVITE_NOTIFY_SECRET: "s", RESEND_API_KEY: "k", INVITE_NOTIFY_TO: "o@x.com" });
+  const res = await dailyPOST(new Request("https://x/api/daily-report", { method: "POST", headers: { "x-lakuna-secret": "t" }, body: "{}" }));
+  assert.equal(res.status, 401);
+});
