@@ -44,6 +44,30 @@ export function frameUrl(value) {
   return value.replace(/^http:\/\//i, "https://");
 }
 
+const SANDBOX = "allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox";
+const OWN_HOSTS = new Set(["lakuna.app", "www.lakuna.app"]);
+
+/**
+ * The sandbox a shared site runs in. Without allow-same-origin the page gets a blank ("null")
+ * origin, and every file it asks of its own host in CORS mode (a web font, a module script,
+ * a fetch of its own data) becomes a cross-origin request most hosts refuse: the page opens
+ * but draws without its fonts, or never starts. Another site keeping its own origin cannot
+ * reach lakuna's, so it keeps it; a page on lakuna's own host could, so it stays blank.
+ */
+export function frameSandbox(value, here = "") {
+  let host;
+  try {
+    host = new URL(frameUrl(value)).host.toLowerCase();
+  } catch {
+    return SANDBOX;
+  }
+  let own = OWN_HOSTS.has(host);
+  try {
+    if (here && host === new URL(here).host.toLowerCase()) own = true;
+  } catch {}
+  return own ? SANDBOX : SANDBOX + " allow-same-origin";
+}
+
 /**
  * The key two addresses share when they are the same page: scheme, a leading www., host
  * case and a trailing slash do not count. Use it to find a URL that is already here.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { commentUrls, embedFor, frameUrl, normalizeUrl, youtubeEmbedUrl } from "./links.js";
+import { commentUrls, embedFor, frameSandbox, frameUrl, normalizeUrl, youtubeEmbedUrl } from "./links.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
 test("comment destinations use the share form's normalized URL and retain the written text", () => {
@@ -162,4 +162,18 @@ test("frameUrl asks for an http page over https so the browser will frame it", (
   assert.equal(frameUrl("http://banpo-xism.vercel.app/"), "https://banpo-xism.vercel.app/");
   assert.equal(frameUrl("HTTP://example.com/a?b=1"), "https://example.com/a?b=1");
   assert.equal(frameUrl("https://example.com/"), "https://example.com/");
+});
+
+test("a shared site runs in a frame that keeps its own origin, so its fonts and module scripts load", () => {
+  const sandbox = frameSandbox("https://baekchangin.com/3channelkr", "https://lakuna.app").split(" ");
+  assert.ok(sandbox.includes("allow-scripts"));
+  assert.ok(sandbox.includes("allow-same-origin"));
+  assert.ok(frameSandbox("http://aglab.neocities.org/connections/", "https://lakuna.app").includes("allow-same-origin"));
+});
+
+test("a page on lakuna's own host never gets allow-same-origin beside allow-scripts", () => {
+  for (const url of ["https://lakuna.app/l/abc", "https://WWW.lakuna.app/", "http://localhost:5173/x"]) {
+    assert.ok(!frameSandbox(url, "http://localhost:5173").includes("allow-same-origin"), url);
+  }
+  assert.ok(!frameSandbox("not a url", "https://lakuna.app").includes("allow-same-origin"));
 });
