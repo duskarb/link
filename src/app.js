@@ -8,7 +8,7 @@ import {
 } from "./links.js";
 import { hasPlaceholderTitle, linkPreview } from "./preview.js";
 import { recommendations, requestAnalysis } from "./similar.js";
-import { mixFeed, seeded } from "./mix.js";
+import { mixFeed, seeded, newSeed, keepOrder, shuffle } from "./mix.js";
 import { displayName, normalizeHandle } from "./profiles.js";
 
 // `npm run dev` shows a sample world (src/dev) next to the database's own rows, so the site is
@@ -198,6 +198,8 @@ function parseRoute() {
   }
   return { kind: "missing" };
 }
+// Set by navigate: the route about to be drawn was reached by moving, not by a data reload.
+let entering = false;
 async function navigate(href, replace = false) {
   if (replace) history.replaceState(null, "", href);
   else {
@@ -205,6 +207,7 @@ async function navigate(href, replace = false) {
     history.pushState(null, "", href);
   }
   message("");
+  entering = true;
   await route();
   window.scrollTo(0, 0);
 }
@@ -1139,20 +1142,26 @@ function shuffled(list) {
   return out;
 }
 /* The mix (src/mix.js): fresh shares, and between them works alike to the one before, older
-   ones by chance, ones being talked about and ones just saved. One order per visit. */
-const MIX_SEED = Math.floor(Math.random() * 2 ** 32);
-function alikeOf(link) {
+   ones by chance, ones being talked about and ones just saved. A new mix each time home (or
+   /see/mix) is entered; within that visit the order holds, through paging, opening a work and
+   coming back to it, and reloads of the data underneath. */
+let mixSeed = newSeed();
+function newMix() {
+  mixSeed = newSeed();
+  mixCache = null;
+}
+function alikeOf(link, random) {
   const out = [], why = "Like “" + link.title + "”";
   const add = (l) => l && l.id !== link.id && out.push({ link: l, why });
   for (const id of alikePairs.get(link.id) || []) add(linksById.get(id));
   // Saved together by someone, then the same techniques: likeness without the page reader.
   for (const c of collections) {
     if (c.collection_items.some((i) => i.link_id === link.id)) {
-      for (const i of c.collection_items) add(linksById.get(i.link_id));
+      for (const i of shuffle(c.collection_items, random)) add(linksById.get(i.link_id));
     }
   }
   const tech = techOf(link);
-  if (tech.length) for (const l of recentOrder()) if (techOf(l).some((t) => tech.includes(t))) add(l);
+  if (tech.length) for (const l of shuffle(links, random)) if (techOf(l).some((t) => tech.includes(t))) add(l);
   return out;
 }
 function mixOrder() {
@@ -1162,8 +1171,10 @@ function mixOrder() {
   const saved = collections.flatMap((c) => c.collection_items.map((i) => ({ ...i, title: c.title })))
     .sort((a, b) => b.added_at.localeCompare(a.added_at))
     .map((i) => ({ link: linksById.get(i.link_id), why: "Saved to “" + i.title + "”" }));
-  const order = mixFeed({ recent, talk, kept: saved, alikeOf, random: seeded(MIX_SEED) });
-  mixCache = { base: recent, order, why: new Map(order.map((x) => [x.link.id, x.why])) };
+  let order = mixFeed({ recent, talk, kept: saved, alikeOf, random: seeded(mixSeed) });
+  // The data changed during this visit: keep what is already on screen where it is.
+  if (mixCache?.seed === mixSeed) order = keepOrder(mixCache.order, order, recent);
+  mixCache = { base: recent, seed: mixSeed, order, why: new Map(order.map((x) => [x.link.id, x.why])) };
   return order;
 }
 const mixReason = (link) => (mixOrder(), mixCache.why.get(link.id) || "");
@@ -1347,6 +1358,7 @@ function drawFeedTabs() {
     button.onclick = () => {
       if (feedOrder === button.dataset.order) return;
       feedOrder = button.dataset.order;
+      if (feedOrder === "mix") newMix();
       try {
         localStorage.setItem("feed-order", feedOrder);
       } catch {}
@@ -1408,6 +1420,10 @@ function showPages(...visible) {
 }
 async function route() {
   const where = parseRoute();
+  // Entering home or /see/mix anew deals a new mix; coming back to it (Back, Forward) and
+  // reloads of the data keep the one already on screen.
+  if (entering && (where.kind === "home" || (where.kind === "see" && where.row === "mix"))) newMix();
+  entering = false;
   const version = ++viewVersion;
   if (where.kind !== "activity") {
     freshNotices.clear();
