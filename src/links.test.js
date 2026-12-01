@@ -120,6 +120,21 @@ test("the same page under small differences of address is one link", async () =>
   assert.ok(!isShortLink("https://example.org/"));
 });
 
+test("one video shared from different apps is one link", async () => {
+  const { linkKey } = await import("./links.js");
+  const key = linkKey("https://www.youtube.com/watch?v=IWg-bglcmkM");
+  for (const same of ["https://youtu.be/IWg-bglcmkM?si=VNdaK-G-HUXAQcVG", "https://youtu.be/IWg-bglcmkM?si=other",
+    "https://m.youtube.com/watch?v=IWg-bglcmkM&feature=share", "https://youtube.com/shorts/IWg-bglcmkM?si=x",
+    "https://www.youtube.com/watch?v=IWg-bglcmkM&t=30s"]) {
+    assert.equal(linkKey(same), key, same);
+  }
+  assert.notEqual(linkKey("https://youtu.be/Hlt6toQ0ASc"), key);
+  assert.equal(linkKey("https://vimeo.com/1248876983?fl=ip&fe=ec"), linkKey("https://vimeo.com/1248876983"));
+  assert.equal(normalizeUrl("https://youtu.be/IWg-bglcmkM?si=abc&t=30"), "https://youtu.be/IWg-bglcmkM?t=30");
+  assert.equal(normalizeUrl("https://www.instagram.com/p/Cabcdef/?igsh=xyz"), "https://www.instagram.com/p/Cabcdef/");
+  assert.equal(normalizeUrl("https://example.org/a?si=1"), "https://example.org/a?si=1");
+});
+
 test("the first screenshot service renders the page with its scripts", async () => {
   const { renderedScreenshotUrl } = await import("./links.js");
   const shot = new URL(renderedScreenshotUrl("https://fgma-sage.vercel.app/"));

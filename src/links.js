@@ -1,3 +1,11 @@
+const SHARE_TAGS = {
+  "youtube.com": /^(si|feature|pp)$/i,
+  "youtu.be": /^(si|feature)$/i,
+  "music.youtube.com": /^(si|feature)$/i,
+  "vimeo.com": /^(fl|fe|share)$/i,
+  "instagram.com": /^(igsh|igshid|img_index)$/i,
+};
+
 export function normalizeUrl(value) {
   let raw = value.trim();
   if (!raw || /\s/.test(raw)) throw Error("Enter a web address.");
@@ -18,6 +26,10 @@ export function normalizeUrl(value) {
     throw Error("Use an http or https web address without login details.");
   for (const key of [...url.searchParams.keys()])
     if (/^(utm_.+|fbclid|gclid|ref)$/i.test(key)) url.searchParams.delete(key);
+  // Share buttons add a tag that differs for every person who copies the link (YouTube's si,
+  // Vimeo's fl/fe, Instagram's igsh). Left in, the same video arrives as a new work each time.
+  const tags = SHARE_TAGS[url.hostname.replace(/^(www\.|m\.)/, "")];
+  if (tags) for (const key of [...url.searchParams.keys()]) if (tags.test(key)) url.searchParams.delete(key);
   // A plain #fragment points inside the same page; #/ and #! are an app's own routes.
   if (url.hash && !/^#[/!]/.test(url.hash)) url.hash = "";
   return url.href;
@@ -38,6 +50,11 @@ export function frameUrl(value) {
  */
 export function linkKey(value) {
   const url = new URL(normalizeUrl(value));
+  // One video has several addresses (youtu.be, watch, shorts, m., a start time): one key.
+  const yt = youtubeVideo(url);
+  if (yt) return "youtube.com/watch?v=" + yt.id;
+  const vimeo = vimeoVideo(url);
+  if (vimeo) return "vimeo.com/" + vimeo.id + (vimeo.hash ? "/" + vimeo.hash : "");
   const path = url.pathname.replace(/\/+$/, "");
   return url.hostname.replace(/^www\./, "") + (url.port ? ":" + url.port : "") + path + url.search + url.hash;
 }
