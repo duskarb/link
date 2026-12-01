@@ -844,6 +844,13 @@ function screenshot(url, onReady) {
   }
   shots.get(url).then((src) => src && onReady(src));
 }
+// A screenshot service visits the page over https, from abroad. For an http-only site that
+// cannot run here (raventower.kr), that visit lands on its host's 403 page, and the capture
+// would show that error behind the card. Such a site keeps its plain title card instead.
+async function siteScreenshot(link, onReady) {
+  if (plainHttp(link) && (await checkFrame(link)) === "blocked") return;
+  screenshot(link.url, onReady);
+}
 function coverImage(cover, l) {
   const embed = l.embed;
   const img = new Image();
@@ -862,7 +869,7 @@ function coverImage(cover, l) {
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      screenshot(l.url, (src) => {
+      siteScreenshot(l, (src) => {
         img.onerror = () => img.remove();
         img.onload = null;
         img.className = "thumb";
@@ -1676,6 +1683,8 @@ function showRefusal(link) {
   $("viewer").dataset.mode = "blocked";
   $("record").hidden = false;
   drawRecord(link, "blocked");
+  // A capture already shown before the check answered may be the host's error page.
+  if (plainHttp(link) && /^https:\/\/(api\.microlink\.io|s0\.wp\.com)\//.test($("poster").src)) $("poster").hidden = true;
 }
 // Desktop: run the site once it is known not to refuse.
 function openChecked(link) {
@@ -1791,10 +1800,10 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
   };
   poster.onerror = () => {
     poster.hidden = true;
-    if (!link.embed && !/^https:\/\/(api\.microlink\.io|s0\.wp\.com)\//.test(poster.src)) screenshot(link.url, showPoster);
+    if (!link.embed && !/^https:\/\/(api\.microlink\.io|s0\.wp\.com)\//.test(poster.src)) siteScreenshot(link, showPoster);
   };
   if (link.cover_url) showPoster(link.cover_url);
-  else if (!link.embed) screenshot(link.url, showPoster);
+  else if (!link.embed) siteScreenshot(link, showPoster);
   $("title").textContent = link.title;
   $("url-text").textContent = link.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   $("url-icon").replaceChildren(link.icon ? favicon(link, "/lakuna.svg") : "");
