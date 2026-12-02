@@ -9,7 +9,7 @@ Principle: one link is one page. Everything else is a path to a link page, and t
 | Object | Rules |
 | --- | --- |
 | Link | One normalised URL = one page. States: running, refuses framing (shown as record), gone (kept as record). Sharers (accounts) are separate from the maker (a text credit, not an account). |
-| Person `@handle` | Someone who shares. Profile lists their collections and the links they shared, each with their own share date. No follower or share counts. |
+| Person `@handle` | Someone who shares. Profile lists their collections and the links they shared, each with their own share date. On your own profile a Liked section (only you see it) gathers the links you liked, newest like first, and ← → walk it. No follower or share counts. |
 | Collection | An ordered set of any links, public only. Saving someone else's work and bundling a theme are the same action. Co-collected links feed recommendations. |
 | Conversation | Belongs to one link. URLs written in a comment become links and connect to it. |
 
