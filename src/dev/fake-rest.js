@@ -36,7 +36,7 @@ function withSampleOrder(collections) {
     return { ...c, collection_items: c.collection_items.map((i) => ({ ...i, position: place.get(i.link_id) ?? null })) };
   });
 }
-const READ_ONLY_RPC = new Set(["invite_info", "invite_valid", "handle_available", "recommend_links", "my_notifications", "unread_notifications"]);
+const READ_ONLY_RPC = new Set(["invite_info", "invite_valid", "handle_available", "recommend_links", "my_notifications", "unread_notifications", "link_likers"]);
 
 const storageKey = () =>
   "sb-" + new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split(".")[0] + "-auth-token";
@@ -143,6 +143,33 @@ export function sampleFetch(realFetch = fetch) {
           { id: 1, email: "hello@studio.example", created_at: new Date(Date.now() - 4 * day).toISOString() },
         ].filter((r) => !done.includes(r.id));
         return json({ code: "LKN-SAMPLE-01", requests });
+      }
+      // Likes: the sample world's, with this browser's taps on top (kept as link id → on/off).
+      const likesKey = "sample-likes:" + me.id;
+      const taps = () => JSON.parse(localStorage.getItem(likesKey) || "{}");
+      const likesOf = (userId) => {
+        const on = new Set(world.likes.filter((k) => k.user_id === userId).map((k) => k.link_id));
+        if (userId === me.id) for (const [id, v] of Object.entries(taps())) v ? on.add(id) : on.delete(id);
+        return on;
+      };
+      const likesTable = url.pathname === "/rest/v1/likes";
+      if (likesTable && (method === "GET" || method === "HEAD")) {
+        const rows = [...likesOf(me.id)].map((link_id) => ({ user_id: me.id, link_id }));
+        return json(rows.filter((row) => matches(row, url.searchParams)));
+      }
+      if (likesTable && (method === "POST" || method === "DELETE")) {
+        const id = method === "POST" ? [].concat(JSON.parse(init.body))[0].link_id : url.searchParams.get("link_id").slice(3);
+        localStorage.setItem(likesKey, JSON.stringify({ ...taps(), [id]: method === "POST" }));
+        return json(null, 201);
+      }
+      if (rpc === "link_likers") {
+        const { p_link } = JSON.parse(init.body);
+        const mine = world.shares.some((x) => x.link_id === p_link && x.user_id === me.id);
+        if (!mine) return json([]);
+        const person = new Map(world.profiles.map((p) => [p.user_id, p]));
+        return json(world.likes.filter((k) => k.link_id === p_link && k.user_id !== me.id)
+          .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+          .map((k) => ({ handle: person.get(k.user_id).handle, name: person.get(k.user_id).name, liked_at: k.created_at })));
       }
       if (rpc === "reorder_collection") {
         const { p_collection, p_links } = JSON.parse(init.body);

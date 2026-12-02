@@ -123,7 +123,9 @@ let user,
   unread = null,
   unreadAsked = 0,
   // Notices that were new when Activity opened: they keep their mark while you stay on the page.
-  freshNotices = new Set();
+  freshNotices = new Set(),
+  // Likes: false once the likes table is found missing, so the heart stays hidden.
+  likesReady = true;
 
 async function checked(request) {
   const { data, error } = await request;
@@ -1756,6 +1758,7 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
   const sharers = sharersOf(link);
   $("report-link").hidden = !user;
   $("collect-open").hidden = !user;
+  drawLike(link);
   $("unshare").hidden = !user || !sharesByLink || !sharers.includes(user.id);
   drawSharers(link);
   const poster = $("poster");
@@ -1784,6 +1787,78 @@ async function showLink(id, { home = false, ctx = "" } = {}) {
   drawSteps();
   await Promise.all([loadComments(), loadRelated(link)]);
 }
+
+/* Likes: a heart that tells whoever shared a link it reached you (migration
+   20261202090000_likes.sql). Only you see your own heart; the link's sharers hear of it under
+   Activity and see who liked it on their own link page. No count is shown to anyone. Until the
+   migration is applied the reads fail and the heart stays hidden. */
+function paintLike(on) {
+  const button = $("like");
+  button.setAttribute("aria-pressed", on ? "true" : "false");
+  button.setAttribute("aria-label", on ? "Liked" : "Like");
+  button.title = on ? "Liked · tap to take it back" : "Like · lets whoever shared it know";
+}
+async function drawLike(link) {
+  const button = $("like"), line = $("liked-by");
+  button.hidden = true;
+  line.hidden = true;
+  line.replaceChildren();
+  if (!user || !likesReady) return;
+  const mine = sharersOf(link).includes(user.id);
+  const [{ data, error }, likers] = await Promise.all([
+    client.from("likes").select("link_id").eq("link_id", link.id).eq("user_id", user.id).limit(1),
+    mine ? client.rpc("link_likers", { p_link: link.id }) : Promise.resolve({ data: [] }),
+  ]);
+  if (selected?.id !== link.id) return;
+  if (error) {
+    likesReady = false;
+    return;
+  }
+  paintLike(data.length > 0);
+  button.hidden = false;
+  drawLikers(link, likers.error ? [] : likers.data || []);
+}
+// On your own link page: who liked it, newest first, by name; never a number.
+function drawLikers(link, people) {
+  const line = $("liked-by");
+  line.replaceChildren();
+  line.hidden = !people.length;
+  if (!people.length) return;
+  const shown = line.dataset.open === link.id ? people : people.slice(0, 3);
+  line.append("Liked by ");
+  shown.forEach((person, i) => {
+    if (i) line.append(i === shown.length - 1 && shown.length === people.length ? " and " : ", ");
+    const a = node("a", person.name?.trim() || "@" + person.handle);
+    a.href = "/@" + person.handle;
+    line.append(a);
+  });
+  if (shown.length < people.length) {
+    const more = node("button", "and others", "link quiet");
+    more.type = "button";
+    more.onclick = () => {
+      line.dataset.open = link.id;
+      drawLikers(link, people);
+    };
+    line.append(" ", more);
+  }
+}
+$("like").onclick = async () => {
+  const link = selected, button = $("like");
+  if (!link || !user) return;
+  const on = button.getAttribute("aria-pressed") !== "true";
+  paintLike(on);
+  button.disabled = true;
+  const { error } = on
+    ? await client.from("likes").insert({ link_id: link.id })
+    : await client.from("likes").delete().eq("link_id", link.id).eq("user_id", user.id);
+  button.disabled = false;
+  if (error && error.code !== "23505") {
+    if (selected?.id === link.id) paintLike(!on);
+    message(error.message || "Could not save that. Try again.");
+    return;
+  }
+  if (on) track("like");
+};
 
 /* 관련: where to go from here. Collections holding it, the same sharers, similar
    techniques, and the addresses mentioned in its conversation. */
@@ -2813,8 +2888,8 @@ function drawWall(id) {
 $("wall-login").onclick = () => openAuth(() => route());
 $("wall-back").onclick = () => (history.length > 1 ? history.back() : navigate("/"));
 
-/* Activity: when someone else comments on a link you shared, shares it too, or keeps it in a
-   collection, the database writes you a notice (migration 20261124120000_notifications.sql).
+/* Activity: when someone else comments on a link you shared, shares it too, keeps it in a
+   collection or likes it, the database writes you a notice (migration 20261124120000_notifications.sql).
    Activity in the top bar carries the number of new ones; opening it marks them read. Until
    that migration is applied the calls fail, and Activity stays out of sight. */
 function drawUnread(count) {
@@ -2864,6 +2939,7 @@ function activityItem(n) {
   title.href = href;
   if (n.kind === "comment") line.append(who, " commented on ", title);
   else if (n.kind === "share") line.append(who, " shared ", title, " too");
+  else if (n.kind === "like") line.append(who, " liked ", title);
   else {
     const kept = node("a", n.collection_title || "a collection");
     kept.href = "/c/" + n.collection_id;

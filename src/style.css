@@ -939,6 +939,13 @@ body.panel-closed .side { display: none; }
 #credit:empty { display: none; }
 #shared-by a { text-decoration: underline; text-underline-offset: var(--underline-offset); }
 .side .iconbar { margin-bottom: var(--space-3); }
+/* The heart fills once you like a link; only you see it. */
+#like[aria-pressed="true"] { color: var(--ink); }
+#like[aria-pressed="true"] .i { fill: currentColor; }
+/* On your own link page: who liked it, by name, never a number. */
+.liked-by { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--muted); overflow-wrap: anywhere; }
+.liked-by a { color: inherit; text-decoration: underline; text-underline-offset: var(--underline-offset); }
+.liked-by a:hover { color: var(--ink); }
 .next-link { display: flex; align-items: center; gap: 6px; margin: -4px 0 var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--rule); color: inherit; }
 .next-link #next-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .next-link .i { flex: none; color: var(--muted); }

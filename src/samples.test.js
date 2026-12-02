@@ -26,7 +26,7 @@ test("sample ids match the link route", () => {
 });
 
 // The community around the samples (src/dev/social.js).
-import { sampleWorld, sampleInvites, sampleId as worldSampleId } from "./dev/social.js";
+import { sampleWorld, sampleInvites, sampleNotifications, sampleId as worldSampleId } from "./dev/social.js";
 import { normalizeHandle } from "./profiles.js";
 import { commentUrls } from "./links.js";
 
@@ -86,4 +86,20 @@ test("sample members with three shares have an invitation link", () => {
     const mine = sampleInvites(world, p.user_id);
     assert.equal(mine.codes.length > 0, mine.shared >= 3);
   }
+});
+
+test("sample likes come from people who did not share the link, and tell its sharers", () => {
+  assert.ok(world.likes.length > 10);
+  for (const k of world.likes) {
+    const sharers = world.shares.filter((s) => s.link_id === k.link_id).map((s) => s.user_id);
+    assert.ok(!sharers.includes(k.user_id), "nobody likes their own share");
+    assert.ok(Date.parse(k.created_at) <= now);
+  }
+  const liked = world.likes[0];
+  const sharer = world.shares.find((s) => s.link_id === liked.link_id).user_id;
+  const notices = sampleNotifications(world, sharer);
+  assert.ok(notices.some((n) => n.kind === "like" && n.link_id === liked.link_id));
+  // A like never reaches someone who did not share the link.
+  const stranger = world.profiles.find((p) => !world.shares.some((s) => s.link_id === liked.link_id && s.user_id === p.user_id));
+  assert.ok(!sampleNotifications(world, stranger.user_id).some((n) => n.kind === "like" && n.link_id === liked.link_id));
 });
