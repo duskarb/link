@@ -682,6 +682,8 @@ body.immersive .fab { display: none !important; }
 .head-actions a { text-decoration: underline; text-underline-offset: var(--underline-offset); }
 /* A section within a page: its title over a rule, like the months in Just shared. */
 .section-title { margin: var(--space-6) 0 var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+/* A quiet line right under a section title, such as "Only you see this." */
+.section-note { margin: calc(-1 * var(--space-3)) 0 var(--space-4); }
 
 /* Grids of cards. */
 .gallery {

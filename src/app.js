@@ -125,7 +125,9 @@ let user,
   // Notices that were new when Activity opened: they keep their mark while you stay on the page.
   freshNotices = new Set(),
   // Likes: false once the likes table is found missing, so the heart stays hidden.
-  likesReady = true;
+  likesReady = true,
+  // The links you liked, newest like first, for your own profile and for ← → from it.
+  likedLinks = [];
 
 async function checked(request) {
   const { data, error } = await request;
@@ -1252,6 +1254,7 @@ function contextLinks(ctx) {
     const c = collections.find((x) => x.id === ctx.slice(2));
     return c ? collectionLinks(c) : [];
   }
+  if (ctx === "liked") return likedLinks;
   return [];
 }
 function collectionCard(c, line = "") {
@@ -1890,6 +1893,7 @@ $("like").onclick = async () => {
     return;
   }
   if (on) track("like");
+  likedLinks = on ? [link, ...likedLinks.filter((l) => l.id !== link.id)] : likedLinks.filter((l) => l.id !== link.id);
 };
 
 /* 관련: where to go from here. Collections holding it, the same sharers, similar
@@ -2409,6 +2413,22 @@ async function showProfile(handle, version) {
   // On its keeper's page a collection says when it last grew, not whose it is.
   $("collection-list").replaceChildren(...theirs.map((c) => collectionCard(c, "Updated " + day(collectionTime(c)))));
   $("profile-collections").hidden = theirs.length === 0;
+  // Your own profile gathers what you liked; nobody else sees it.
+  $("profile-liked").hidden = true;
+  if (user && user.id === member.user_id) {
+    await loadLiked();
+    if (version !== viewVersion) return;
+    drawPaged($("liked-links"), likedLinks, (l) => linkCard(l, host(l.url), "liked"));
+    $("profile-liked").hidden = likedLinks.length === 0;
+  }
+}
+// Your likes, newest first, as links. Fails quietly before the likes migration.
+async function loadLiked() {
+  if (!user || !likesReady) return (likedLinks = []);
+  const { data, error } = await client.from("likes").select("link_id,created_at")
+    .eq("user_id", user.id).order("created_at", { ascending: false }).limit(1000);
+  likedLinks = error ? [] : data.map((k) => linksById.get(k.link_id)).filter(Boolean);
+  return likedLinks;
 }
 async function showCollection(id, version) {
   $("collection-status").textContent = "Loading…";

@@ -147,19 +147,20 @@ export function sampleFetch(realFetch = fetch) {
       // Likes: the sample world's, with this browser's taps on top (kept as link id → on/off).
       const likesKey = "sample-likes:" + me.id;
       const taps = () => JSON.parse(localStorage.getItem(likesKey) || "{}");
+      // Link id → when it was liked; a tap in this browser counts as liked when it was made.
       const likesOf = (userId) => {
-        const on = new Set(world.likes.filter((k) => k.user_id === userId).map((k) => k.link_id));
-        if (userId === me.id) for (const [id, v] of Object.entries(taps())) v ? on.add(id) : on.delete(id);
+        const on = new Map(world.likes.filter((k) => k.user_id === userId).map((k) => [k.link_id, k.created_at]));
+        if (userId === me.id) for (const [id, v] of Object.entries(taps())) v ? on.set(id, v === true ? new Date().toISOString() : v) : on.delete(id);
         return on;
       };
       const likesTable = url.pathname === "/rest/v1/likes";
       if (likesTable && (method === "GET" || method === "HEAD")) {
-        const rows = [...likesOf(me.id)].map((link_id) => ({ user_id: me.id, link_id }));
-        return json(rows.filter((row) => matches(row, url.searchParams)));
+        const rows = [...likesOf(me.id)].map(([link_id, created_at]) => ({ user_id: me.id, link_id, created_at }));
+        return json(ordered(rows.filter((row) => matches(row, url.searchParams)), url.searchParams.get("order")));
       }
       if (likesTable && (method === "POST" || method === "DELETE")) {
         const id = method === "POST" ? [].concat(JSON.parse(init.body))[0].link_id : url.searchParams.get("link_id").slice(3);
-        localStorage.setItem(likesKey, JSON.stringify({ ...taps(), [id]: method === "POST" }));
+        localStorage.setItem(likesKey, JSON.stringify({ ...taps(), [id]: method === "POST" && new Date().toISOString() }));
         return json(null, 201);
       }
       if (rpc === "link_likers") {
