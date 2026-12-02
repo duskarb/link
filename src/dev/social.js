@@ -208,7 +208,21 @@ export function sampleWorld(sites, now = Date.now()) {
     };
   }).filter((c) => c.collection_items.length);
 
-  return { links, profiles, shares, comments, collections };
+  // Likes on about two links in five, from people who did not share them, after the first share.
+  // Drawn last, so the rest of the world stays the same as before likes existed.
+  const likes = [];
+  for (const link of links) {
+    if (rand() > 0.4) continue;
+    const sharers = new Set(shares.filter((x) => x.link_id === link.id).map((x) => x.user_id));
+    const others = members.filter((m) => !sharers.has(m.user_id));
+    const start = Date.parse(link.created_at);
+    for (const m of others) {
+      if (rand() > 0.3) continue;
+      likes.push({ user_id: m.user_id, link_id: link.id, created_at: new Date(start + rand() * (now - start)).toISOString() });
+    }
+  }
+
+  return { links, profiles, shares, comments, collections, likes };
 }
 
 /** What my_invites would say for a sample member: a link once three works are shared. */
@@ -220,7 +234,7 @@ export function sampleInvites(world, userId) {
 }
 
 /** What my_notifications would say for a sample member: other people's comments on, shares of,
- *  and collections holding the links they shared. Older than `readBefore` counts as read. */
+ *  collections holding and likes of the links they shared. Older than `readBefore` counts as read. */
 export function sampleNotifications(world, userId, readBefore = 0) {
   const mine = new Set(world.shares.filter((s) => s.user_id === userId).map((s) => s.link_id));
   const linkOf = new Map(world.links.map((l) => [l.id, l]));
@@ -249,6 +263,9 @@ export function sampleNotifications(world, userId, readBefore = 0) {
     for (const i of c.collection_items) {
       if (mine.has(i.link_id)) add("collect", i.link_id, c.owner_id, i.added_at, { collection_id: c.id, collection_title: c.title });
     }
+  }
+  for (const k of world.likes || []) {
+    if (mine.has(k.link_id) && k.user_id !== userId) add("like", k.link_id, k.user_id, k.created_at);
   }
   rows.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   // Until Activity is first opened in this browser, the three newest count as new.

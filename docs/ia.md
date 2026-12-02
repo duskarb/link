@@ -13,7 +13,7 @@ Principle: one link is one page. Everything else is a path to a link page, and t
 | Collection | An ordered set of any links, public only. Saving someone else's work and bundling a theme are the same action. Co-collected links feed recommendations. |
 | Conversation | Belongs to one link. URLs written in a comment become links and connect to it. |
 
-Never shown anywhere: views, likes, follower counts, share counts, comment counts, notification badges. No search box, no "All links" page, no follow, no personalised ranking.
+Never shown anywhere: views, like counts, follower counts, share counts, comment counts, notification badges. A like is a private note to whoever shared a link: the member who gives it sees their own filled heart, the link's sharers hear of it under Activity and see who liked it (by name, never a number) on their own link page, and nobody else sees it. Likes never order or pick anything. No search box, no "All links" page, no follow, no personalised ranking.
 
 ## Sitemap
 
