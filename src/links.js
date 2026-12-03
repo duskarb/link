@@ -44,7 +44,10 @@ export function frameUrl(value) {
   return value.replace(/^http:\/\//i, "https://");
 }
 
-const SANDBOX = "allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox";
+// allow-forms: a page's own buttons often sit in a <form>, even a <form method="dialog"> that
+// only closes an intro box, and without it the sandbox drops the click. allow-modals lets a work
+// ask with alert, confirm or prompt. Neither lets the page navigate or reach lakuna.
+const SANDBOX = "allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals";
 const OWN_HOSTS = new Set(["lakuna.app", "www.lakuna.app"]);
 
 /**

@@ -171,6 +171,13 @@ test("a shared site runs in a frame that keeps its own origin, so its fonts and 
   assert.ok(frameSandbox("http://aglab.neocities.org/connections/", "https://lakuna.app").includes("allow-same-origin"));
 });
 
+test("a shared site's buttons work even inside a form, and it can ask with alert or prompt", () => {
+  const sandbox = frameSandbox("https://scc-nky.vercel.app/draw_key", "https://lakuna.app").split(" ");
+  assert.ok(sandbox.includes("allow-forms"));
+  assert.ok(sandbox.includes("allow-modals"));
+  assert.ok(!sandbox.includes("allow-top-navigation"));
+});
+
 test("a page on lakuna's own host never gets allow-same-origin beside allow-scripts", () => {
   for (const url of ["https://lakuna.app/l/abc", "https://WWW.lakuna.app/", "http://localhost:5173/x"]) {
     assert.ok(!frameSandbox(url, "http://localhost:5173").includes("allow-same-origin"), url);
