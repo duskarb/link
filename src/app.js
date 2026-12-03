@@ -210,6 +210,7 @@ async function navigate(href, replace = false) {
     history.replaceState({ ...history.state, readingY: window.scrollY }, "");
     history.pushState(null, "", href);
   }
+  frameNav.sync();
   message("");
   entering = true;
   await route();
@@ -1643,7 +1644,86 @@ function freshFrame(id, src, sandbox) {
 function stopLive() {
   freshFrame("frame").hidden = true;
   $("viewer").classList.remove("loaded", "opened");
+  frameNav.stop();
 }
+/* Back and forward inside a running site. The site is another origin, so its own history cannot
+   be read or moved from here; but its pages are entries in this tab's history, the same ones the
+   browser's Back walks. So the buttons call history.back() and forward(), and are only lit while
+   the newest entries are known to be the site's: history.length grows when the site opens a page
+   (a new document or its own pushState), and each new frame starts at zero. A page change the
+   browser's own buttons make inside the site can only be seen as a load that adds nothing, and is
+   taken as a step back, the way it is nearly always made. */
+const frameNav = (() => {
+  let back = 0, ahead = 0, length = 0, settled = 0, ours = 0, oursTimer = 0, poll = 0, live = null;
+  const draw = () => {
+    $("frame-nav").hidden = !live;
+    $("frame-back").disabled = !live || back < 1;
+    $("frame-forward").disabled = !live || ahead < 1;
+  };
+  // A page the site opens by itself in its first second (a redirect to /en/, say) is its start.
+  const grow = () => {
+    const now = history.length;
+    if (now > length && live) {
+      if (settled && Date.now() > settled) {
+        back += now - length;
+        ahead = 0;
+      }
+      draw();
+    }
+    length = now;
+  };
+  const loaded = () => {
+    if (!settled) {
+      settled = Date.now() + 1000;
+      length = history.length;
+      return;
+    }
+    const before = length;
+    grow();
+    if (history.length > before) return;
+    // A load that added nothing: our own step, or one the browser's buttons made.
+    if (ours) ours--;
+    else if (back > 0) {
+      back--;
+      ahead++;
+    }
+    draw();
+  };
+  const go = (step) => {
+    if (step < 0 ? back < 1 : ahead < 1) return;
+    back += step;
+    ahead -= step;
+    ours++;
+    // A step inside a page that moves by pushState sends no load; stop waiting for one.
+    clearTimeout(oursTimer);
+    oursTimer = setTimeout(() => (ours = 0), 1500);
+    draw();
+    history.go(step);
+  };
+  $("frame-back").onclick = () => go(-1);
+  $("frame-forward").onclick = () => go(1);
+  return {
+    start(frame) {
+      live = frame;
+      back = ahead = ours = settled = 0;
+      length = history.length;
+      frame.addEventListener("load", () => live === frame && loaded());
+      clearInterval(poll);
+      // pushState inside the site sends no event out of the frame; its history.length is the sign.
+      poll = setInterval(() => live === frame && grow(), 500);
+      draw();
+    },
+    stop() {
+      live = null;
+      clearInterval(poll);
+      draw();
+    },
+    // Lakuna's own pushState: an entry that is not the site's.
+    sync() {
+      length = history.length;
+    },
+  };
+})();
 // A record: the title, the address and the last picture. The way out is the address above.
 function drawRecord(link, mode) {
   $("record-title").textContent = link.title;
@@ -1704,6 +1784,7 @@ function openLive(link) {
   $("viewer").dataset.mode = "live";
   const frame = freshFrame("frame", frameUrl(link.url), frameSandbox(link.url, location.origin));
   frame.title = link.title;
+  frameNav.start(frame);
   const reveal = () => selected?.id === link.id && $("frame") === frame && $("viewer").classList.add("loaded");
   // The opening sign stays until the site says it has loaded, or 8 seconds at most.
   const opened = () => selected?.id === link.id && $("frame") === frame && $("viewer").classList.add("opened");

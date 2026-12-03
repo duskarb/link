@@ -778,6 +778,7 @@ body.panel-closed .side { display: none; }
   border-bottom: 0;
   background: var(--paper);
 }
+.frame-nav { display: flex; flex: none; }
 .url {
   display: flex;
   align-items: center;

@@ -39,6 +39,7 @@
       <defs>
         <!-- One icon set: 24 × 24, 1.5 stroke, round ends, drawn in the text colour. -->
         <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
         <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
         <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
         <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
@@ -213,6 +214,11 @@
         <div class="stage">
           <div class="work">
             <div class="urlbar">
+              <!-- Back and forward inside the running site: the browser's own history, used for the frame only. -->
+              <span id="frame-nav" class="frame-nav" hidden
+                ><button id="frame-back" type="button" class="ib" aria-label="Back in this site" title="Back in this site" disabled><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button
+                ><button id="frame-forward" type="button" class="ib" aria-label="Forward in this site" title="Forward in this site" disabled><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button
+              ></span>
               <a id="original" class="url" target="_blank" rel="noopener noreferrer" title="Open the original in a new tab"
                 ><span id="url-icon" class="url-icon" aria-hidden="true"></span
                 ><span id="url-text" class="url-text"></span
