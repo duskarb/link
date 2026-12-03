@@ -985,7 +985,7 @@ function hoverLive(a, cover, link) {
       frame.title = "";
       frame.tabIndex = -1;
       frame.setAttribute("aria-hidden", "true");
-      frame.sandbox = frameSandbox(link.url, location.origin).replace(/ allow-popups\S*/g, "");
+      frame.sandbox = frameSandbox(link.url, location.origin).replace(/ allow-(popups|modals)\S*/g, "");
       frame.referrerPolicy = "no-referrer";
       frame.loading = "eager";
       frame.style.setProperty("--scale", String(cover.clientWidth / 1280));
